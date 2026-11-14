@@ -23,4 +23,6 @@ function tipsFor(tab){ var L=[], B=budget();
   return L.slice(0,3); }
 
 /* ===== MOTEUR : rang final ===== */
-function rankOf(nReal){ return nReal<50000?['🥉','Petit·e commerçant·e']:nReal<250000?['🥈','Patron·ne de PME']:nReal<700000?['🥇','Belle réussite']:nReal<3000000?['🏆','Baron·ne de la Corbeille']:['👑','Légende de la Corbeille']; }
+// Rang final selon le score et le format (seuils FORMATS[…].rk : un classement par format, jamais mélangés).
+var RANKS=[['🥉','Petit·e commerçant·e'],['🥈','Patron·ne de PME'],['🥇','Belle réussite'],['🏆','Baron·ne de la Corbeille'],['👑','Légende de la Corbeille']];
+function rankOf(score,fmt){ var t=FORMATS[fmt||ST.fmt].rk, i=0; while (i<t.length&&score>=t[i]) i++; return RANKS[i]; }

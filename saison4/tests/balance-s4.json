@@ -136,6 +136,12 @@
    "ok": true
   },
   {
+   "label": "Patrimoine médian idiot",
+   "target": "< 20 k€",
+   "value": "-2 k€",
+   "ok": true
+  },
+  {
    "label": "Aucun bot ne domine partout : meilleur par conjoncture (calme / ≥ 2 krachs) · par produit (café / cosmétiques / vêtements)",
    "target": "change",
    "value": "auto / raisonnable · radin / premium / raisonnable",
@@ -154,8 +160,8 @@
    "ok": null
   },
   {
-   "label": "Faillite au moins une fois (raisonnable) · retour de Flo du 14 novembre 2026",
-   "target": "20 à 35 %",
+   "label": "Faillite au moins une fois (raisonnable)",
+   "target": "15 à 30 %",
    "value": "22 %",
    "ok": true
   },
@@ -167,14 +173,20 @@
   },
   {
    "label": "Faillite avant 5 ans (raisonnable)",
-   "target": "< 15 %",
+   "target": "< 12 %",
    "value": "9 %",
    "ok": true
   },
   {
    "label": "Faillite (agressif)",
-   "target": "50 à 75 %",
+   "target": "45 à 70 %",
    "value": "74 %",
+   "ok": false
+  },
+  {
+   "label": "Trimestres où l’on s’endette à titre perso alors que la société a plus de 6 mois de charges (tous bots)",
+   "target": "jamais",
+   "value": "0",
    "ok": true
   },
   {

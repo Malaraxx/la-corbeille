@@ -402,6 +402,7 @@ function bizAffect(prime,div){ var B=ST.biz; if (!B||B.affY===ST.year) return nu
   var fx=monthlyFixed(B)*3, back=Math.max(0,Math.min(B.cca,B.cash-fx));
   if (back>=1){ back=Math.floor(back); bizCash(-back,'compte courant',B); cash(back,'compte courant'); B.cca-=back; }
   B.years.push({y:ST.year,ca:Math.round(A.Y.ca),ebe:Math.round(A.Y.ebe),res:Math.round(A.res),is:Math.round(A.is),net:Math.round(A.net),div:A.div,prime:A.prime,cash:Math.round(B.cash),val:Math.round(bizValue(B).v)});
+  (ST.bizY=ST.bizY||[]).push({y:ST.year,n:B.name,ca:Math.round(A.Y.ca),res:Math.round(A.res)});
   B.affY=ST.year; logL('Clôture des comptes de '+B.name+' : résultat net '+sgn(A.net)+(A.div?' · dividende '+eur(A.div):'')+(A.prime?' · prime '+eur(A.prime):''));
   return A; }
 

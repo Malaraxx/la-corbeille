@@ -24,6 +24,25 @@ var Y0=2026, A0=22, STD_YEARS=20;
 // Âge légal de départ : 64 ans pour les assuré·es né·es à partir du 1er janvier 1969 (génération 2004 comprise).
 // Source : service-public.fr, fiche F14043, vérifiée le 14 août 2026. Utile au format « Carrière » (étape G).
 var RETIRE_AGE=64;
+// Formats de partie (cahier unique §3.3). Carrière : jusqu'à l'âge légal de départ (RETIRE_AGE), soit 42 ans de jeu.
+// rk : seuils de score des rangs 🥈 🥇 🏆 👑 (valeurs du jeu, propres à chaque format : un classement par format, jamais mélangés).
+var FORMATS={
+  rapide:{n:'Rapide',e:'⚡',years:10,d:'10 ans, 40 trimestres : fin en décembre 2035, à 31 ans.',rk:[20,80,250,1000]},
+  standard:{n:'Standard',e:'🎯',years:20,d:'20 ans, 80 trimestres : fin en décembre 2045, à 41 ans.',rk:[50,250,700,3000]},
+  carriere:{n:'Carrière',e:'🏛️',years:RETIRE_AGE-A0,d:'Jusqu’à la retraite, à 64 ans (fin 2067). Avant de partir : céder, transmettre ou garder ta société.',rk:[150,700,2000,8000]}};
+var FMT_K=['rapide','standard','carriere'];
+// « Passer des années » (§3.3) : la boîte tourne au pilote automatique, ni placement ni dilemme, −5 d'humeur et −5 de couple par an.
+var PASS_COST=5, PASS_N=[1,2,3,5];
+// Céder sa société en partant à la retraite : abattement fixe de 500 000 € sur la plus-value (impôt sur le revenu ; les prélèvements sociaux
+// restent dus), art. 150-0 D ter du CGI, prorogé jusqu'au 31 décembre 2031 (loi de finances pour 2025, art. 70). Sources : impots.gouv.fr
+// (« Dirigeant de société, je cède mes parts pour partir en retraite »), Bpifrance Création, vérifiées le 14 novembre 2026.
+// Hypothèse du jeu : le dispositif est reconduit au-delà de 2031, comme il l'a été en 2024.
+var RETIRE_ABAT=500000;
+// Transmettre (pacte Dutreil, art. 787 B du CGI) : 75 % de la valeur des titres exonérés, puis abattement de 100 000 € par enfant en ligne
+// directe, puis le barème ; droits réduits de 50 % pour une donation en pleine propriété avant 70 ans. Sources : Bpifrance Création,
+// notaires de Paris, vérifiées le 14 novembre 2026. TODO : barème des droits en ligne directe à vérifier sur service-public.fr (F14203).
+var DUTREIL_EXO=.75, CHILD_ABAT=100000, DON_RED=.5;
+var DON_BAREME=[[8072,.05],[12109,.10],[15932,.15],[552324,.20],[902838,.30],[1805677,.40],[Infinity,.45]];
 var SMIC=1823.03;       // SMIC mensuel brut 2026, 35 h (cahier des charges v1, §4.1)
 var SMIC_NET=1443;      // ≈ net correspondant
 var LIVRET_CAP=22950, PEA_CAP=150000;

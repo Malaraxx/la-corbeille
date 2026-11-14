@@ -10,6 +10,14 @@ La version 3.15 (racine, `src/la-corbeille.html`) est **gelée** : plus de retou
 
 Un jeu de gestion d'entreprise au trimestre, avec la vie perso et le patrimoine autour. **Janvier 2026, 22 ans** : sexe, pseudo, ville (`CITIES` : Lille, Lyon, Paris, Bordeaux, Marseille, Toulouse, Nantes), **profil de départ** (`STARTS`, §3.1), logement, **secteur** (seul le Commerce est ouvert), **produit** (vêtements, cosmétiques, café ; étude de marché en option), puis le nom et le financement de la boîte. Création confirmée par une feuille « Tu es sûr·e ? ».
 
+**Formats** (§3.3, `FORMATS`) : ⚡ Rapide (10 ans, fin 2035), 🎯 Standard (20 ans, fin 2045, par défaut), 🏛️ Carrière (jusqu'à 64 ans, fin 2067, `RETIRE_AGE`). Choisi à la création (2e écran). À la fin d'un Rapide ou d'un Standard : « Continuer en Carrière » (`continueCareer`, le score du format fini est gardé dans `ST.scores`). En Carrière, avant la retraite : « Que faire de ta société ? » (`exitInfo`, `careerExit`) : la céder (abattement de 500 000 € sur la plus-value, art. 150-0 D ter, prorogé jusqu'au 31 décembre 2031 ; le jeu suppose qu'il est reconduit), la transmettre à ses enfants (pacte Dutreil : 75 % exonérés, 100 000 € par enfant, droits −50 % avant 70 ans ; ce qui est transmis compte dans le score), ou la garder.
+
+**Tutoriel** (§3.2) : 2025, 21 ans, en stage chez Maison Verdier, une PME du produit choisi. 4 écrans avec Sophie, entre le produit et le financement : budget perso (le salaire nécessaire calculé, coût d'un président ≈ 1,8 × le net), compte de résultat (l'EBE), trésorerie (rentable mais à découvert en novembre : le BFR), préparer sa création (SAS, prêt d'honneur, banque, puis un prévisionnel prudent / central / ambitieux tiré du vrai marché). Obligatoire à la première partie (`la-corbeille-s4-tuto` dans le navigateur), « Passer le tutoriel » ensuite. Le prévisionnel (`ST.tutoFc`) est comparé au CA réel de 2026 dans le bilan de l'année (`tutoCheck`).
+
+**« Passer des années »** (§3.3, `passYears`, accueil en janvier) : 1, 2, 3 ou 5 ans au pilote automatique, la Une de l'année laissée de côté, comptes clôturés sans dividende, −5 d'humeur et −5 de couple par an ; impossible avec un dossier urgent (`passBlock` : découvert de la boîte ou du compte, moins de 2 mois de charges en trésorerie, année entamée) ; s'arrête dès que la boîte passe à découvert ou fait faillite.
+
+**Score et fin** (§3.4) : `scoreOf()` = (patrimoine net en euros de 2026 + transmis) / 1 000 × (0,4 + 1,2 × bien-être moyen / 100), bien-être de chaque année `ST.wb` = 0,6 × humeur + 0,4 × couple (30 si célibataire). Rangs 🥉 à 👑 avec des seuils propres à chaque format (`FORMATS[…].rk`, valeurs du jeu). Écran de fin : rang, score détaillé, patrimoine, bien-être, histoire de la société (`ST.bizY` : créations, faillites, meilleure et pire année), succès, scores gardés, classement du format, résultat à copier. **Classement local par format** (`la-corbeille-s4-lb`, 10 meilleurs scores du navigateur, jamais mélangés), aussi sur l'écran titre.
+
 **Stratégie commerciale** (cahier unique §5.7, §6.1) : cinq zones (Ville → Région → France → Europe → International), canaux (site, places de marché, revendeurs, boutiques), promotion par zone et par canal, concurrence qui réagit (guerre des prix, nouvel entrant annoncé un trimestre avant), gamme de produits (lancer, remplacer, arrêter), fermeture de la boîte (liquidation amiable ou dépôt de bilan).
 
 **Interactions** (cahier unique §2) : un simple appui partout, aucun « Maintenir ». Seules les actions irréversibles passent par une feuille « Tu es sûr·e ? » qui rappelle les chiffres, puis « Confirmer » (`confirmSheet`) : créer la boîte, emprunter, ouvrir une zone, déposer le bilan ou fermer, changer, lancer ou arrêter un produit. Les messages (`toast`) ne recouvrent jamais le texte : dans une feuille ou sur l'écran de résultat, ils prennent place dans le flux (`.toast.inl`, `pinToast`). Le prévisionnel est replié sur mobile (résultat, trésorerie, bouton ; moins d'un quart de l'écran), dépliable, toujours déplié sur ordinateur. Format **Standard** : 20 ans, 80 trimestres, fin en décembre 2045 (`ST.endY`). Les formats Rapide et Carrière, le tutoriel d'un an et « Passer des années » arrivent à l'étape G.
@@ -133,7 +141,7 @@ Un seul `<script>` une fois assemblé (les tests chargent la source par `assembl
 6. La trésorerie ne dépasse jamais le double du découvert autorisé à la fin d'un trimestre ; le patrimoine ne passe jamais sous −50 000 € réels.
 7. Une faillite dit toujours sa raison (« cessation de paiements », découvert) et un rebond reste possible.
 8. Le prévisionnel est une fourchette (ou un plafond annoncé) ; « Pourquoi ? » explique ventes, marge et trésorerie à chaque trimestre, sans texte illisible.
-9. Sur mobile (390×844) et desktop : rien ne déborde, aucune cible de moins de 40 px, aucun « NaN » ni « Maintenir » affiché, prévisionnel replié sous un quart de l'écran (déplié sous 60 %), aucun message sur le « Pourquoi ? », partie Standard complète jusqu'à l'écran de fin (`e2e.mjs`).
+9. Sur mobile (390×844) et desktop : rien ne déborde, aucune cible de moins de 40 px, aucun « NaN » ni « Maintenir » affiché, prévisionnel replié sous un quart de l'écran (déplié sous 60 %), aucun message sur le « Pourquoi ? », tutoriel obligatoire puis passable, rythme compté (« Garder » en 2 appuis, un trimestre décidé en moins de 10), partie Rapide à coups de « Passer des années » jusqu'à l'écran de fin puis « Continuer en Carrière », partie Standard complète jusqu'à l'écran de fin (`e2e.mjs`).
 10. Un test par mécanique de la stratégie commerciale : accueil révélé après deux trimestres et chiffré, étude de marché à ±7 %, changement de produit, zones, canaux, concurrence, salaire qui suit le besoin, fermeture, migration v3 → v4.
 
 ---
@@ -161,10 +169,12 @@ Résultats du 14 novembre 2026, étape 1 (graine 11, 300 parties par bot, euros 
 | Aucun bot ne domine partout | le meilleur change | auto en conjoncture calme, raisonnable avec ≥ 2 krachs ; raisonnable / premium / raisonnable selon le produit : OK |
 | auto / raisonnable | ×0,5 à ×0,8 | ×0,67 : OK |
 | Écart entre secteurs | ≤ ×1,5 | un seul secteur |
-| Faillite au moins une fois (raisonnable) | 20 à 35 % (retour de Flo) | 22 % : OK |
+| Faillite au moins une fois (raisonnable) | 15 à 30 % (cahier unique) | 22 % : OK |
 | 1re année en perte (raisonnable) | < 45 % | 44,7 % : OK, à la limite |
-| Faillite avant 5 ans (raisonnable) | < 15 % | 9 % : OK |
-| Faillite (agressif) | 50 à 75 % | 74 % : OK, à la limite |
+| Faillite avant 5 ans (raisonnable) | < 12 % (cahier unique) | 9 % : OK |
+| Faillite (agressif) | 45 à 70 % (cahier unique) | 74 % : **WARN** |
+| Patrimoine médian idiot | < 20 k€ | −2 k€ : OK |
+| Dettes perso alors que la société a plus de 6 mois de charges (au moment d'emprunter, tous bots) | jamais | 0 : OK |
 | Patrimoine médian (raisonnable) | 250 à 700 k€ | 405 k€ : OK |
 | Top 5 % SaaS | ≥ ×5 la médiane | SaaS à l'étape E |
 | Pire moment | ≥ −50 k€ | −33 k€ : OK |
@@ -183,11 +193,13 @@ Leçons du calibrage : sans « accueil du produit » caché, aucun bot raisonnab
 
 ## 8. Avancement (cahier unique, §10)
 
+Étape 2, session 1 (15 novembre 2026) : rangement autour du cahier unique, source découpée, tutoriel, formats, « Passer des années », score, fin et classement. Sessions suivantes : événements d'entreprise (§4.2), placements (§7.2), immobilier (§7.3), dilemmes de vie (§7.4).
+
 | Étape | Contenu | État |
 |---|---|---|
 | A | Moteur au trimestre, Commerce (Ville et Région), tableau de bord, décisions, « Pourquoi ? », clôture, 6 bots | fait (`c27043f`) |
 | 1 | Corrections de l'étape A et stratégie commerciale complète (zones, canaux, promotion par canal, concurrence, nouveaux produits) ; entrée de gamme en choix prudent | fait (`6d49509`, `e5fa2ff`, `7be0a9e`) |
-| 2 | Le jeu complet avec le Commerce : tutoriel (§3.2), formats et « Passer des années » (§3.3), score, fin et classement (§3.4), événements d'entreprise (§4.2), placements (§7.2), immobilier (§7.3), dilemmes de vie (§7.4), source découpée (§9). Flo joue une partie entière et valide. | en cours (3 sessions) |
+| 2 | Le jeu complet avec le Commerce : tutoriel (§3.2), formats et « Passer des années » (§3.3), score, fin et classement (§3.4), événements d'entreprise (§4.2), placements (§7.2), immobilier (§7.3), dilemmes de vie (§7.4), source découpée (§9). Flo joue une partie entière et valide. | en cours : session 1 faite (source découpée, tutoriel, formats, score) |
 | 3 | Restauration (§6.2) | à faire |
 | 4 | BTP (§6.3) | à faire |
 | 5 | Finance d'entreprise : étude de dossier, caution, affacturage, rachats, holding, cession | à faire |

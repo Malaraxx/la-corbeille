@@ -48,7 +48,10 @@ async function layout(pg, name, where) {
   if (name === 'mobile') for (const s of r.small) add(`${name}:small:${s}`, `${name} · ${where} : cible trop petite → ${s}`);
   if (r.nan) add(`${name}:nan:${where}`, `${name} · ${where} : valeur illisible affichée → ${r.nan}`);
 }
-async function tap(pg, sel) { const el = pg.locator(sel).first(); try { await el.scrollIntoViewIfNeeded({ timeout: 4000 }); await el.click({ timeout: 4000 }); } catch (e) { throw new Error('toucher impossible : ' + sel + ' · ' + e.message.split('\n')[0]); } await pg.waitForTimeout(50); }
+// Appuis du joueur : comptés pour vérifier le rythme (cahier unique §3.3 : 2 pour « Garder mes réglages », moins de 10 pour décider).
+let TAPS = 0;
+async function look(pg, sel) { const el = pg.locator(sel).first(); await el.scrollIntoViewIfNeeded({ timeout: 4000 }); await el.click({ timeout: 4000 }); await pg.waitForTimeout(50); } // regarder, sans compter
+async function tap(pg, sel) { TAPS++; const el = pg.locator(sel).first(); try { await el.scrollIntoViewIfNeeded({ timeout: 4000 }); await el.click({ timeout: 4000 }); } catch (e) { throw new Error('toucher impossible : ' + sel + ' · ' + e.message.split('\n')[0]); } await pg.waitForTimeout(50); }
 async function has(pg, sel) { return !!(await pg.$(sel)); }
 
 async function run(name, viewport, reduced, years, plan) {
@@ -63,43 +66,49 @@ async function run(name, viewport, reduced, years, plan) {
   await layout(pg, name, 'titre'); if (reduced) await S('titre');
   await tap(pg, '#t-new');
   await tap(pg, `[data-sx=${plan.sx}]`); await layout(pg, name, 'création · qui'); await tap(pg, '#mk-next');
+  await layout(pg, name, 'création · format'); if (reduced) await S('creation-format'); await tap(pg, `[data-fmt=${plan.fmt || 'standard'}]`);
   await layout(pg, name, 'création · ville'); if (reduced) await S('creation-ville'); await tap(pg, `[data-city=${plan.city}]`);
   await layout(pg, name, 'création · parcours'); if (reduced) await S('creation-parcours'); await tap(pg, `[data-start=${plan.start}]`);
   await layout(pg, name, 'création · logement'); await tap(pg, `[data-home=${plan.home}]`);
   await layout(pg, name, 'création · secteur'); if (reduced) await S('creation-secteur'); await tap(pg, '[data-sector=commerce]');
   await layout(pg, name, 'création · produit'); if (reduced) await S('creation-produit'); await tap(pg, `[data-prod=${plan.prod}]`);
+  // tutoriel obligatoire à la première partie (navigateur neuf) : 4 écrans, sans « Passer »
+  check(!(await has(pg, '#tu-skip')), `${name} : le tutoriel est passable dès la première partie`);
+  for (let i = 0; i < 4; i++) { await layout(pg, name, `tutoriel ${i + 1}`); check(await has(pg, '#tu-next[disabled]'), `${name} : tutoriel ${i + 1} sans réponse attendue`); await tap(pg, i < 3 ? '[data-tq="1"]' : '[data-tfc]'); await layout(pg, name, `tutoriel ${i + 1} · réponse`); if (reduced) await S(`tutoriel-${i + 1}`); await tap(pg, '#tu-next'); }
   await layout(pg, name, 'création · financement'); await pg.locator('#f-hon').fill('6000'); await pg.locator('#f-bank').fill(String(plan.bank)); await pg.waitForTimeout(50); if (reduced) await S('creation-financement'); await tap(pg, '#mk-next');
   await layout(pg, name, 'création · récap'); if (reduced) await S('creation-recap');
   await tap(pg, '#go'); await layout(pg, name, 'création · confirmation'); if (reduced) await S('creation-confirmation'); await tap(pg, '#cf-ok'); await pg.waitForTimeout(450);
-  let y = 0, quarters = 0, relaunch = 0, comptes = 0; const shots = {};
+  let y = 0, quarters = 0, relaunch = 0, comptes = 0; const shots = {}, rythme = {};
   while (y < years) {
     if (await has(pg, '#scr-end:not([hidden]) #replay')) break;
     for (let q = 1; q <= 4; q++) {
-      const yr = 2026 + y, lab = `T${q}-${yr}`;
+      const yr = 2026 + y, lab = `T${q}-${yr}`; let extra = false, kind = '';
       if (!(await has(pg, '#scr-hub:not([hidden])'))) { errors.push(`${name} : pas de tableau de bord en ${lab}`); break; }
-      await tap(pg, '.nav [data-nav=biz]'); await layout(pg, name, `tableau de bord ${lab}`);
-      if (q === 1 && y >= 2 && await has(pg, '[data-open]')) { await tap(pg, '[data-open]'); await layout(pg, name, `ouvrir une zone ${lab}`); if (reduced && !shots.zone) { shots.zone = 1; await S(`zone-${lab}`); } if (await has(pg, '#cf-ok:not([disabled])')) await tap(pg, '#cf-ok'); else await tap(pg, '#cf-no'); await pg.waitForTimeout(400); }
-      if (q === 2 && y === 3 && await has(pg, '#b-launch')) { await tap(pg, '#b-launch'); await tap(pg, '[data-pp]'); await tap(pg, '#lp-st'); await layout(pg, name, `lancer un produit ${lab}`); if (reduced) await S(`lancement-${lab}`); if (await has(pg, '#lp-ok:not([disabled])')) await tap(pg, '#lp-ok'); else await tap(pg, '#lp-no'); await pg.waitForTimeout(400); }
-      if (q === 3 && y === 1 && await has(pg, '[data-line]')) { await tap(pg, '[data-line]'); await tap(pg, '#rp [data-pp]'); await layout(pg, name, `changer de produit ${lab}`); if (reduced) await S(`changer-produit-${lab}`); await tap(pg, '#rp-no'); }
+      await look(pg, '.nav [data-nav=biz]'); await layout(pg, name, `tableau de bord ${lab}`);
+      if (q === 1 && y >= 2 && await has(pg, '[data-open]')) { extra = true; await tap(pg, '[data-open]'); await layout(pg, name, `ouvrir une zone ${lab}`); if (reduced && !shots.zone) { shots.zone = 1; await S(`zone-${lab}`); } if (await has(pg, '#cf-ok:not([disabled])')) await tap(pg, '#cf-ok'); else await tap(pg, '#cf-no'); await pg.waitForTimeout(400); }
+      if (q === 2 && y === 3 && await has(pg, '#b-launch')) { extra = true; await tap(pg, '#b-launch'); await tap(pg, '[data-pp]'); await tap(pg, '#lp-st'); await layout(pg, name, `lancer un produit ${lab}`); if (reduced) await S(`lancement-${lab}`); if (await has(pg, '#lp-ok:not([disabled])')) await tap(pg, '#lp-ok'); else await tap(pg, '#lp-no'); await pg.waitForTimeout(400); }
+      if (q === 3 && y === 1 && await has(pg, '[data-line]')) { extra = true; await tap(pg, '[data-line]'); await tap(pg, '#rp [data-pp]'); await layout(pg, name, `changer de produit ${lab}`); if (reduced) await S(`changer-produit-${lab}`); await tap(pg, '#rp-no'); }
       if (reduced && (quarters < 2 || quarters % 23 === 5)) await S(`tableau-${lab}`);
+      const t0q = TAPS;
       if (await has(pg, '#decide') && (q === 1 || quarters < 3 || y % 5 === 2)) {
-        await tap(pg, '#decide'); await pg.waitForTimeout(60); await layout(pg, name, `décisions ${lab}`);
+        kind = 'décider'; await tap(pg, '#decide'); await pg.waitForTimeout(60); await layout(pg, name, `décisions ${lab}`);
         if (q === 1 && y === 0) { await tap(pg, '[data-sup=eu]'); await tap(pg, '#d-sug'); }
         if (y === 1 && q === 2) { await tap(pg, '[data-tm=emp][data-d="1"]'); }
         if (y === 2 && q === 1) { await tap(pg, '[data-sol="0.3"]'); }
         if (y === 1 && q === 1) { await tap(pg, '[data-chn=mp]'); await tap(pg, '[data-pch="ville|presse"]'); }
         if (y === 4 && q === 1 && await has(pg, '[data-chn=rev][aria-pressed=false]')) await tap(pg, '[data-chn=rev]');
-        await pg.waitForTimeout(80); if (reduced && (quarters < 2 || (y === 2 && q === 1))) { await S(`decisions-${lab}`); await pg.locator('#fcast').scrollIntoViewIfNeeded(); await S(`previsionnel-${lab}`); if (await has(pg, '#fc-more') && await pg.locator('#fc-more').isVisible()) { await tap(pg, '#fc-more'); await layout(pg, name, `prévisionnel déplié ${lab}`); await S(`previsionnel-deplie-${lab}`); await tap(pg, '#fc-more'); } }
+        await pg.waitForTimeout(80); if (reduced && (quarters < 2 || (y === 2 && q === 1))) { await S(`decisions-${lab}`); await pg.locator('#fcast').scrollIntoViewIfNeeded(); await S(`previsionnel-${lab}`); if (await has(pg, '#fc-more') && await pg.locator('#fc-more').isVisible()) { await look(pg, '#fc-more'); await layout(pg, name, `prévisionnel déplié ${lab}`); await S(`previsionnel-deplie-${lab}`); await look(pg, '#fc-more'); } }
         await tap(pg, '#dec-go');
-      } else if (await has(pg, '#keep')) await tap(pg, '#keep');
+      } else if (await has(pg, '#keep')) { kind = 'garder'; await tap(pg, '#keep'); }
       else if (await has(pg, '[data-relaunch]:not([disabled])') && relaunch < 3) { relaunch++; await layout(pg, name, `relance ${lab}`); if (reduced) await S(`relance-${lab}`); await tap(pg, '[data-relaunch]'); await tap(pg, '#cf-ok'); await pg.waitForTimeout(420); await tap(pg, '#keep'); }
       else if (await has(pg, '#nb-job')) { await layout(pg, name, `sans entreprise ${lab}`); if (reduced) await S(`sans-entreprise-${lab}`); await tap(pg, '#nb-job'); await pg.waitForTimeout(420); await tap(pg, '#next'); }
       else await tap(pg, '#next');
       await pg.waitForTimeout(reduced ? 60 : 700);
       if (!(await has(pg, '#scr-end:not([hidden]) #end-go'))) { errors.push(`${name} : pas d’écran de résultat en ${lab}`); break; }
       await layout(pg, name, `résultat ${lab}`);
-      if (await has(pg, '#why-go')) { await tap(pg, '#why-go'); await layout(pg, name, `pourquoi ${lab}`); if (reduced && (quarters < 3 || quarters % 29 === 7)) await S(`resultat-pourquoi-${lab}`); }
+      if (await has(pg, '#why-go')) { await look(pg, '#why-go'); await layout(pg, name, `pourquoi ${lab}`); if (reduced && (quarters < 3 || quarters % 29 === 7)) await S(`resultat-pourquoi-${lab}`); }
       quarters++; await tap(pg, '#end-go'); await pg.waitForTimeout(reduced ? 60 : 300);
+      const nt = TAPS - t0q; if (kind && !extra) { rythme[kind] = Math.max(rythme[kind] || 0, nt); if (kind === 'garder' && nt !== 2) errors.push(`${name} · ${lab} : « Garder mes réglages » en ${nt} appuis (2 attendus)`); if (kind === 'décider' && nt >= 10) errors.push(`${name} · ${lab} : trimestre décidé en ${nt} appuis (moins de 10 attendus)`); }
     }
     // fin d'année : la décision de l'année, les comptes, le récap, le bilan
     // sans décision en attente, « Les comptes de … » ouvre directement la clôture ; sinon on décide d'abord à l'Accueil
@@ -124,12 +133,48 @@ async function run(name, viewport, reduced, years, plan) {
     check(st.real >= -50000, `${name} : patrimoine final ${Math.round(st.real)} € réels`);
     console.log(`${name} : fin de partie, patrimoine ${Math.round(st.real).toLocaleString('fr-FR')} € de 2026, dettes ${Math.round(st.debts).toLocaleString('fr-FR')} €`);
   } else { await pg.reload(); await pg.waitForTimeout(250); await tap(pg, '#t-cont'); check(await has(pg, '#scr-hub:not([hidden])'), `${name} : la sauvegarde ne recharge pas`); }
-  console.log(`${name}${reduced ? '' : ' (animations)'} : ${y} années, ${quarters} trimestres joués, ${comptes} clôtures de comptes, ${relaunch} relance(s)`);
+  console.log(`${name}${reduced ? '' : ' (animations)'} : ${y} années, ${quarters} trimestres joués, ${comptes} clôtures de comptes, ${relaunch} relance(s) · appuis au plus : garder ${rythme.garder || '—'}, décider ${rythme['décider'] || '—'}`);
   await browser.close();
+}
+
+// Partie Rapide (10 ans) jouée à coups de « Passer des années » : écran de fin, classement, « Continuer en Carrière ».
+async function rapide() {
+  for (const [name, viewport] of [['rapide-mobile', { width: 390, height: 844 }], ['rapide-desktop', { width: 1440, height: 900 }]]) {
+    const browser = await chromium.launch(), ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', hasTouch: name === 'rapide-mobile' }), pg = await ctx.newPage(); let n = 0;
+    pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
+    const S = label => pg.screenshot({ path: join(out, `${name}-${String(n++).padStart(2, '0')}-${label}.png`) });
+    await pg.goto(url + '#graine-777'); await pg.evaluate(() => localStorage.setItem('la-corbeille-s4-tuto', '1')); await pg.reload(); await pg.waitForTimeout(200);
+    await tap(pg, '#t-new'); await tap(pg, '[data-sx=f]'); await tap(pg, '#mk-next'); await tap(pg, '[data-fmt=rapide]'); await tap(pg, '[data-city=lyon]'); await tap(pg, '[data-start=auto]'); await tap(pg, '[data-home=coloc]'); await tap(pg, '[data-sector=commerce]'); await tap(pg, '[data-prod=cosm]');
+    check(await has(pg, '#tu-skip'), `${name} : le tutoriel n'est pas passable à la deuxième partie`); await layout(pg, name, 'tutoriel passable'); await tap(pg, '#tu-skip');
+    await pg.locator('#f-hon').fill('10000'); await pg.locator('#f-bank').fill('20000'); await tap(pg, '#mk-next'); await tap(pg, '#go'); await tap(pg, '#cf-ok'); await pg.waitForTimeout(400);
+    let guard = 0;
+    while (!(await has(pg, '#scr-end:not([hidden]) #replay, #scr-end:not([hidden]) [data-exit]')) && guard++ < 30) {
+      if (await has(pg, '#scr-end:not([hidden]) #end-go')) { await tap(pg, '#end-go'); continue; }
+      await look(pg, '.nav [data-nav=home]');
+      if (await has(pg, '#h-pass')) { await tap(pg, '#h-pass'); await layout(pg, name, 'passer des années'); if (guard === 1) await S('passer-des-annees');
+        if (await has(pg, '[data-pass="5"]')) { await tap(pg, '[data-pass="5"]'); await layout(pg, name, 'années passées'); if (guard < 3) await S('annees-passees'); continue; }
+        await tap(pg, '#ps-no'); }
+      // dossier urgent : on joue le trimestre à la main, puis la fin d'année si besoin
+      await look(pg, '.nav [data-nav=biz]'); if (await has(pg, '#keep')) await tap(pg, '#keep'); else await tap(pg, '#next'); await pg.waitForTimeout(80);
+      if (await has(pg, '#scr-end:not([hidden]) #end-go')) await tap(pg, '#end-go');
+      if (await has(pg, '#scr-hub:not([hidden]) #b-close, #scr-hub:not([hidden]) #h-close')) { await look(pg, '.nav [data-nav=home]'); if (await has(pg, '[data-vs]')) await tap(pg, '[data-vs=a]'); else if (await has(pg, '#bet-ok')) await tap(pg, '#bet-ok'); await tap(pg, '#next'); if (await has(pg, '#af-ok')) await tap(pg, '#af-ok'); if (await has(pg, '#pr-ok')) await tap(pg, '#pr-ok'); }
+    }
+    check(await has(pg, '#scr-end:not([hidden]) #replay'), `${name} : pas d'écran de fin en Rapide`);
+    await layout(pg, name, 'fin Rapide'); await S('fin-rapide'); await pg.evaluate(() => document.querySelector('#end').parentNode.scrollTop = 99999); await S('fin-rapide-bas');
+    const txt = await pg.evaluate(() => document.getElementById('end').innerText);
+    check(/points/.test(txt) && /Bien-être moyen/.test(txt) && /Classement Rapide/.test(txt) && /Meilleure année|Sociétés créées/.test(txt), `${name} : écran de fin incomplet`);
+    check(await has(pg, '#cont'), `${name} : pas de « Continuer en Carrière »`); await tap(pg, '#cont'); await pg.waitForTimeout(300);
+    check(await has(pg, '#scr-hub:not([hidden])'), `${name} : « Continuer en Carrière » ne reprend pas la partie`); await layout(pg, name, 'carrière'); await S('continuer-carriere');
+    const st = await pg.evaluate(() => ({ fmt: ST.fmt, endY: ST.endY, sc: ST.scores.rapide && ST.scores.rapide.score }));
+    check(st.fmt === 'carriere' && st.endY === 2067 && st.sc !== undefined, `${name} : Carrière mal reprise ${JSON.stringify(st)}`);
+    await pg.reload(); await pg.waitForTimeout(200); await tap(pg, '#t-lb'); await layout(pg, name, 'classement'); await S('classement'); await tap(pg, '[data-lbf=rapide]'); await S('classement-rapide');
+    console.log(`${name} : partie Rapide finie en ${guard} étapes, score gardé ${st.sc}, Carrière jusqu'en ${st.endY}`);
+    await browser.close(); }
 }
 
 const t0 = Date.now();
 try {
+  if (!only || only === 'rapide') await rapide();
   for (const [name, vp] of [['mobile', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]]) {
     if (only && only !== name) continue;
     const plan = name === 'mobile' ? { sx: 'f', city: 'paris', start: 'com', home: 'coloc', prod: 'cosm', bank: 8000, seed: 20261114 } : { sx: 'h', city: 'nantes', start: 'auto', home: 'studio', prod: 'cafe', bank: 12000, seed: 4242 };

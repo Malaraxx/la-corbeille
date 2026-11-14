@@ -26,7 +26,7 @@ const html = assemble(); // la source assemblée à partir des morceaux de saiso
 const js = html.split('<script>')[1].split('</script>')[0];
 const ctx = { console, Intl, JSON, Math: Object.assign(Object.create(Math), { random: () => { throw new Error('Math.random appelé dans le moteur'); } }) };
 vm.createContext(ctx);
-const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi,nextZone,openZones,notOf,maxShops,launchCost,canLaunch,bizLaunch,bizReplace,bizStop,canStop,bizClose,closeInfo,suggestAll,lineKeys,shopCov,payFollow,migrate,drawFits,startProds,recvV,pipeV,shopMonthly';
+const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi,nextZone,openZones,notOf,maxShops,launchCost,canLaunch,bizLaunch,bizReplace,bizStop,canStop,bizClose,closeInfo,suggestAll,lineKeys,shopCov,payFollow,migrate,drawFits,startProds,recvV,pipeV,shopMonthly,passYears,passBlock,scoreOf,wellAvg,canContinue,continueCareer,exitInfo,careerExit,tutoCheck,rankOf,bizGross,FORMATS';
 vm.runInContext(js + `;globalThis.T={get ST(){return ST},set ST(v){ST=v},${NAMES}};globalThis.HAS=function(n){ try{ return typeof eval(n)!=='undefined'; }catch(e){ return false; } };`, ctx);
 const T = ctx.T;
 const CITY = Object.keys(T.CITIES), STARTS = Object.keys(T.STARTS), PRODS = T.startProds();
@@ -257,9 +257,41 @@ if (!BALANCE) {
     start({ prod: 'vet', seed: 31 }); for (let k = 0; k < 3; k++) T.playQuarter(T.keepDec(T.ST.biz));
     const o = JSON.parse(T.serialize()), B = o.biz, L = B.lines.vet; o.v = 3; B.lots = L.lots; B.pipe = L.pipe; B.fit = L.fit; B.fitEst = L.fitEst; delete B.lines; delete B.ch; delete B.shops; delete B.recv; delete B.threat; delete B.studied;
     B.zones = { ville: { open: true, N: B.zones.ville.N }, region: { open: false, N: 0 } }; B.dec.order = 300; delete B.dec.pch; delete B.dec.ch; delete B.dec.shops; delete o.fits;
-    check(T.restore(JSON.stringify(o)) && T.ST.v === 4 && T.ST.biz.lines.vet.lots.length === L.lots.length && T.ST.biz.dec.order.vet === 300, 'migration v3 → v4');
+    check(T.restore(JSON.stringify(o)) && T.ST.v === 5 && T.ST.biz.lines.vet.lots.length === L.lots.length && T.ST.biz.dec.order.vet === 300 && Array.isArray(T.ST.wb), 'migration v3 → v5');
     for (let k = 0; k < 6 && T.ST.biz; k++) { if (T.ST.q > 4) { yearEnd(); continue; } T.playQuarter(T.keepDec(T.ST.biz)); invariants('migrée'); }
     check(T.ST.biz ? T.bizLaunch('acc', false) > 0 : true, 'lancement après migration');
+  });
+  test('Formats Rapide / Standard / Carrière, « Continuer en Carrière », score avec bien-être', () => {
+    const P = makePlayer(T, rnd);
+    T.newGame({ seed: 5, city: 'lille', start: 'auto', home: 'coloc', fmt: 'rapide' }); P.setProd('cosm'); P.create('raisonnable', true);
+    check(T.ST.endY === 2035 && T.ST.fmt === 'rapide', 'Rapide : fin en 2035'); let q = 0;
+    while (!T.ST.over) { for (let k = 0; k < 4 && T.ST.q <= 4; k++) { P.rebound('raisonnable'); T.playQuarter(P.quarter('raisonnable')); q++; } yearEnd(() => P.annual('raisonnable')); invariants('rapide'); }
+    check(q === 40 && T.ST.year === 2036 && T.ST.wb.length === 10, `Rapide : ${q} trimestres, ${T.ST.wb.length} années de bien-être`);
+    const w = T.ST.wb.reduce((a, b) => a + b, 0) / 10, sc = T.scoreOf(); check(Math.abs(sc - Math.round(T.real(T.net()) / 1000 * (.4 + 1.2 * w / 100))) <= 1, 'score = patrimoine × (0,4 + 1,2 × bien-être)');
+    check(T.canContinue() && T.continueCareer() && !T.ST.over && T.ST.fmt === 'carriere' && T.ST.endY === 2067 && T.ST.scores.rapide.score === sc, 'Continuer en Carrière');
+    for (let k = 0; k < 4; k++) T.playQuarter(T.ST.biz ? T.keepDec(T.ST.biz) : null); yearEnd(); invariants('carrière'); check(T.ST.year === 2037, 'la Carrière continue');
+    T.newGame({ seed: 6, fmt: 'carriere' }); check(T.ST.endY === 2067, 'Carrière : jusqu’à 64 ans'); T.newGame({ seed: 6 }); check(T.ST.endY === 2045 && T.ST.fmt === 'standard', 'Standard par défaut');
+    check(T.rankOf(10, 'rapide')[0] === '🥉' && T.rankOf(5000, 'standard')[0] === '👑' && T.rankOf(1000, 'carriere')[0] === '🥇', 'rangs propres à chaque format');
+  });
+  test('« Passer des années » : pilote automatique, aucune décision, −5 d’humeur et de couple par an, bloqué par un dossier urgent', () => {
+    start({ prod: 'cosm', bank: 20000 }); const B = T.ST.biz; B.cash += 5e4; B.flow.test = 5e4;
+    T.playQuarter(T.keepDec(B)); check(T.passBlock() && T.passYears(2).err, 'on peut passer en cours d’année');
+    for (let k = 0; k < 3; k++) T.playQuarter(T.keepDec(B)); yearEnd();
+    const y = T.ST.year, h = T.ST.hum, r = T.passYears(2); check(!r.err, 'refus : ' + r.err);
+    check(T.ST.year === y + r.years && r.years >= 1 && T.ST.q === 1, 'années non passées'); invariants('passer des années');
+    const C = T.ST.biz; if (C) { C.cash = -1; C.flow.test2 = -1 - Object.values(C.flow).reduce((a, b) => a + b, 0) + (C.flow.test2 || 0); check(/découvert/.test(T.passBlock()), 'passer des années malgré un découvert'); }
+    // −5 par an : même partie, même graine, une année passée contre une année jouée au pilote à la main
+    const play = pass => { R = mulberry(31); start({ seed: 88, prod: 'cafe', bank: 20000 }); const D = T.ST.biz; D.cash += 5e4; D.flow.test = 5e4; T.ST.couple = 70; T.ST.partner = 'Léa';
+      if (pass) T.passYears(1); else { for (let k = 0; k < 4; k++) T.playQuarter(T.autoDec(T.ST.biz)); if (T.ST.ev) { T.ST.evY[T.ST.ev] = T.ST.year; T.ST.ev = null; } T.closeYear(); } return [T.ST.hum, T.ST.couple]; };
+    const a = play(false), b = play(true); check(a[0] - b[0] === 5 && a[1] - b[1] === 5, `humeur et couple : ${a} contre ${b}`);
+  });
+  test('Carrière : céder (abattement de 500 000 €), transmettre (Dutreil), garder ; prévisionnel du tutoriel comparé au réel', () => {
+    start({ prod: 'cosm', bank: 20000 }); const B = T.ST.biz; B.cash += 2e6; B.flow.test = 2e6;
+    const c = T.exitInfo('ceder'), pv = Math.max(0, T.bizGross() - B.capIn); check(Math.abs(c.tax - ((pv - Math.min(pv, 5e5)) * .128 + pv * .186)) < 1, 'impôt de cession');
+    check(T.exitInfo('transmettre').no, 'transmettre sans enfant'); T.ST.kids = 2; const t = T.exitInfo('transmettre'); check(t.droits >= 0 && t.droits < t.gross * .25 * .5, 'droits Dutreil');
+    const c0 = T.ST.cash, I = T.careerExit('ceder'); check(!T.ST.biz && Math.abs(T.ST.cash - c0 - I.pocket) < .02 && T.ST.exitDone === 'ceder' && !T.careerExit('garder'), 'cession');
+    T.newGame({ seed: 9, city: 'lyon', start: 'auto', home: 'coloc', tutoFc: 90000 }); T.createBiz({ name: 'T', prod: 'cafe', put: T.ST.cash, honor: 6000 });
+    for (let k = 0; k < 4; k++) T.playQuarter(T.keepDec(T.ST.biz)); T.bizAffect(0, 0); const tc = T.tutoCheck(); check(tc && tc.fc === 90000 && tc.ca > 0, 'prévisionnel du tutoriel');
   });
   console.log(`\n${pass} réussi(s), ${fail} échec(s) · graine ${seed}`);
   process.exit(fail ? 1 : 0);

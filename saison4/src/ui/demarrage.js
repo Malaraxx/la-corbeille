@@ -56,7 +56,8 @@ onUnlock=function(k){ var a=ACH.filter(function(x){return x.k===k;})[0]; if (a) 
 var cur='home', U={dec:null,fcT:0};
 function screen(id){ ['scr-title','scr-make','scr-hub','scr-end'].forEach(function(s){ $(s).hidden=s!==id; }); }
 function renderTitle(){ ST=null; screen('scr-title'); var hi=+(store(KEY+'-hi')||0); $('t-cont').hidden=!store(KEY); $('t-hi').textContent=hi?'Record : '+eur(hi)+' (euros de 2026)':''; }
-$('t-new').addEventListener('click',function(){ D={sexe:'h',pseudo:'',city:'lille',start:'',home:'coloc',sector:'commerce',prod:'',name:'',put:null,honor:0,bank:0,seed:seedFromHash()||(Date.now()^Math.floor(Math.random()*4294967296))>>>0}; mk=0; screen('scr-make'); renderMake(); });
+$('t-new').addEventListener('click',function(){ D={fmt:'standard',tu:0,tq:null,tutoFc:0,sexe:'h',pseudo:'',city:'lille',start:'',home:'coloc',sector:'commerce',prod:'',name:'',put:null,honor:0,bank:0,seed:seedFromHash()||(Date.now()^Math.floor(Math.random()*4294967296))>>>0}; mk=0; screen('scr-make'); renderMake(); });
+$('t-lb').addEventListener('click',function(){ lbSheet('standard'); });
 $('t-cont').addEventListener('click',function(){ var s=store(KEY), r=s?restore(s):null;
   if (r&&r.legacy){ store(KEY,null); renderTitle(); toast('La Saison 4 est devenue un jeu de gestion d’entreprise au trimestre : ta partie d’essai ne peut pas continuer. Lance une nouvelle partie !','bad'); return; }
   if (!r){ store(KEY,null); renderTitle(); toast('Ta sauvegarde est illisible : elle a été effacée.','bad'); return; }

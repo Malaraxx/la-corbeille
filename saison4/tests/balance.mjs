@@ -136,16 +136,16 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
     R(seed * 7919 + i); P.reset();
     const g = { seed: 1 + Math.floor(rnd() * 1e9), sexe: i % 2 ? 'f' : 'h', pseudo: 'Test', city: CITIES[i % CITIES.length], start: STARTS[i % 4], home: ['coloc', 'studio', 'parents'][i % 3] };
     T.newGame(g); P.setProd(PRODS[i % 3]); R(seed * 104729 + i * 31 + Math.max(0, Object.keys(BOTS).indexOf(bot))); P.create(bot, true);
-    let min = Infinity, y = 0, crashes = 0, maxCa = 0, bad = false, y1 = null, failY = null, zones = 1, lines = 1;
+    let richDebt = 0, min = Infinity, y = 0, crashes = 0, maxCa = 0, bad = false, y1 = null, failY = null, zones = 1, lines = 1;
     while (!T.ST.over && y < 30) {
-      for (let qq = 0; qq < 4; qq++) { P.rebound(bot); const d = P.quarter(bot); const o = T.playQuarter(d); if (o && o.R) maxCa = Math.max(maxCa, o.R.ca * 4 / T.ST.cpi);
+      for (let qq = 0; qq < 4; qq++) { P.rebound(bot); const d = P.quarter(bot); const c0 = T.debtOf('conso'); const o = T.playQuarter(d); const B1 = T.ST.biz; if (B1 && !B1.dead && B1.cash > 6 * T.monthlyFixed(B1) && T.debtOf('conso') > c0 + 1) richDebt++; if (o && o.R) maxCa = Math.max(maxCa, o.R.ca * 4 / T.ST.cpi);
         if (failY === null && T.ST.flags.everFail) failY = y; const B = T.ST.biz; if (B) { zones = Math.max(zones, T.openZones(B).length); lines = Math.max(lines, Object.keys(B.lines).length); } }
       const S = T.ST; if (S.ev) { const e = T.evById(S.ev); if (e.bet) T.chooseEvent(null, rnd() < .3 ? Math.floor(S.cash * .05) : 0); else T.chooseEvent(rnd() < .5 ? 'a' : 'b'); }
       P.annual(bot); if (y === 0) y1 = S.biz && S.flags.bizN === 1 && S.biz.years.length ? S.biz.years[0].res : -1;
       if (T.ST.ecoY.crash) crashes++; T.closeYear(); y++;
       const nr = T.real(T.net()); if (!Number.isFinite(nr)) bad = true; min = Math.min(min, nr);
     }
-    return { end: T.real(T.net()), min, fail: !!T.ST.flags.everFail, fails: T.ST.flags.fails || 0, crashes, maxCa, bad, alive: !!T.ST.biz, y1loss: y1 < 0, fail5: failY !== null && failY < 5, zones, lines };
+    return { richDebt, end: T.real(T.net()), min, fail: !!T.ST.flags.everFail, fails: T.ST.flags.fails || 0, crashes, maxCa, bad, alive: !!T.ST.biz, y1loss: y1 < 0, fail5: failY !== null && failY < 5, zones, lines };
   }
   const t0 = Date.now(), out = {}, names = Object.keys(BOTS);
   console.log(`Équilibrage Saison 4 · Commerce · format Standard (20 ans) · ${n} parties par bot · graine ${seed}\n`);
@@ -166,13 +166,15 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
   const all = names.flatMap(b => out[b]), best = Math.max(...all.map(x => x.end)), anyBad = all.some(x => x.bad), worst = Math.min(...all.map(x => x.min));
   const C = [
     ['Médiane raisonnable / médiane idiot', '≥ ×3', rx(M.raisonnable.med / Math.max(1, M.idiot.med)), M.idiot.med <= 0 ? M.raisonnable.med > 0 : M.raisonnable.med / M.idiot.med >= 3],
+    ['Patrimoine médian idiot', '< 20 k€', k(M.idiot.med), M.idiot.med < 2e4],
     ['Aucun bot ne domine partout : meilleur par conjoncture (calme / ≥ 2 krachs) · par produit (café / cosmétiques / vêtements)', 'change', `${bestCalm} / ${bestRough} · ${byProd.join(' / ')}`, bestCalm !== bestRough || new Set(byProd).size > 1],
     ['auto / raisonnable', '×0,5 à ×0,8', rx(M.auto.med / M.raisonnable.med), M.auto.med / M.raisonnable.med >= .5 && M.auto.med / M.raisonnable.med <= .8],
     ['Écart de médiane entre secteurs (raisonnable)', '≤ ×1,5', 'un seul secteur (étape A)', null],
-    ['Faillite au moins une fois (raisonnable) · retour de Flo du 14 novembre 2026', '20 à 35 %', pc(M.raisonnable.fail), M.raisonnable.fail >= .2 && M.raisonnable.fail <= .35],
+        ['Faillite au moins une fois (raisonnable)', '15 à 30 %', pc(M.raisonnable.fail), M.raisonnable.fail >= .15 && M.raisonnable.fail <= .3],
     ['1re année en perte (raisonnable)', '< 45 %', pc(M.raisonnable.y1loss), M.raisonnable.y1loss < .45],
-    ['Faillite avant 5 ans (raisonnable)', '< 15 %', pc(M.raisonnable.fail5), M.raisonnable.fail5 < .15],
-    ['Faillite (agressif)', '50 à 75 %', pc(M.agressif.fail), M.agressif.fail >= .5 && M.agressif.fail <= .75],
+    ['Faillite avant 5 ans (raisonnable)', '< 12 %', pc(M.raisonnable.fail5), M.raisonnable.fail5 < .12],
+    ['Faillite (agressif)', '45 à 70 %', pc(M.agressif.fail), M.agressif.fail >= .45 && M.agressif.fail <= .7],
+    ['Trimestres où l’on s’endette à titre perso alors que la société a plus de 6 mois de charges (tous bots)', 'jamais', String(names.reduce((a, b) => a + out[b].reduce((x, g) => x + g.richDebt, 0), 0)), names.every(b => out[b].every(g => !g.richDebt))],
     ['Patrimoine médian à la fin, euros de 2026 (raisonnable)', '250 à 700 k€', k(M.raisonnable.med), M.raisonnable.med >= 25e4 && M.raisonnable.med <= 7e5],
     ['Top 5 % SaaS / médiane SaaS', '≥ ×5', 'SaaS à l’étape E', null],
     ['Pire partie (pire moment)', '≥ −50 k€', k(worst), worst >= -5e4],
@@ -181,7 +183,7 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
     ['Milieu de gamme, gestion raisonnable : faillite', '20 à 30 %', pc(PR.milieu.fail), PR.milieu.fail >= .2 && PR.milieu.fail <= .3],
     ['Premium, gestion raisonnable : faillite', '45 à 58 % (tolérance de Flo)', pc(PR.premium.fail), PR.premium.fail >= .45 && PR.premium.fail <= .58]
   ];
-  console.log('\nCibles (cahier des charges v3, §8)');
+  console.log('\nCibles (cahier unique, §8)');
   for (const [lab, cib, val, ok] of C) console.log(`${ok === null ? '  …  ' : ok ? '  OK ' : ' WARN'}  ${lab}
          ${String(val).padEnd(40)} cible ${cib}`);
   console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s`);

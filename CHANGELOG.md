@@ -1,5 +1,13 @@
 # Journal des versions
 
+## Saison 4 · étape 2, session 1 : le cahier unique, la source découpée, le tutoriel, les formats et le score (15 novembre 2026)
+- **Rangement** : `saison4/CAHIER_UNIQUE_SAISON4.md` est la seule référence ; anciens cahiers et prototype dans `docs/saison4/archives/` ; version 3.15 gelée ; README à jour ; audit 3.13 dans `docs/`.
+- **Source découpée** en morceaux (`saison4/src/` : page, style, moteur, secteurs, ui ; ordre dans `src/ORDRE.txt`) assemblés par `build:s4` en un seul `saison4/index.html`, à l'octet près identique.
+- **Tutoriel** 2025 en 4 écrans avec Sophie (budget, compte de résultat, trésorerie, création et prévisionnel), obligatoire à la première partie puis passable ; prévisionnel comparé au réel fin 2026.
+- **Formats** Rapide (10 ans), Standard (20 ans), Carrière (jusqu'à 64 ans) ; « Continuer en Carrière » ; « Passer des années » (1, 2, 3 ou 5, −5 d'humeur et de couple par an) ; en Carrière, céder (abattement de 500 000 €), transmettre (pacte Dutreil) ou garder sa société.
+- **Score** avec bien-être, rangs par format, écran de fin (histoire de la société, succès, résultat à copier), classement local par format.
+- **Tests** : 25 tests du moteur ; e2e : tutoriel, rythme compté (« Garder » en 2 appuis, décider en 5 au plus), partie Rapide jusqu'à la fin puis Carrière. `balance:s4` sur les cibles du cahier unique : résultats inchangés ; agressif 74 % de faillites pour 45 à 70 % (WARN) ; médiane de l'entrée de gamme 357 k€ (WARN connu).
+
 ## Saison 4 · l'entrée de gamme devient le choix prudent (14 novembre 2026)
 - Demande plus régulière, accueil du produit atténué, préparation plus rapide, résistance aux crises ; en contrepartie la marque compte moins, l'export est difficile et les marges sont fines.
 - Gestion raisonnable, 300 parties : entrée 23 % de faillites (médiane 357 k€, 1re année en perte 16 %), milieu 22 % (405 k€), premium 57 % (108 k€, meilleure 16 M€). Étiquettes de risque remesurées ; trois mesures ajoutées à `balance:s4` (seul écart : médiane de l'entrée 7 k€ au-dessus de la tolérance de 350 k€).

@@ -354,12 +354,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:14px;ba
 <body>
 <main class="app" id="app">
   <section class="screen" id="scr-title"><div class="title gut">
-    <span class="lab d">Saison 4 · ta boîte, trimestre après trimestre · 2026 → 2045</span>
+    <span class="lab d">Saison 4 · ta boîte, trimestre après trimestre · depuis 2026</span>
     <h1 class="logo">La <i>Corbeille</i></h1>
     <div class="rule"></div>
     <p>Tu as 22 ans et quelques milliers d’euros. Crée ta marque, gère ton stock, ta trésorerie et ton équipe, sans rater ta vie.</p>
     <button class="btn gold" id="t-new"><span>Nouvelle partie</span></button>
     <button class="btn ghost" id="t-cont" hidden><span>Continuer ma partie</span></button>
+    <button class="btn ghost" id="t-lb"><span>🏆 Classement</span></button>
     <span class="lab d" id="t-hi"></span>
     <a href="https://malaraxx.github.io/la-corbeille/" target="_blank" rel="noopener">Revenir à la Saison 3</a>
   </div></section>
@@ -425,6 +426,25 @@ var Y0=2026, A0=22, STD_YEARS=20;
 // Âge légal de départ : 64 ans pour les assuré·es né·es à partir du 1er janvier 1969 (génération 2004 comprise).
 // Source : service-public.fr, fiche F14043, vérifiée le 14 août 2026. Utile au format « Carrière » (étape G).
 var RETIRE_AGE=64;
+// Formats de partie (cahier unique §3.3). Carrière : jusqu'à l'âge légal de départ (RETIRE_AGE), soit 42 ans de jeu.
+// rk : seuils de score des rangs 🥈 🥇 🏆 👑 (valeurs du jeu, propres à chaque format : un classement par format, jamais mélangés).
+var FORMATS={
+  rapide:{n:'Rapide',e:'⚡',years:10,d:'10 ans, 40 trimestres : fin en décembre 2035, à 31 ans.',rk:[20,80,250,1000]},
+  standard:{n:'Standard',e:'🎯',years:20,d:'20 ans, 80 trimestres : fin en décembre 2045, à 41 ans.',rk:[50,250,700,3000]},
+  carriere:{n:'Carrière',e:'🏛️',years:RETIRE_AGE-A0,d:'Jusqu’à la retraite, à 64 ans (fin 2067). Avant de partir : céder, transmettre ou garder ta société.',rk:[150,700,2000,8000]}};
+var FMT_K=['rapide','standard','carriere'];
+// « Passer des années » (§3.3) : la boîte tourne au pilote automatique, ni placement ni dilemme, −5 d'humeur et −5 de couple par an.
+var PASS_COST=5, PASS_N=[1,2,3,5];
+// Céder sa société en partant à la retraite : abattement fixe de 500 000 € sur la plus-value (impôt sur le revenu ; les prélèvements sociaux
+// restent dus), art. 150-0 D ter du CGI, prorogé jusqu'au 31 décembre 2031 (loi de finances pour 2025, art. 70). Sources : impots.gouv.fr
+// (« Dirigeant de société, je cède mes parts pour partir en retraite »), Bpifrance Création, vérifiées le 14 novembre 2026.
+// Hypothèse du jeu : le dispositif est reconduit au-delà de 2031, comme il l'a été en 2024.
+var RETIRE_ABAT=500000;
+// Transmettre (pacte Dutreil, art. 787 B du CGI) : 75 % de la valeur des titres exonérés, puis abattement de 100 000 € par enfant en ligne
+// directe, puis le barème ; droits réduits de 50 % pour une donation en pleine propriété avant 70 ans. Sources : Bpifrance Création,
+// notaires de Paris, vérifiées le 14 novembre 2026. TODO : barème des droits en ligne directe à vérifier sur service-public.fr (F14203).
+var DUTREIL_EXO=.75, CHILD_ABAT=100000, DON_RED=.5;
+var DON_BAREME=[[8072,.05],[12109,.10],[15932,.15],[552324,.20],[902838,.30],[1805677,.40],[Infinity,.45]];
 var SMIC=1823.03;       // SMIC mensuel brut 2026, 35 h (cahier des charges v1, §4.1)
 var SMIC_NET=1443;      // ≈ net correspondant
 var LIVRET_CAP=22950, PEA_CAP=150000;
@@ -655,13 +675,13 @@ function badYear(a,x){ if (a.fixed) return 0; var r=a.mu+a.b*(-.25-.07)-1.3*a.i;
 
 
 /* ===== MOTEUR : état ===== */
-var SAVE_V=4;
+var SAVE_V=5;
 function fresh(){ return {v:SAVE_V,seed:1,rs:1,sexe:'h',pseudo:'',city:'lille',start:'auto',prof:'',home:'coloc',fmt:'standard',endY:Y0+STD_YEARS-1,
   year:Y0,q:1,age:A0,cpi:1,eco:{infl:.015,rate:.02,livA:.015,mort:.033,m:0,crash:false},ecoY:null,
   cash:0,livret:0,env:{pea:{open:0,hold:{},dep:0},cto:{open:0,hold:{}},av:{open:0,hold:{}},pee:{open:0,hold:{},lots:[]}},
   props:[],owned:{},subs:0,hum:65,couple:null,partner:'',pInc:0,married:false,kids:0,rep:50,
   job:null,biz:null,cho:null,surend:null,debts:[],doss:[],ev:null,evDone:'',evY:{},flags:{},bizPast:[],
-  fits:null,xp:0,ach:{},hist:[],log:[],seenTips:{},yr:null,last:{r:{}},une:null,over:false,konami:false,flow:{},humH:[]}; }
+  fits:null,wb:[],scores:{},bizY:[],given:0,exitDone:'',tutoFc:0,xp:0,ach:{},hist:[],log:[],seenTips:{},yr:null,last:{r:{}},une:null,over:false,konami:false,flow:{},humH:[]}; }
 function yrFresh(){ return {inv:0,out:0,shop:0,casino:0,tax:0,ev:'',div:0,divTax:0,prime:0,primeTax:0,start:0}; }
 function g(m,f){ return ST&&ST.sexe==='f'?f:m; }
 // Accords : « Chargé·e », « Infirmier·ère », « Développeur·se », « Directeur·rice », « patron·ne », « sportif·ve ».
@@ -770,6 +790,7 @@ function where100(B){ B=B||budget(); var c={log:0,vie:0,cred:0,imp:0}; B.F.conca
 // o = {seed, sexe, pseudo, city, start, home, fmt}. L'entreprise se crée ensuite avec createBiz().
 function newGame(o){ ST=fresh(); ST.seed=(o.seed>>>0)||1; ST.rs=ST.seed; ST.sexe=o.sexe||'h'; ST.pseudo=o.pseudo||PSEUDOS[ST.sexe][0]; ST.city=CITIES[o.city]?o.city:'lille';
   ST.start=STARTS[o.start]?o.start:'auto'; ST.home=o.home||'coloc'; ST.yr=yrFresh(); var P=STARTS[ST.start];
+  ST.fmt=FORMATS[o.fmt]?o.fmt:'standard'; ST.endY=Y0+FORMATS[ST.fmt].years-1; ST.tutoFc=Math.max(0,Math.round(+o.tutoFc||0));
   cash(P.sav,'depart');
   if (P.stu){ ST.debts.push({k:'stu',t:'Prêt étudiant (école de commerce)',left:P.stu,mens:Math.round(mensu(P.stu,STU_RATE,120)*100)/100,rate:STU_RATE}); }
   ST.prof='';
@@ -1184,6 +1205,7 @@ function bizAffect(prime,div){ var B=ST.biz; if (!B||B.affY===ST.year) return nu
   var fx=monthlyFixed(B)*3, back=Math.max(0,Math.min(B.cca,B.cash-fx));
   if (back>=1){ back=Math.floor(back); bizCash(-back,'compte courant',B); cash(back,'compte courant'); B.cca-=back; }
   B.years.push({y:ST.year,ca:Math.round(A.Y.ca),ebe:Math.round(A.Y.ebe),res:Math.round(A.res),is:Math.round(A.is),net:Math.round(A.net),div:A.div,prime:A.prime,cash:Math.round(B.cash),val:Math.round(bizValue(B).v)});
+  (ST.bizY=ST.bizY||[]).push({y:ST.year,n:B.name,ca:Math.round(A.Y.ca),res:Math.round(A.res)});
   B.affY=ST.year; logL('Clôture des comptes de '+B.name+' : résultat net '+sgn(A.net)+(A.div?' · dividende '+eur(A.div):'')+(A.prime?' · prime '+eur(A.prime):''));
   return A; }
 
@@ -1271,11 +1293,13 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   lifeYear(N);
   if (ST.cash<0) cover(-ST.cash,N);
   if (ST.surend&&ST.year+1>=ST.surend.until) endSurend(N);
+  // bien-être de l'année (score, §3.4) : 0,6 × humeur + 0,4 × couple (30 si célibataire)
+  ST.wb.push(Math.round(.6*ST.hum+.4*(ST.couple===null?30:ST.couple)));
   // 4. nouvelle année
   ST.cpi*=1+E.infl; e.infl=E.infl; e.rate=E.rate; e.livA=Math.max(.005,Math.round((E.infl+E.rate)/2*1000)/1000); e.mort=clamp(E.rate+.013+.002*gauss(),.01,.09);
   ST.age++; ST.year++; ST.q=1; ST.yr0=ST.yr; ST.yr=yrFresh();
   if (ST.biz&&ST.biz.pay) ST.biz.pay=r10(ST.biz.pay*(1+E.infl)); if (ST.biz) ST.biz.dec.pay=ST.biz.pay;
-  if (ST.year>ST.endY){ ST.over=true; N.push('🏁 Fin de ta partie Standard : vingt ans d’entreprise.'); logL('Fin de partie'); }
+  if (ST.year>ST.endY){ ST.over=true; N.push('🏁 Fin de ta partie '+FORMATS[ST.fmt].n+' : '+(ST.year-Y0)+' ans d’entreprise.'); logL('Fin de partie ('+FORMATS[ST.fmt].n+')'); }
   else if (ST.age>=RETIRE_AGE) retire(N);
   var after=net(), delta=after-before;
   ST.xp+=20+(delta>0?10:0);
@@ -1311,6 +1335,46 @@ function endSurend(N){ var er=0; ST.debts.forEach(function(d){ if (d.t.indexOf('
   ST.surend=null; N.push('🕊️ Fin du plan de surendettement'+(er>0?' : '+eur(er)+' de dettes effacées.':'.')); logL('Fin du surendettement',er); }
 function retire(N){ var last=ST.job?ST.job.net:ST.biz?ST.biz.pay:1200*ST.cpi; ST.pension=Math.max(1000*ST.cpi,Math.round(last*.5)); ST.prof='retraite'; ST.over=true; N.push('🏖️ À '+RETIRE_AGE+' ans, tu prends ta retraite.'); logL('Retraite'); }
 
+
+/* ===== MOTEUR : formats, « Passer des années », sortie en Carrière (cahier unique §3.3, §3.4) ===== */
+// Ce qui empêche de passer des années (un dossier urgent) ; '' si c'est possible.
+function passBlock(){ if (ST.over) return 'La partie est finie.'; if (ST.q!==1) return 'Termine d’abord l’année en cours : on passe des années à partir d’un mois de janvier.';
+  var B=ST.biz; if (B&&(B.cash<0||B.red)) return 'Ta boîte est à découvert : règle-le avant de passer des années.';
+  if (B&&B.cash<2*monthlyFixed(B)) return 'Ta boîte a moins de 2 mois de charges en trésorerie : ce n’est pas le moment de la laisser au pilote automatique.';
+  if (ST.cash<0) return 'Ton compte perso est à découvert.'; return ''; }
+// Passer n années : pilote automatique, aucune décision (la Une de l'année est laissée de côté), comptes clôturés sans dividende,
+// −5 d'humeur et −5 de couple par an. S'arrête tout de suite si un dossier urgent s'ouvre (découvert, faillite) ou si la partie finit.
+function passYears(n){ var why=passBlock(); if (why) return {err:why}; n=PASS_N.indexOf(+n)>=0?+n:1;
+  var y0=ST.year, n0=net(), news=[], stop='', done=0;
+  for (var i=0;i<n&&!ST.over;i++){
+    for (var q=0;q<4;q++){ var B=ST.biz, o=playQuarter(B?autoDec(B):null); news=news.concat(o.N); if (B&&(B.dead||B.red)&&!stop) stop=B.dead?'faillite':'découvert'; }
+    if (ST.ev){ ST.evY[ST.ev]=ST.year; ST.evDone='Année passée sans décision'; ST.ev=null; }
+    var r=closeYear(); news=news.concat(r.news); bump('hum',-PASS_COST); bump('couple',-PASS_COST); done++;
+    if (stop) break; }
+  logL('Années passées : '+done,net()-n0);
+  return {years:done,y0:y0,y1:y0+done-1,delta:net()-n0,news:news.filter(function(x){ return /💀|🚨|📢|🏁|🔎|💍|💔|👶|📉/.test(x); }).slice(-8),stop:stop}; }
+// Le score (§3.4) : patrimoine net en k€ de 2026 (+ ce que tu as transmis) × (0,4 + 1,2 × bien-être moyen / 100).
+function wellAvg(){ var L=ST.wb||[]; return L.length?sum(L)/L.length:.6*ST.hum+.4*(ST.couple===null?30:ST.couple); }
+function scoreOf(){ return Math.round((real(net())+(ST.given||0))/1000*(.4+1.2*wellAvg()/100)); }
+// « Continuer en Carrière » : le score du format terminé est gardé, la partie reprend jusqu'à la retraite.
+function canContinue(){ return !!(ST.over&&ST.fmt!=='carriere'&&ST.age<RETIRE_AGE); }
+function continueCareer(){ if (!canContinue()) return null; ST.scores[ST.fmt]={score:scoreOf(),net:Math.round(real(net())),wb:Math.round(wellAvg()),y:ST.year-1};
+  ST.fmt='carriere'; ST.endY=Y0+FORMATS.carriere.years-1; ST.over=false; ST.ecoY=drawEco(); ST.une=yearNews(); ST.ev=pickEvent(); ST.yr.start=net();
+  logL('La partie continue en Carrière'); return ST; }
+// « Que faire de ta société ? » avant la retraite (Carrière) : la céder, la transmettre à tes enfants, ou la garder pour ses dividendes.
+function donTax(base){ var k=ST.cpi, t=0, lo=0; for (var i=0;i<DON_BAREME.length;i++){ var hi=DON_BAREME[i][0]*k; if (base>lo) t+=(Math.min(base,hi)-lo)*DON_BAREME[i][1]; lo=hi; if (base<=hi) break; } return t; }
+function exitInfo(k){ var B=ST.biz; if (!B||B.dead) return null; var g=bizGross(), pv=Math.max(0,g-B.capIn), cca=B.cca;
+  if (k==='ceder'){ var ab=Math.min(pv,RETIRE_ABAT*ST.cpi), tax=(pv-ab)*PFU_IR+pv*PS; return {k:k,gross:g,pv:pv,ab:ab,tax:tax,cca:cca,pocket:g-tax+cca}; }
+  if (k==='transmettre'){ if (!ST.kids) return {k:k,no:'Il te faut au moins un enfant pour transmettre ta société.'};
+    var each=g*(1-DUTREIL_EXO)/ST.kids, dr=donTax(Math.max(0,each-CHILD_ABAT*ST.cpi))*ST.kids*(ST.age<70?1-DON_RED:1); return {k:k,gross:g,droits:dr,given:g-dr,cca:cca,pocket:cca}; }
+  return {k:'garder',gross:g,net:bizVal()+cca}; }
+function careerExit(k){ var B=ST.biz, I=exitInfo(k); if (!I||I.no||ST.exitDone) return null;
+  if (k!=='garder'){ if (I.cca) cash(I.cca,'compte courant'); B.cca=0;
+    if (k==='ceder') cash(I.pocket-I.cca,'cession'); else ST.given=(ST.given||0)+Math.round(real(I.given));
+    ST.bizPast.push({name:B.name,born:B.born,end:ST.year,why:k==='ceder'?'Cédée au départ à la retraite':'Transmise à tes enfants',cca:0}); ST.biz=null; ST.prof='retraite'; }
+  ST.exitDone=k; logL(k==='ceder'?'Cession de ta société':k==='transmettre'?'Transmission de ta société':'Tu gardes ta société'); return I; }
+// Le prévisionnel du tutoriel comparé au réel de la première année (§3.2).
+function tutoCheck(){ if (!ST.tutoFc) return null; var Y=null; (ST.bizY||[]).forEach(function(x){ if (x.y===Y0&&!Y) Y=x; }); if (!Y) return null; return {fc:ST.tutoFc,ca:Y.ca,gap:Y.ca/ST.tutoFc-1}; }
 /* ===== MOTEUR : la Une ===== */
 function yearNews(DN){ var y=ST.year, e=ST.eco, m=e.m;
   var res={tag:'Économie',t:'',p:'',dn:(DN||[]).map(function(x){return x.txt;})};
@@ -1366,9 +1430,13 @@ function checkAch(){ var n=real(net()); if (n>=10000) unlock('k10'); if (n>=1000
 /* ===== MOTEUR : sauvegarde ===== */
 var KEY='la-corbeille-s4';
 // v1 et v2 (études, ancien moteur annuel) ne se convertissent pas en v3 (entreprise au trimestre) : la partie d'essai est close.
-// v3 → v4 (étape B) : une gamme de produits (lines), cinq zones, canaux, boutiques, créances des revendeurs, concurrence.
+// v3 → v4 (stratégie commerciale) : une gamme de produits (lines), cinq zones, canaux, boutiques, créances des revendeurs, concurrence.
 function migrate(o){ if (!o||typeof o!=='object'||!o.v) return null; if (o.v<3) return {legacy:true,net:o.hist&&o.hist.length?o.hist[o.hist.length-1].n:0};
-  if (o.v<4){ if (o.biz) migBiz(o.biz); o.fits=null; o.v=4; } return o; }
+  if (o.v<4){ if (o.biz) migBiz(o.biz); o.fits=null; o.v=4; }
+  // v4 → v5 (formats, score) : bien-être des années passées estimé d’après l’humeur et le couple d’aujourd’hui, comptes annuels repris de la boîte.
+  if (o.v<5){ var c=o.couple===null||o.couple===undefined?30:o.couple; o.wb=(o.humH||[]).map(function(h){ return Math.round(.6*h+.4*c); }); o.scores={}; o.given=0; o.exitDone=''; o.tutoFc=0;
+    o.bizY=o.biz&&o.biz.years?o.biz.years.map(function(y){ return {y:y.y,n:o.biz.name,ca:y.ca,res:y.res}; }):[]; o.fmt=o.fmt||'standard'; o.v=5; }
+  return o; }
 function migBiz(B){ var S=SECTORS.commerce, n=B.hist?B.hist.length:0; B.lines={}; B.lines[B.prod]={lots:B.lots||[],pipe:B.pipe||[],fit:B.fit||1,fitEst:n>=2?(B.fit||1):(B.fitEst||1),since:B.bornQ||0,n:n,known:n>=2};
   delete B.lots; delete B.pipe; delete B.fit; delete B.fitEst;
   S.zoneOrder.forEach(function(z){ var o=B.zones[z]||{}; B.zones[z]=zoneFresh(!!o.open); B.zones[z].N=o.N||0; });
@@ -1435,7 +1503,9 @@ function tipsFor(tab){ var L=[], B=budget();
   return L.slice(0,3); }
 
 /* ===== MOTEUR : rang final ===== */
-function rankOf(nReal){ return nReal<50000?['🥉','Petit·e commerçant·e']:nReal<250000?['🥈','Patron·ne de PME']:nReal<700000?['🥇','Belle réussite']:nReal<3000000?['🏆','Baron·ne de la Corbeille']:['👑','Légende de la Corbeille']; }
+// Rang final selon le score et le format (seuils FORMATS[…].rk : un classement par format, jamais mélangés).
+var RANKS=[['🥉','Petit·e commerçant·e'],['🥈','Patron·ne de PME'],['🥇','Belle réussite'],['🏆','Baron·ne de la Corbeille'],['👑','Légende de la Corbeille']];
+function rankOf(score,fmt){ var t=FORMATS[fmt||ST.fmt].rk, i=0; while (i<t.length&&score>=t[i]) i++; return RANKS[i]; }
 /* ===== UI : démarrage ===== */
 if (typeof document!=='undefined'&&document.getElementById('app')) (function(){
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1494,7 +1564,8 @@ onUnlock=function(k){ var a=ACH.filter(function(x){return x.k===k;})[0]; if (a) 
 var cur='home', U={dec:null,fcT:0};
 function screen(id){ ['scr-title','scr-make','scr-hub','scr-end'].forEach(function(s){ $(s).hidden=s!==id; }); }
 function renderTitle(){ ST=null; screen('scr-title'); var hi=+(store(KEY+'-hi')||0); $('t-cont').hidden=!store(KEY); $('t-hi').textContent=hi?'Record : '+eur(hi)+' (euros de 2026)':''; }
-$('t-new').addEventListener('click',function(){ D={sexe:'h',pseudo:'',city:'lille',start:'',home:'coloc',sector:'commerce',prod:'',name:'',put:null,honor:0,bank:0,seed:seedFromHash()||(Date.now()^Math.floor(Math.random()*4294967296))>>>0}; mk=0; screen('scr-make'); renderMake(); });
+$('t-new').addEventListener('click',function(){ D={fmt:'standard',tu:0,tq:null,tutoFc:0,sexe:'h',pseudo:'',city:'lille',start:'',home:'coloc',sector:'commerce',prod:'',name:'',put:null,honor:0,bank:0,seed:seedFromHash()||(Date.now()^Math.floor(Math.random()*4294967296))>>>0}; mk=0; screen('scr-make'); renderMake(); });
+$('t-lb').addEventListener('click',function(){ lbSheet('standard'); });
 $('t-cont').addEventListener('click',function(){ var s=store(KEY), r=s?restore(s):null;
   if (r&&r.legacy){ store(KEY,null); renderTitle(); toast('La Saison 4 est devenue un jeu de gestion d’entreprise au trimestre : ta partie d’essai ne peut pas continuer. Lance une nouvelle partie !','bad'); return; }
   if (!r){ store(KEY,null); renderTitle(); toast('Ta sauvegarde est illisible : elle a été effacée.','bad'); return; }
@@ -1504,7 +1575,33 @@ $('t-cont').addEventListener('click',function(){ var s=store(KEY), r=s?restore(s
 // Graine imposée par le lien (#graine-123456) : même monde, même accueil du produit, même hasard pour les mêmes choix.
 function seedFromHash(){ var m=/graine-(\d{1,9})/.exec(location.hash||''); return m?(+m[1]>>>0):0; }
 var D=null, mk=0;
-var FLOW=['qui','ville','profil','maison','secteur','produit','argent','recap'];
+var FLOW=['qui','format','ville','profil','maison','secteur','produit','tuto','argent','recap'];
+// Tutoriel (cahier unique §3.2) : un retour en arrière, 2025, 21 ans, en stage dans une PME du secteur. 4 écrans avec Sophie.
+// Obligatoire à la première partie (KEY+'-tuto' absent), passable ensuite. Il ne compte pas dans les trimestres de la partie.
+function tutoDone(){ return store(KEY+'-tuto')==='1'; }
+var TU=[
+  {t:'Ton budget perso',q:'Si ta société te verse 1 500 € net par mois, combien lui coûtes-tu ?',a:[['1 500 €',0],['≈ 2 700 €',1],['≈ 4 000 €',0]],ok:'Oui : un président de SAS coûte environ 1,8 fois son net, à cause des cotisations. Ton salaire est ta première charge fixe.',ko:'Pas tout à fait : un président de SAS coûte environ 1,8 fois son net (les cotisations), soit ≈ 2 700 €.'},
+  {t:'Lire un compte de résultat',q:'Quelle ligne dit si le métier lui-même rapporte, avant les amortissements, les intérêts et l’impôt ?',a:[['Le chiffre d’affaires',0],['La marge brute',0],['L’EBE',1]],ok:'Exactement. L’EBE, c’est ce que l’activité dégage chaque année. Un gros chiffre d’affaires peut cacher un EBE négatif.',ko:'C’est l’EBE (excédent brut d’exploitation) : ce que l’activité dégage, une fois payés les achats, les salaires, le loyer et la promotion.'},
+  {t:'La trésorerie',q:'Maison Verdier est rentable sur l’année. Que se passe-t-il en novembre ?',a:[['Rien : la boîte est rentable',0],['Le compte passe à −15 000 € : au-delà du découvert, la banque bloque',1],['Les clients paient d’avance',0]],ok:'Voilà pourquoi une boîte rentable peut mourir : le stock se paie avant d’être vendu. Cet argent immobilisé, c’est le BFR.',ko:'Le stock se paie avant d’être vendu : le compte passe à −15 000 €, au-delà des 10 000 € autorisés. Une boîte rentable peut mourir de trésorerie.'},
+  {t:'Préparer ta création',q:'Ton premier prévisionnel : quel chiffre d’affaires vises-tu pour 2026 ?',fc:true}
+];
+function tutoFcOpts(){ return trial(function(B){ var S=SEC(B), r=forecastQ(B,B.dec,1,true), y=r.ca/S.season[0]*sum(S.season); return [['Prudent',Math.round(y*.75/1000)*1000],['Central',Math.round(y/1000)*1000],['Ambitieux',Math.round(y*1.4/1000)*1000]]; }); }
+function tutoH(){ var i=D.tu||0, T=TU[i], P=SECTORS.commerce.prods[D.prod||'cafe'], h='<span class="lab">Il y a un an · 2025 · tu as 21 ans · écran '+(i+1)+' sur 4</span><h1>'+T.t+'</h1>'+
+    '<div class="card pad sec"><div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:30px;line-height:1">👩‍💼</span><p class="note" style="font-size:14.5px;color:var(--ink);margin:0"><b>Sophie, ta mentore.</b> ';
+  if (i===0){ var need=trial(function(){ return payNeeded(); }), cy=CITIES[D.city];
+    h+='Ton stage chez Maison Verdier, une petite marque de '+P.n.toLowerCase()+' à '+cy.n+', se termine. En janvier, tu lances ta boîte : plus de salaire tombé du ciel. Pour vivre à '+cy.n+' ('+HOMES[D.home].t.toLowerCase()+'), il te faudra environ <b>'+eur(need)+' net par mois</b>. C’est ta société qui devra te les verser.</p></div></div>'; }
+  else if (i===1) h+='Voici les comptes 2025 de Maison Verdier. Regarde d’où vient le résultat.</p></div>'+
+    kv('Chiffre d’affaires','300 000 €')+kv('Achats et transport','−135 000 €')+kv('<b>Marge brute</b>','<b>165 000 € · 55 %</b>')+kv('Loyer, salaires, frais','−140 000 €')+kv('Promotion','−10 000 €')+kv('<b>EBE</b>','<b>15 000 €</b>')+kv('Amortissements','−5 000 €')+kv('Résultat avant impôt','10 000 €')+kv('Impôt sur les sociétés (15 %)','−1 500 €')+'</div>';
+  else if (i===2) h+='Novembre 2025 : la patronne commande 40 000 € de stock pour Noël, payé à la commande. En banque : 25 000 €, découvert autorisé : 10 000 €. Les clients paieront en décembre.</p></div></div>';
+  else h+='Tu crées une <b>SAS</b> : tu en es président·e, assimilé·e salarié·e (bonne protection sociale, mais pas de chômage si la boîte coule). Ton financement : ton épargne, un <b>prêt d’honneur</b> à 0 % (10 000 € au plus) et la banque (au plus 2 fois ton apport). Dernière étape : un prévisionnel. Il sera comparé au réel fin 2026.</p></div></div>';
+  h+='<p class="sub" style="font-weight:600;color:var(--ink)">'+T.q+'</p><div class="sec">';
+  if (T.fc) h+=tutoFcOpts().map(function(o){ return '<button class="opt" data-tfc="'+o[1]+'" aria-pressed="'+(D.tutoFc===o[1])+'"><span class="e">'+(o[0]==='Prudent'?'🐢':o[0]==='Central'?'🎯':'🚀')+'</span><span><b>'+o[0]+' · '+eur(o[1])+'</b><small>'+(o[0]==='Central'?'Ce que donne le marché de ta ville, au prix du marché.':o[0]==='Prudent'?'Un quart de moins : de la marge pour les mauvaises surprises.':'40 % de plus : il faudra une belle promotion et un bon accueil.')+'</small></span></button>'; }).join('');
+  else h+=T.a.map(function(a,k){ return '<button class="opt" data-tq="'+k+'" aria-pressed="'+(D.tq===k)+'"><span><b>'+a[0]+'</b></span></button>'; }).join('');
+  h+='</div>';
+  if (!T.fc&&D.tq!==undefined&&D.tq!==null) h+='<div class="card pad"><p class="note" style="font-size:14px;color:var(--ink)">'+(T.a[D.tq][1]?'✅ '+T.ok:'💡 '+T.ko)+'</p></div>';
+  var can=T.fc?!!D.tutoFc:(D.tq!==undefined&&D.tq!==null);
+  h+='<button class="btn" id="tu-next" style="margin-top:auto"'+(can?'':' disabled')+'><span>'+(i<3?'Continuer':'Retour en janvier 2026')+'</span></button>'+(tutoDone()?'<button class="btn ghost" id="tu-skip"><span>Passer le tutoriel</span></button>':'');
+  return h; }
 function trial(fn){ var o=ST; try{ newGame(D); var b=createBiz({name:D.name,prod:D.prod||'cafe',put:D.put===null?undefined:D.put,honor:D.honor,bank:D.bank,study:D.study}); return fn(b); } finally { ST=o; } }
 // Ce que dirait l’étude de marché : l’accueil de chaque produit de départ, tiré par la graine de la partie (à ±7 % du vrai).
 function studyEst(){ var o=ST; try{ newGame(D); return ST.fits.e; } finally { ST=o; } }
@@ -1512,25 +1609,28 @@ function renderMake(){
   var id=FLOW[mk], cy=CITIES[D.city], h='<div class="steps">'+(mk>0?'<button class="back" id="mk-back" aria-label="Étape précédente">←</button>':'<button class="back" id="mk-home" aria-label="Écran titre">✕</button>');
   for (var i=0;i<FLOW.length-1;i++) h+='<i class="'+(i<=mk?'on':'')+'"></i>'; h+='</div>';
   var G=function(s){ var o=ST; ST={sexe:D.sexe,city:D.city}; var r=gz(s); ST=o; return r; };
-  if (id==='qui'){ if (!D.pseudo) D.pseudo=PSEUDOS[D.sexe][0];
+  if (id==='format'){
+    h+='<span class="lab">Étape 2 · Ta partie</span><h1>Combien de temps ?</h1><p class="sub">Chaque format a son propre classement. En Rapide ou en Standard, tu pourras continuer jusqu’à la retraite à la fin.</p><div class="sec">'+FMT_K.map(function(k){ var F=FORMATS[k]; return '<button class="opt" data-fmt="'+k+'" aria-pressed="'+(D.fmt===k)+'"><span class="e">'+F.e+'</span><span><b>'+F.n+(k==='standard'?' (conseillé)':'')+'</b><small>'+F.d+'</small></span></button>'; }).join('')+'</div>';
+  } else if (id==='tuto'){ h+=tutoH();
+  } else if (id==='qui'){ if (!D.pseudo) D.pseudo=PSEUDOS[D.sexe][0];
     h+='<span class="lab">Étape 1 · Toi</span><h1>Qui es-tu ?</h1><div class="grid2">'+['h','f'].map(function(s){return '<button class="opt" data-sx="'+s+'" aria-pressed="'+(D.sexe===s)+'" style="flex-direction:column;text-align:center"><span class="e" style="width:72px;height:72px">'+avatar(s,72)+'</span><b>'+(s==='h'?'Un homme':'Une femme')+'</b></button>';}).join('')+'</div>'+
       '<label class="lab" for="pseudo">Ton pseudo</label><div class="field"><input id="pseudo" maxlength="18" autocomplete="off" value="'+esc(D.pseudo)+'"><button class="dice" id="dice" aria-label="Pseudo au hasard">🎲</button></div>'+
       '<p class="sub">Janvier 2026. Tu as 22 ans et une idée de marque.</p><button class="btn" id="mk-next" style="margin-top:auto"><span>Continuer</span></button>';
   } else if (id==='ville'){
-    h+='<span class="lab">Étape 2 · Ta ville</span><h1>Où lances-tu ta boîte ?</h1><p class="sub">Ta ville est ton premier marché. Elle fixe aussi ton loyer et celui de ton local.</p><div class="sec">'+Object.keys(CITIES).map(function(k){ var c=CITIES[k]; return '<button class="opt" data-city="'+k+'"><span class="e">'+CITY_E[k]+'</span><span><b>'+c.n+'</b><small>'+c.d+'</small>'+chipsH([['Studio '+eur(c.rent.studio),c.rent.studio>700?'r':''],['Local '+eur(c.rent.t2)+' / mois',c.rent.t2>900?'r':'']])+'</span></button>'; }).join('')+'</div>';
+    h+='<span class="lab">Étape 3 · Ta ville</span><h1>Où lances-tu ta boîte ?</h1><p class="sub">Ta ville est ton premier marché. Elle fixe aussi ton loyer et celui de ton local.</p><div class="sec">'+Object.keys(CITIES).map(function(k){ var c=CITIES[k]; return '<button class="opt" data-city="'+k+'"><span class="e">'+CITY_E[k]+'</span><span><b>'+c.n+'</b><small>'+c.d+'</small>'+chipsH([['Studio '+eur(c.rent.studio),c.rent.studio>700?'r':''],['Local '+eur(c.rent.t2)+' / mois',c.rent.t2>900?'r':'']])+'</span></button>'; }).join('')+'</div>';
   } else if (id==='profil'){
-    h+='<span class="lab">Étape 3 · Ton parcours</span><h1>D’où viens-tu ?</h1><p class="sub">Un petit avantage de départ, jamais un plafond.</p><div class="sec">'+Object.keys(STARTS).map(function(k){ var p=STARTS[k]; return '<button class="opt" data-start="'+k+'"><span class="e">'+p.e+'</span><span><b>'+p.n+'</b><small>'+G(p.d)+'</small>'+chipsH([['Épargne '+eur(p.sav),p.sav>3000?'g':'']].concat(p.stu?[['Prêt étudiant '+eur(p.stu),'r']]:[]))+'</span></button>'; }).join('')+'</div>';
+    h+='<span class="lab">Étape 4 · Ton parcours</span><h1>D’où viens-tu ?</h1><p class="sub">Un petit avantage de départ, jamais un plafond.</p><div class="sec">'+Object.keys(STARTS).map(function(k){ var p=STARTS[k]; return '<button class="opt" data-start="'+k+'"><span class="e">'+p.e+'</span><span><b>'+p.n+'</b><small>'+G(p.d)+'</small>'+chipsH([['Épargne '+eur(p.sav),p.sav>3000?'g':'']].concat(p.stu?[['Prêt étudiant '+eur(p.stu),'r']]:[]))+'</span></button>'; }).join('')+'</div>';
   } else if (id==='maison'){
-    h+='<span class="lab">Étape 4 · Logement</span><h1>Où habites-tu à '+cy.n+' ?</h1><p class="sub">Ton loyer pèse sur le salaire que ta boîte devra te verser.</p><div class="sec">'+[['parents','Pas de loyer : tu participes 100 € par mois. Ta liberté en prend un coup.',[['0 € de loyer','g'],['Humeur −','r']]],['coloc','Une chambre dans une grande colocation.',[[eur(cy.rent.coloc)+' charges comprises','o'],['Humeur +','g']]],['studio','Un studio rien qu’à toi.',[[eur(cy.rent.studio)+' charges comprises','r'],['Liberté','g']]]].map(function(x){return '<button class="opt" data-home="'+x[0]+'"><span class="e">'+HOMES[x[0]].e+'</span><span><b>'+HOMES[x[0]].t+'</b><small>'+x[1]+'</small>'+chipsH(x[2])+'</span></button>';}).join('')+'</div>';
+    h+='<span class="lab">Étape 5 · Logement</span><h1>Où habites-tu à '+cy.n+' ?</h1><p class="sub">Ton loyer pèse sur le salaire que ta boîte devra te verser.</p><div class="sec">'+[['parents','Pas de loyer : tu participes 100 € par mois. Ta liberté en prend un coup.',[['0 € de loyer','g'],['Humeur −','r']]],['coloc','Une chambre dans une grande colocation.',[[eur(cy.rent.coloc)+' charges comprises','o'],['Humeur +','g']]],['studio','Un studio rien qu’à toi.',[[eur(cy.rent.studio)+' charges comprises','r'],['Liberté','g']]]].map(function(x){return '<button class="opt" data-home="'+x[0]+'"><span class="e">'+HOMES[x[0]].e+'</span><span><b>'+HOMES[x[0]].t+'</b><small>'+x[1]+'</small>'+chipsH(x[2])+'</span></button>';}).join('')+'</div>';
   } else if (id==='secteur'){
-    h+='<span class="lab">Étape 5 · Ton secteur</span><h1>Quelle boîte ?</h1><p class="sub">Quatre secteurs très différents. Le premier est ouvert, les autres arrivent.</p><div class="sec">'+Object.keys(SECTORS).map(function(k){ var s=SECTORS[k]; return '<button class="opt" data-sector="'+k+'"'+(s.on?'':' disabled style="opacity:.55;cursor:default"')+'><span class="e">'+s.e+'</span><span><b>'+s.n+'</b><small>'+(s.on?s.d:'Bientôt ('+s.d.replace('.','')+').')+'</small>'+chipsH([[s.tag,s.on?'g':'']])+'</span></button>'; }).join('')+'</div>';
+    h+='<span class="lab">Étape 6 · Ton secteur</span><h1>Quelle boîte ?</h1><p class="sub">Quatre secteurs très différents. Le premier est ouvert, les autres arrivent.</p><div class="sec">'+Object.keys(SECTORS).map(function(k){ var s=SECTORS[k]; return '<button class="opt" data-sector="'+k+'"'+(s.on?'':' disabled style="opacity:.55;cursor:default"')+'><span class="e">'+s.e+'</span><span><b>'+s.n+'</b><small>'+(s.on?s.d:'Bientôt ('+s.d.replace('.','')+').')+'</small>'+chipsH([[s.tag,s.on?'g':'']])+'</span></button>'; }).join('')+'</div>';
   } else if (id==='produit'){ var S=SECTORS[D.sector];
-    h+='<span class="lab">Étape 6 · Ton produit</span><h1>Que vends-tu ?</h1><p class="sub">Tu choisiras ensuite ton positionnement, tes fournisseurs et ton prix, chaque trimestre. Certains produits prennent moins bien que d’autres : tu le sauras après deux trimestres de ventes, ou tout de suite avec une étude de marché.</p>'+
+    h+='<span class="lab">Étape 7 · Ton produit</span><h1>Que vends-tu ?</h1><p class="sub">Tu choisiras ensuite ton positionnement, tes fournisseurs et ton prix, chaque trimestre. Certains produits prennent moins bien que d’autres : tu le sauras après deux trimestres de ventes, ou tout de suite avec une étude de marché.</p>'+
       '<button class="btn ghost sm" id="study" aria-pressed="'+!!D.study+'"><span>'+(D.study?'✓ Étude de marché commandée · 2 000 € payés par ta boîte':'🔎 Commander une étude de marché · 2 000 €')+'</span></button><div class="sec">'+(function(){ var E=D.study?studyEst():null; return startProds().map(function(k){ var p=S.prods[k], ch=[['Prix de marché '+eur(p.p)+' / '+p.u,''],['Coût ≈ '+String(p.c).replace('.',',')+' €','o']];
         if (E) ch.push(['Étude : accueil '+(E[k]>=1?'+':'−')+Math.round(Math.abs(E[k]-1)*100)+' % (±7 %)',E[k]>=1?'g':'r']); return '<button class="opt" data-prod="'+k+'"><span class="e">'+p.e+'</span><span><b>'+p.n+'</b><small>'+p.d+'</small>'+chipsH(ch)+'</span></button>'; }).join(''); })()+'</div>';
   } else if (id==='argent'){ var P=STARTS[D.start];
     if (!D.name) D.name=BIZN[D.seed%BIZN.length]; if (D.put===null) D.put=P.sav; if (D.honor===undefined) D.honor=0;
-    h+='<span class="lab">Étape 7 · Financement</span><h1>Ton apport</h1><p class="sub">Jamais tes parents : ton épargne, un prêt d’honneur et la banque.</p>'+
+    h+='<span class="lab">Étape 8 · Financement</span><h1>Ton apport</h1><p class="sub">Jamais tes parents : ton épargne, un prêt d’honneur et la banque.</p>'+
       '<label class="lab" for="bname">Nom de ta boîte</label><div class="field"><input id="bname" maxlength="26" autocomplete="off" value="'+esc(D.name)+'"><button class="dice" id="bdice" aria-label="Nom au hasard">🎲</button></div>'+
       '<div class="card pad sec"><label class="lab" for="f-put">Ton épargne apportée (sur '+eur(P.sav)+')</label><input type="range" id="f-put" min="0" max="'+P.sav+'" step="100" value="'+D.put+'">'+kv('Apport','<span id="f-put-v"></span>')+
       '<label class="lab" for="f-hon">Prêt d’honneur · 0 %, sans garantie, 10 000 € au plus</label><input type="range" id="f-hon" min="0" max="'+HONOR_MAX+'" step="500" value="'+D.honor+'">'+kv('Prêt d’honneur','<span id="f-hon-v"></span>')+
@@ -1545,7 +1645,7 @@ function renderMake(){
   $('make').innerHTML=h; $('make').scrollTop=0; bindMake(id); }
 function bankMaxD(){ var P=STARTS[D.start]; return Math.floor(BANK_LEV*((D.put===null?P.sav:D.put)+(D.honor||0))/500)*500; }
 function bindMake(id){
-  var b=$('mk-back'); if (b) b.addEventListener('click',function(){ mk--; renderMake(); });
+  var b=$('mk-back'); if (b) b.addEventListener('click',function(){ if (FLOW[mk]==='tuto'&&D.tu>0){ D.tu--; D.tq=null; renderMake(); return; } mk--; renderMake(); });
   var hm=$('mk-home'); if (hm) hm.addEventListener('click',renderTitle);
   var nx=$('mk-next');
   if (id==='qui'){
@@ -1553,6 +1653,12 @@ function bindMake(id){
     $('pseudo').addEventListener('input',function(e){ D.pseudo=e.target.value; });
     $('dice').addEventListener('click',function(){ var L=PSEUDOS[D.sexe]; D.pseudo=L[(L.indexOf(D.pseudo)+1)%L.length]; $('pseudo').value=D.pseudo; });
     nx.addEventListener('click',function(){ D.pseudo=(D.pseudo||'').trim(); if (!D.pseudo){ shake($('pseudo')); return; } mk++; renderMake(); }); }
+  if (id==='format') document.querySelectorAll('[data-fmt]').forEach(function(x){ x.addEventListener('click',function(){ D.fmt=x.dataset.fmt; mk++; renderMake(); }); });
+  if (id==='tuto'){
+    document.querySelectorAll('[data-tq]').forEach(function(x){ x.addEventListener('click',function(){ D.tq=+x.dataset.tq; renderMake(); }); });
+    document.querySelectorAll('[data-tfc]').forEach(function(x){ x.addEventListener('click',function(){ D.tutoFc=+x.dataset.tfc; renderMake(); }); });
+    $('tu-next').addEventListener('click',function(){ D.tq=null; if ((D.tu||0)<3){ D.tu=(D.tu||0)+1; renderMake(); return; } store(KEY+'-tuto','1'); D.tu=0; mk++; renderMake(); });
+    var sk=$('tu-skip'); if (sk) sk.addEventListener('click',function(){ D.tq=null; D.tu=0; D.tutoFc=0; mk++; renderMake(); }); }
   if (id==='ville') document.querySelectorAll('[data-city]').forEach(function(x){ x.addEventListener('click',function(){ D.city=x.dataset.city; mk++; renderMake(); }); });
   if (id==='profil') document.querySelectorAll('[data-start]').forEach(function(x){ x.addEventListener('click',function(){ D.start=x.dataset.start; D.put=null; D.bank=0; mk++; renderMake(); }); });
   if (id==='maison') document.querySelectorAll('[data-home]').forEach(function(x){ x.addEventListener('click',function(){ D.home=x.dataset.home; mk++; renderMake(); }); });
@@ -1619,6 +1725,7 @@ VIEWS.home=function(){ var u=ST.une||yearNews(), h='';
   var qs='<section class="sec"><div class="sec-h"><h2>Ce trimestre</h2><span class="lab">'+(ST.q>4?'Fin '+ST.year:qLab(ST.year,ST.q))+'</span></div>'+quarterCard()+'</section>';
   var es='<section class="sec"><div class="sec-h"><h2>Ta décision de l’année</h2>'+(ST.ev?'<span class="chip r">À faire</span>':'<span class="chip g">Faite</span>')+'</div>'+(ST.ev?evCard():'<div class="card pad done"><span class="e">✅</span><span style="font-size:14.5px;line-height:1.45">'+esc(ST.evDone||'Pas de décision cette année.')+'</span></div>')+'</section>';
   h+=ST.ev&&ST.q>4?es+qs:qs+es;
+  if (ST.q===1&&!ST.over) h+='<section class="sec"><button class="btn ghost" id="h-pass"><span>⏩ Passer des années</span></button></section>';
   var Bu=budget();
   h+='<section class="sec"><div class="sec-h"><h2>Ma vie en '+ST.year+'</h2></div><div class="card pad">'+kv('Situation',esc(gz(profName()||'—')),'w')+kv('Revenus du travail',eur(sum(Bu.W,function(x){return x.a;}))+' / mois')+
     kv('Foyer',ST.couple===null?'Célibataire':(ST.married?g('Marié à ','Mariée à '):'En couple avec ')+ST.partner,'w')+kv('Enfants',ST.kids||'Aucun')+kv('Logement',HOMES[ST.home].t)+kv('Reste du mois',sgn(Bu.rest),Bu.rest>=0?'up':'dn')+'</div></section>';
@@ -1626,7 +1733,24 @@ VIEWS.home=function(){ var u=ST.une||yearNews(), h='';
   var a=$('h-keep'); if (a) a.addEventListener('click',function(){ playQ(keepDec(ST.biz),a); });
   var b=$('h-dec'); if (b) b.addEventListener('click',function(){ go('dec'); });
   var c=$('h-close'); if (c) c.addEventListener('click',annual);
-  var p=$('h-play'); if (p) p.addEventListener('click',function(){ playQ(null,p); }); };
+  var p=$('h-play'); if (p) p.addEventListener('click',function(){ playQ(null,p); });
+  var ps=$('h-pass'); if (ps) ps.addEventListener('click',passSheet); };
+// « Passer des années » (cahier unique §3.3) : 1, 2, 3 ou 5 ans au pilote automatique, sans décision, −5 d'humeur et de couple par an.
+function passSheet(){ var why=passBlock();
+  var S=sheet('Passer des années','<h3>⏩ Passer des années</h3><p class="note" style="font-size:14px">Ta boîte tourne au <b>pilote automatique</b> : il garde tes prix et ta promotion, recommande selon la demande et ne prend aucun risque. Aucune décision de l’année, pas de dividende. Le temps file sans toi : <b>−5 d’humeur et −5 de couple par an</b>. On s’arrête tout de suite si ta boîte passe à découvert.</p>'+
+    (why?'<p class="note" style="color:var(--red);font-size:14px">⚠️ '+esc(why)+'</p>':'<div class="grid2">'+PASS_N.map(function(n){ return '<button class="btn" data-pass="'+n+'"><span>'+n+' an'+(n>1?'s':'')+'</span></button>'; }).join('')+'</div>'),
+    '<button class="btn ghost" id="ps-no"><span>Annuler</span></button>');
+  $('ps-no').addEventListener('click',S.close);
+  document.querySelectorAll('[data-pass]').forEach(function(b){ tap(b,function(){ var old=ST.cash, lv=lvl(), r=passYears(+b.dataset.pass); S.close(); if (r.err){ toast(esc(r.err),'bad'); return; }
+    var hi=+(store(KEY+'-hi')||0), rn=Math.round(real(net())); if (rn>hi) store(KEY+'-hi',String(rn)); save(); showPass(r,old,lv); }); }); }
+function showPass(r,old,lvB){ screen('scr-end'); var gain=r.delta>=0;
+  $('end').innerHTML='<span class="lab d">'+(r.years>1?r.years+' années passées · '+r.y0+' → '+r.y1:'Année '+r.y0+' passée')+'</span><div class="delta" id="end-d" style="color:'+(gain?'var(--up-d)':'var(--dn-d)')+'">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">Ton patrimoine sur la période</p>'+
+    (r.stop?'<div class="card pad"><p class="note" style="color:var(--red);font-size:14px">⚠️ Arrêt : '+(r.stop==='faillite'?'ta boîte a fait faillite.':'ta boîte est passée à découvert. Reprends la main.')+'</p></div>':'')+
+    (r.news.length?'<div class="news">'+r.news.map(function(n){return '<span>'+esc(gz(n))+'</span>';}).join('')+'</div>':'')+
+    '<div class="card pad">'+kv('Patrimoine',eur(net()))+kv('En euros de 2026',eur(real(net())))+kv('Humeur',ST.hum+' / 100')+(ST.couple!==null?kv('Couple',ST.couple+' / 100'):'')+(ST.biz?kv('Trésorerie de '+esc(ST.biz.name),eur(ST.biz.cash)):'')+'</div>'+
+    '<button class="btn gold" id="end-go" style="margin-top:auto"><span>'+(ST.over?'Voir la fin de partie':'Reprendre en '+ST.year)+'</span></button>';
+  $('end').parentNode.scrollTop=0; pinToast(); countTo($('end-d'),0,r.delta,900,sgn);
+  $('end-go').addEventListener('click',function(){ if (ST.over) endGame(); else go('home'); }); $('end-go').focus({preventScroll:true}); }
 
 /* ===== UI : entreprise, tableau de bord ===== */
 function n1(x){ return String(Math.round(x*10)/10).replace('.',','); }
@@ -1872,6 +1996,7 @@ function showBilan(o,lvB){ screen('scr-end'); var gain=o.delta>=0, A=o.S0, Z=o.S
     '<div class="kv tot"><span>Patrimoine</span><b style="color:var(--gold)">'+eur(Z.net)+'</b></div>'+kv('En euros de 2026',eur(real(Z.net)));
   var per=kv('Décision',esc(o.yr.ev||'—'),'w')+kv('Humeur',A.hum+' → '+Z.hum)+(Z.couple!==null||A.couple!==null?kv('Couple',(A.couple===null?'—':A.couple)+' → '+(Z.couple===null?'célibataire':Z.couple)):'')+(Z.kids!==A.kids?kv('Enfants',A.kids+' → '+Z.kids):'');
   var h='<span class="lab d">Bilan de l’année '+o.y+' · '+esc(ST.pseudo)+', '+(ST.age-1)+' ans</span><div class="end-vis" id="end-vis"></div><div class="delta" id="end-d" style="color:'+(gain?'var(--up-d)':'var(--dn-d)')+'">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">Inflation '+pc(o.infl,1)+' · actions mondiales '+pct(o.m,0)+'</p>'+
+    (function(){ var t=o.y===Y0?tutoCheck():null; return t?'<div class="card pad"><div class="blk-h"><b>👩‍💼 Ton prévisionnel du stage</b></div>'+kv('Prévu en 2025',eur(t.fc))+kv('Réalisé en 2026',eur(t.ca))+kv('Écart',pct(t.gap,0),t.gap>=0?'up':'dn')+'<p class="note">'+(Math.abs(t.gap)<.15?'Bien vu : un prévisionnel n’est jamais exact, mais le tien tient la route.':t.gap<0?'Plus dur que prévu : c’est le cas de la plupart des créateurs la première année.':'Mieux que prévu : garde de la marge pour les mauvaises années.')+'</p></div>':''; })()+
     (o.news.length?'<div class="news">'+o.news.map(function(n){return '<span>'+esc(gz(n))+'</span>';}).join('')+'</div>':'')+
     '<div class="card pad"><div class="blk-h"><b>🏢 Vie pro</b></div>'+pro+'</div><div class="card pad"><div class="blk-h"><b>🏛️ Patrimoine</b></div>'+pat+'</div><div class="card pad"><div class="blk-h"><b>❤️ Vie perso</b></div>'+per+'</div>'+
     '<button class="btn gold" id="end-go" style="margin-top:auto"><span>'+(ST.over?'Voir la fin de partie':'Commencer '+ST.year)+'</span></button>';
@@ -1880,11 +2005,44 @@ function showBilan(o,lvB){ screen('scr-end'); var gain=o.delta>=0, A=o.S0, Z=o.S
   else { $('end-vis').innerHTML='<svg width="90" height="108" viewBox="0 0 150 170" aria-hidden="true"><path d="M50 6h50v92h38L75 164 12 98h38z" fill="#C8102E"/></svg>'; countTo($('end-d'),0,o.delta,900,sgn); }
   if (lvl()>lvB) setTimeout(function(){ toast('⬆️ <b>Niveau '+lvl()+'</b> · '+gz(LVT[Math.min(LVT.length-1,lvl()-1)])); },900);
   $('end-go').addEventListener('click',function(){ if (ST.over) endGame(); else go('home'); }); $('end-go').focus({preventScroll:true}); }
-function endGame(){ screen('scr-end'); var n=net(), nr=real(n), rk=rankOf(nr), hum=ST.humH.length?Math.round(sum(ST.humH)/ST.humH.length):ST.hum, B=ST.biz;
-  $('end').innerHTML='<span class="lab d">Fin de partie · '+(ST.year-1)+' · '+esc(ST.pseudo)+'</span><div style="font-size:80px;text-align:center;line-height:1.1">'+rk[0]+'</div><h2 class="H" style="margin:0;text-align:center;font-size:30px">'+gz(rk[1])+'</h2><div class="delta" id="fin" style="color:var(--gold)">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">soit '+eur(nr)+' en euros de 2026</p>'+
-    '<div class="card pad">'+kv('Âge',ST.age+' ans')+(B?kv('Ta boîte',esc(B.name)+' · valorisée '+eur(bizValue(B).v)):kv('Ta boîte','Aucune en activité'))+kv('Faillites',ST.flags.fails||0)+kv('Niveau',lvl())+kv('Succès',Object.keys(ST.ach).length+' / '+ACH.length)+kv('Bien-être moyen',hum+' / 100')+kv('Record',eur(Math.max(nr,+(store(KEY+'-hi')||0)))+' (euros 2026)')+'</div>'+
-    '<button class="btn gold" id="replay" style="margin-top:auto"><span>Rejouer</span></button>';
-  countTo($('fin'),0,n,1600); bills($('fin'),16);
+// Classement local par format (cahier unique §3.4) : les 10 meilleurs scores de ce navigateur, jamais mélangés entre formats.
+function lbLoad(){ try{ var o=JSON.parse(store(KEY+'-lb')||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } }
+function lbAdd(fmt,row){ var o=lbLoad(), L=o[fmt]||[]; if (!L.some(function(x){ return x.id===row.id; })) L.push(row); L.sort(function(a,b){ return b.score-a.score; }); o[fmt]=L.slice(0,10); store(KEY+'-lb',JSON.stringify(o)); return o[fmt]; }
+function lbHtml(fmt,me){ var L=lbLoad()[fmt]||[]; if (!L.length) return '<p class="note">Pas encore de partie terminée dans ce format.</p>';
+  return L.map(function(x,k){ var rk=rankOf(x.score,fmt); return kv((k+1)+'. '+rk[0]+' '+esc(x.pseudo)+(x.id===me?' (toi)':'')+'<small>'+eur(x.net*1000)+' · bien-être '+x.wb+' · '+x.y+'</small>',x.score+' pts',x.id===me?'up':''); }).join(''); }
+function lbSheet(fmt){ fmt=fmt||'standard'; var S=sheet('Classement','<h3>🏆 Classement</h3><div class="seg" role="group" aria-label="Format">'+FMT_K.map(function(k){ return '<button data-lbf="'+k+'" aria-pressed="'+(k===fmt)+'">'+FORMATS[k].e+' '+FORMATS[k].n+'</button>'; }).join('')+'</div><div class="card pad">'+lbHtml(fmt)+'</div><p class="note">Score = patrimoine net en k€ de 2026 × (0,4 + 1,2 × bien-être moyen / 100). Un classement par format.</p>','<button class="btn ghost" id="lb-no"><span>Fermer</span></button>');
+  $('lb-no').addEventListener('click',S.close); document.querySelectorAll('[data-lbf]').forEach(function(b){ b.addEventListener('click',function(){ lbSheet(b.dataset.lbf); }); }); }
+// L'histoire de ta société : créations, faillites, meilleure et pire année.
+function bizStory(){ var Y=ST.bizY||[], best=null, worst=null; Y.forEach(function(x){ if (!best||x.res>best.res) best=x; if (!worst||x.res<worst.res) worst=x; });
+  return kv('Sociétés créées',ST.flags.bizN||0)+kv('Faillites',ST.flags.fails||0)+(best?kv('Meilleure année',best.y+' · '+esc(best.n)+' · '+sgn(best.res)):'')+(worst&&worst!==best?kv('Pire année',worst.y+' · '+esc(worst.n)+' · '+sgn(worst.res)):'')+
+    (ST.biz?kv('Aujourd’hui',esc(ST.biz.name)+' · valorisée '+eur(bizValue(ST.biz).v)):ST.bizPast.length?kv('Dernière société',esc(ST.bizPast[ST.bizPast.length-1].name)+' · '+esc(ST.bizPast[ST.bizPast.length-1].why||'')):''); }
+function shareTxt(sc,rk){ return 'La Corbeille · Saison 4 · '+FORMATS[ST.fmt].e+' '+FORMATS[ST.fmt].n+'\n'+rk[0]+' '+gz(rk[1])+' · '+sc+' points\nPatrimoine : '+eur(real(net()))+' (euros de 2026) · bien-être '+Math.round(wellAvg())+' / 100\n'+(ST.flags.bizN||0)+' société'+((ST.flags.bizN||0)>1?'s':'')+', '+(ST.flags.fails||0)+' faillite'+((ST.flags.fails||0)>1?'s':'')+' · graine '+ST.seed+'\nFais mieux : https://malaraxx.github.io/la-corbeille/saison4/#graine-'+ST.seed; }
+// En Carrière, avant la retraite : « Que faire de ta société ? » (céder, transmettre, garder).
+function exitCard(){ var C=exitInfo('ceder'), T=exitInfo('transmettre'), G=exitInfo('garder');
+  return '<span class="lab d">Avant ta retraite</span><h2 class="H" style="margin:0;font-size:26px">Que faire de '+esc(ST.biz.name)+' ?</h2>'+
+    '<div class="card pad">'+kv('Ta part, avant impôt',eur(C.gross))+'</div>'+
+    '<button class="row" data-exit="ceder"><span class="ic">🤝</span><span class="n"><b>La céder · '+eur(C.pocket)+' pour toi</b><small>Plus-value '+eur(C.pv)+', abattement de départ à la retraite '+eur(C.ab)+' (impôt sur le revenu), prélèvements sociaux sur tout : impôt '+eur(C.tax)+'.</small></span></button>'+
+    '<button class="row" data-exit="transmettre"'+(T.no?' disabled':'')+'><span class="ic">👨‍👧</span><span class="n"><b>La transmettre à tes enfants'+(T.no?'':' · '+eur(T.given)+' transmis')+'</b><small>'+(T.no?esc(T.no):'Pacte Dutreil : 75 % de la valeur exonérée, abattement de 100 000 € par enfant, droits réduits de moitié avant 70 ans : '+eur(T.droits)+' de droits. Compté dans ton score.')+'</small></span></button>'+
+    '<button class="row" data-exit="garder"><span class="ic">🔑</span><span class="n"><b>La garder pour ses dividendes</b><small>Ta part compte nette de l’impôt latent : '+eur(G.net)+'.</small></span></button>'; }
+function endGame(){ screen('scr-end');
+  if (ST.fmt==='carriere'&&ST.biz&&!ST.biz.dead&&!ST.exitDone){ $('end').innerHTML=exitCard(); $('end').parentNode.scrollTop=0;
+    document.querySelectorAll('[data-exit]').forEach(function(b){ tap(b,function(){ var k=b.dataset.exit; confirmSheet(k==='ceder'?'Céder ta société':k==='transmettre'?'Transmettre ta société':'Garder ta société',b.querySelector('small').innerHTML,'Confirmer',function(){ careerExit(k); save(); endGame(); },'gold'); }); }); return; }
+  var sc=scoreOf(), rk=rankOf(sc), n=net(), wb=Math.round(wellAvg()), id=ST.seed+'-'+ST.fmt+'-'+(ST.hist.length);
+  var hi=+(store(KEY+'-hi')||0), rn=Math.round(real(n)); if (rn>hi) store(KEY+'-hi',String(rn));
+  if (!ST.lbSaved||!ST.lbSaved[ST.fmt]){ lbAdd(ST.fmt,{id:id,pseudo:ST.pseudo,score:sc,net:Math.round(real(n)/1000),wb:wb,y:ST.year-1}); ST.lbSaved=ST.lbSaved||{}; ST.lbSaved[ST.fmt]=id; save(); } else id=ST.lbSaved[ST.fmt];
+  var prev=FMT_K.filter(function(k){ return ST.scores[k]&&k!==ST.fmt; });
+  $('end').innerHTML='<span class="lab d">Fin de partie '+FORMATS[ST.fmt].e+' '+FORMATS[ST.fmt].n+' · '+(ST.year-1)+' · '+esc(ST.pseudo)+', '+ST.age+' ans</span><div style="font-size:80px;text-align:center;line-height:1.1">'+rk[0]+'</div><h2 class="H" style="margin:0;text-align:center;font-size:30px">'+gz(rk[1])+'</h2><div class="delta" id="fin" style="color:var(--gold)">0</div><p style="margin:0;text-align:center;color:var(--muted-d)">points · patrimoine '+eur(real(n))+' en euros de 2026 × bien-être</p>'+
+    '<div class="card pad"><div class="blk-h"><b>🏛️ Patrimoine et bien-être</b></div>'+kv('Patrimoine net',eur(n))+kv('En euros de 2026',eur(real(n)))+(ST.given?kv('Transmis à tes enfants',eur(ST.given)+' (euros de 2026)'):'')+kv('Bien-être moyen',wb+' / 100 (0,6 × humeur + 0,4 × couple)')+kv('Score','('+eur(real(n)+(ST.given||0)).replace(' €','')+' / 1 000) × (0,4 + 1,2 × '+wb+' / 100) = '+sc)+'</div>'+
+    '<div class="card pad"><div class="blk-h"><b>💼 L’histoire de ta société</b></div>'+bizStory()+'</div>'+
+    '<div class="card pad"><div class="blk-h"><b>🏅 Succès et niveau</b></div>'+kv('Succès',Object.keys(ST.ach).length+' / '+ACH.length)+kv('Niveau',lvl())+(prev.length?prev.map(function(k){ return kv('Score '+FORMATS[k].n+' (gardé)',ST.scores[k].score+' pts · '+ST.scores[k].y); }).join(''):'')+'</div>'+
+    '<div class="card pad"><div class="blk-h"><b>🏆 Classement '+FORMATS[ST.fmt].n+'</b></div>'+lbHtml(ST.fmt,id)+'</div>'+
+    '<button class="btn ghost" id="copy"><span>📋 Copier mon résultat pour défier mes amis</span></button><textarea id="copy-t" class="sr" readonly aria-hidden="true">'+esc(shareTxt(sc,rk))+'</textarea>'+
+    (canContinue()?'<button class="btn ghost" id="cont"><span>🏛️ Continuer en Carrière, jusqu’à 64 ans</span></button><p class="note" style="color:var(--muted-d);text-align:center">Ton score '+FORMATS[ST.fmt].n+' est gardé.</p>':'')+
+    '<button class="btn gold" id="replay" style="margin-top:auto"><span>Nouvelle partie</span></button>';
+  $('end').parentNode.scrollTop=0; pinToast(); countTo($('fin'),0,sc,1600,function(x){ return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }); bills($('fin'),16);
+  $('copy').addEventListener('click',function(){ var t=shareTxt(sc,rk), done=function(){ toast('📋 Résultat copié : colle-le où tu veux.','good'); };
+    try{ if (navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,function(){ toast(esc(t).replace(/\n/g,'<br>')); }); else { var a=$('copy-t'); a.select(); document.execCommand('copy'); done(); } }catch(e){ toast(esc(t).replace(/\n/g,'<br>')); } });
+  var ct=$('cont'); if (ct) tap(ct,function(){ continueCareer(); save(); go('home'); toast('🏛️ La partie continue jusqu’à ta retraite.','good'); });
   $('replay').addEventListener('click',function(){ store(KEY,null); renderTitle(); }); }
 
 /* ===== UI : budget, placements, profil ===== */
@@ -1896,7 +2054,7 @@ VIEWS.budget=function(){ var B=budget(), W=where100(B);
   $('body').innerHTML='<div class="grid-d">'+h+'</div>'; };
 VIEWS.inv=function(){ $('body').innerHTML='<section class="sec"><div class="sec-h"><h2>Placer</h2></div><div class="card pad done"><span class="e">📈</span><span style="font-size:14.5px;line-height:1.5">Livret A, PEA, compte-titres et assurance vie arrivent avec la clôture annuelle complète (étape G). Pour l’instant, ton épargne reste sur ton compte perso.</span></div></section>'; };
 VIEWS.profil=function(){ var L=ST.log.slice(-12).reverse();
-  $('body').innerHTML='<div class="grid-d"><section class="sec"><div class="sec-h"><h2>Profil</h2></div><div class="card pad">'+kv('Pseudo',esc(ST.pseudo))+kv('Parcours',STARTS[ST.start].n)+kv('Patrimoine',eur(net()))+kv('En euros de 2026',eur(real(net())))+kv('Fin de partie','Décembre '+ST.endY+' (format Standard, 20 ans)')+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="quit"><span>Écran titre</span></button><button class="btn ghost" id="wipe"><span>Effacer la partie</span></button></div></section>'+
+  $('body').innerHTML='<div class="grid-d"><section class="sec"><div class="sec-h"><h2>Profil</h2></div><div class="card pad">'+kv('Pseudo',esc(ST.pseudo))+kv('Parcours',STARTS[ST.start].n)+kv('Patrimoine',eur(net()))+kv('En euros de 2026',eur(real(net())))+kv('Format',FORMATS[ST.fmt].e+' '+FORMATS[ST.fmt].n)+kv('Fin de partie','Décembre '+ST.endY)+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="quit"><span>Écran titre</span></button><button class="btn ghost" id="wipe"><span>Effacer la partie</span></button></div></section>'+
     '<section class="sec"><div class="sec-h"><h2>Journal</h2></div><div class="card pad">'+L.map(function(x){ return kv((x.q?'T'+x.q+' ':'')+x.y,esc(gz(x.txt)),'w'); }).join('')+'</div></section></div>'; bindQuit(); };
 function bindQuit(){ $('quit').addEventListener('click',function(){ save(); renderTitle(); });
   var w=$('wipe'), armed=false; w.addEventListener('click',function(){ if (!armed){ armed=true; w.lastChild.textContent='Sûr ? Touche encore'; w.style.borderColor='var(--red)'; return; } store(KEY,null); renderTitle(); }); }

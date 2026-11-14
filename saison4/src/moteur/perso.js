@@ -1,11 +1,11 @@
 /* ===== MOTEUR : état ===== */
-var SAVE_V=4;
+var SAVE_V=5;
 function fresh(){ return {v:SAVE_V,seed:1,rs:1,sexe:'h',pseudo:'',city:'lille',start:'auto',prof:'',home:'coloc',fmt:'standard',endY:Y0+STD_YEARS-1,
   year:Y0,q:1,age:A0,cpi:1,eco:{infl:.015,rate:.02,livA:.015,mort:.033,m:0,crash:false},ecoY:null,
   cash:0,livret:0,env:{pea:{open:0,hold:{},dep:0},cto:{open:0,hold:{}},av:{open:0,hold:{}},pee:{open:0,hold:{},lots:[]}},
   props:[],owned:{},subs:0,hum:65,couple:null,partner:'',pInc:0,married:false,kids:0,rep:50,
   job:null,biz:null,cho:null,surend:null,debts:[],doss:[],ev:null,evDone:'',evY:{},flags:{},bizPast:[],
-  fits:null,xp:0,ach:{},hist:[],log:[],seenTips:{},yr:null,last:{r:{}},une:null,over:false,konami:false,flow:{},humH:[]}; }
+  fits:null,wb:[],scores:{},bizY:[],given:0,exitDone:'',tutoFc:0,xp:0,ach:{},hist:[],log:[],seenTips:{},yr:null,last:{r:{}},une:null,over:false,konami:false,flow:{},humH:[]}; }
 function yrFresh(){ return {inv:0,out:0,shop:0,casino:0,tax:0,ev:'',div:0,divTax:0,prime:0,primeTax:0,start:0}; }
 function g(m,f){ return ST&&ST.sexe==='f'?f:m; }
 // Accords : « Chargé·e », « Infirmier·ère », « Développeur·se », « Directeur·rice », « patron·ne », « sportif·ve ».
@@ -114,6 +114,7 @@ function where100(B){ B=B||budget(); var c={log:0,vie:0,cred:0,imp:0}; B.F.conca
 // o = {seed, sexe, pseudo, city, start, home, fmt}. L'entreprise se crée ensuite avec createBiz().
 function newGame(o){ ST=fresh(); ST.seed=(o.seed>>>0)||1; ST.rs=ST.seed; ST.sexe=o.sexe||'h'; ST.pseudo=o.pseudo||PSEUDOS[ST.sexe][0]; ST.city=CITIES[o.city]?o.city:'lille';
   ST.start=STARTS[o.start]?o.start:'auto'; ST.home=o.home||'coloc'; ST.yr=yrFresh(); var P=STARTS[ST.start];
+  ST.fmt=FORMATS[o.fmt]?o.fmt:'standard'; ST.endY=Y0+FORMATS[ST.fmt].years-1; ST.tutoFc=Math.max(0,Math.round(+o.tutoFc||0));
   cash(P.sav,'depart');
   if (P.stu){ ST.debts.push({k:'stu',t:'Prêt étudiant (école de commerce)',left:P.stu,mens:Math.round(mensu(P.stu,STU_RATE,120)*100)/100,rate:STU_RATE}); }
   ST.prof='';

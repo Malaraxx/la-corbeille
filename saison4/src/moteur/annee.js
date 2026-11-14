@@ -55,11 +55,13 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   lifeYear(N);
   if (ST.cash<0) cover(-ST.cash,N);
   if (ST.surend&&ST.year+1>=ST.surend.until) endSurend(N);
+  // bien-être de l'année (score, §3.4) : 0,6 × humeur + 0,4 × couple (30 si célibataire)
+  ST.wb.push(Math.round(.6*ST.hum+.4*(ST.couple===null?30:ST.couple)));
   // 4. nouvelle année
   ST.cpi*=1+E.infl; e.infl=E.infl; e.rate=E.rate; e.livA=Math.max(.005,Math.round((E.infl+E.rate)/2*1000)/1000); e.mort=clamp(E.rate+.013+.002*gauss(),.01,.09);
   ST.age++; ST.year++; ST.q=1; ST.yr0=ST.yr; ST.yr=yrFresh();
   if (ST.biz&&ST.biz.pay) ST.biz.pay=r10(ST.biz.pay*(1+E.infl)); if (ST.biz) ST.biz.dec.pay=ST.biz.pay;
-  if (ST.year>ST.endY){ ST.over=true; N.push('🏁 Fin de ta partie Standard : vingt ans d’entreprise.'); logL('Fin de partie'); }
+  if (ST.year>ST.endY){ ST.over=true; N.push('🏁 Fin de ta partie '+FORMATS[ST.fmt].n+' : '+(ST.year-Y0)+' ans d’entreprise.'); logL('Fin de partie ('+FORMATS[ST.fmt].n+')'); }
   else if (ST.age>=RETIRE_AGE) retire(N);
   var after=net(), delta=after-before;
   ST.xp+=20+(delta>0?10:0);
@@ -95,3 +97,43 @@ function endSurend(N){ var er=0; ST.debts.forEach(function(d){ if (d.t.indexOf('
   ST.surend=null; N.push('🕊️ Fin du plan de surendettement'+(er>0?' : '+eur(er)+' de dettes effacées.':'.')); logL('Fin du surendettement',er); }
 function retire(N){ var last=ST.job?ST.job.net:ST.biz?ST.biz.pay:1200*ST.cpi; ST.pension=Math.max(1000*ST.cpi,Math.round(last*.5)); ST.prof='retraite'; ST.over=true; N.push('🏖️ À '+RETIRE_AGE+' ans, tu prends ta retraite.'); logL('Retraite'); }
 
+
+/* ===== MOTEUR : formats, « Passer des années », sortie en Carrière (cahier unique §3.3, §3.4) ===== */
+// Ce qui empêche de passer des années (un dossier urgent) ; '' si c'est possible.
+function passBlock(){ if (ST.over) return 'La partie est finie.'; if (ST.q!==1) return 'Termine d’abord l’année en cours : on passe des années à partir d’un mois de janvier.';
+  var B=ST.biz; if (B&&(B.cash<0||B.red)) return 'Ta boîte est à découvert : règle-le avant de passer des années.';
+  if (B&&B.cash<2*monthlyFixed(B)) return 'Ta boîte a moins de 2 mois de charges en trésorerie : ce n’est pas le moment de la laisser au pilote automatique.';
+  if (ST.cash<0) return 'Ton compte perso est à découvert.'; return ''; }
+// Passer n années : pilote automatique, aucune décision (la Une de l'année est laissée de côté), comptes clôturés sans dividende,
+// −5 d'humeur et −5 de couple par an. S'arrête tout de suite si un dossier urgent s'ouvre (découvert, faillite) ou si la partie finit.
+function passYears(n){ var why=passBlock(); if (why) return {err:why}; n=PASS_N.indexOf(+n)>=0?+n:1;
+  var y0=ST.year, n0=net(), news=[], stop='', done=0;
+  for (var i=0;i<n&&!ST.over;i++){
+    for (var q=0;q<4;q++){ var B=ST.biz, o=playQuarter(B?autoDec(B):null); news=news.concat(o.N); if (B&&(B.dead||B.red)&&!stop) stop=B.dead?'faillite':'découvert'; }
+    if (ST.ev){ ST.evY[ST.ev]=ST.year; ST.evDone='Année passée sans décision'; ST.ev=null; }
+    var r=closeYear(); news=news.concat(r.news); bump('hum',-PASS_COST); bump('couple',-PASS_COST); done++;
+    if (stop) break; }
+  logL('Années passées : '+done,net()-n0);
+  return {years:done,y0:y0,y1:y0+done-1,delta:net()-n0,news:news.filter(function(x){ return /💀|🚨|📢|🏁|🔎|💍|💔|👶|📉/.test(x); }).slice(-8),stop:stop}; }
+// Le score (§3.4) : patrimoine net en k€ de 2026 (+ ce que tu as transmis) × (0,4 + 1,2 × bien-être moyen / 100).
+function wellAvg(){ var L=ST.wb||[]; return L.length?sum(L)/L.length:.6*ST.hum+.4*(ST.couple===null?30:ST.couple); }
+function scoreOf(){ return Math.round((real(net())+(ST.given||0))/1000*(.4+1.2*wellAvg()/100)); }
+// « Continuer en Carrière » : le score du format terminé est gardé, la partie reprend jusqu'à la retraite.
+function canContinue(){ return !!(ST.over&&ST.fmt!=='carriere'&&ST.age<RETIRE_AGE); }
+function continueCareer(){ if (!canContinue()) return null; ST.scores[ST.fmt]={score:scoreOf(),net:Math.round(real(net())),wb:Math.round(wellAvg()),y:ST.year-1};
+  ST.fmt='carriere'; ST.endY=Y0+FORMATS.carriere.years-1; ST.over=false; ST.ecoY=drawEco(); ST.une=yearNews(); ST.ev=pickEvent(); ST.yr.start=net();
+  logL('La partie continue en Carrière'); return ST; }
+// « Que faire de ta société ? » avant la retraite (Carrière) : la céder, la transmettre à tes enfants, ou la garder pour ses dividendes.
+function donTax(base){ var k=ST.cpi, t=0, lo=0; for (var i=0;i<DON_BAREME.length;i++){ var hi=DON_BAREME[i][0]*k; if (base>lo) t+=(Math.min(base,hi)-lo)*DON_BAREME[i][1]; lo=hi; if (base<=hi) break; } return t; }
+function exitInfo(k){ var B=ST.biz; if (!B||B.dead) return null; var g=bizGross(), pv=Math.max(0,g-B.capIn), cca=B.cca;
+  if (k==='ceder'){ var ab=Math.min(pv,RETIRE_ABAT*ST.cpi), tax=(pv-ab)*PFU_IR+pv*PS; return {k:k,gross:g,pv:pv,ab:ab,tax:tax,cca:cca,pocket:g-tax+cca}; }
+  if (k==='transmettre'){ if (!ST.kids) return {k:k,no:'Il te faut au moins un enfant pour transmettre ta société.'};
+    var each=g*(1-DUTREIL_EXO)/ST.kids, dr=donTax(Math.max(0,each-CHILD_ABAT*ST.cpi))*ST.kids*(ST.age<70?1-DON_RED:1); return {k:k,gross:g,droits:dr,given:g-dr,cca:cca,pocket:cca}; }
+  return {k:'garder',gross:g,net:bizVal()+cca}; }
+function careerExit(k){ var B=ST.biz, I=exitInfo(k); if (!I||I.no||ST.exitDone) return null;
+  if (k!=='garder'){ if (I.cca) cash(I.cca,'compte courant'); B.cca=0;
+    if (k==='ceder') cash(I.pocket-I.cca,'cession'); else ST.given=(ST.given||0)+Math.round(real(I.given));
+    ST.bizPast.push({name:B.name,born:B.born,end:ST.year,why:k==='ceder'?'Cédée au départ à la retraite':'Transmise à tes enfants',cca:0}); ST.biz=null; ST.prof='retraite'; }
+  ST.exitDone=k; logL(k==='ceder'?'Cession de ta société':k==='transmettre'?'Transmission de ta société':'Tu gardes ta société'); return I; }
+// Le prévisionnel du tutoriel comparé au réel de la première année (§3.2).
+function tutoCheck(){ if (!ST.tutoFc) return null; var Y=null; (ST.bizY||[]).forEach(function(x){ if (x.y===Y0&&!Y) Y=x; }); if (!Y) return null; return {fc:ST.tutoFc,ca:Y.ca,gap:Y.ca/ST.tutoFc-1}; }
