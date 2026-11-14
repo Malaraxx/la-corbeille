@@ -26,7 +26,7 @@ const html = assemble(); // la source assemblée à partir des morceaux de saiso
 const js = html.split('<script>')[1].split('</script>')[0];
 const ctx = { console, Intl, JSON, Math: Object.assign(Object.create(Math), { random: () => { throw new Error('Math.random appelé dans le moteur'); } }) };
 vm.createContext(ctx);
-const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi,nextZone,openZones,notOf,maxShops,launchCost,canLaunch,bizLaunch,bizReplace,bizStop,canStop,bizClose,closeInfo,suggestAll,lineKeys,shopCov,payFollow,migrate,drawFits,startProds,recvV,pipeV,shopMonthly,QEVS,qevById,qevAuto,answerQev,fill,drawQev,passYears,passBlock,scoreOf,wellAvg,canContinue,continueCareer,exitInfo,careerExit,tutoCheck,rankOf,bizGross,FORMATS';
+const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi,nextZone,openZones,notOf,maxShops,launchCost,canLaunch,bizLaunch,bizReplace,bizStop,canStop,bizClose,closeInfo,suggestAll,lineKeys,shopCov,payFollow,migrate,drawFits,startProds,recvV,pipeV,shopMonthly,evAuto,evText,meet,PARTN,QEVS,qevById,qevAuto,answerQev,fill,drawQev,passYears,passBlock,scoreOf,wellAvg,canContinue,continueCareer,exitInfo,careerExit,tutoCheck,rankOf,bizGross,FORMATS';
 vm.runInContext(js + `;globalThis.T={get ST(){return ST},set ST(v){ST=v},${NAMES}};globalThis.HAS=function(n){ try{ return typeof eval(n)!=='undefined'; }catch(e){ return false; } };`, ctx);
 const T = ctx.T;
 const CITY = Object.keys(T.CITIES), STARTS = Object.keys(T.STARTS), PRODS = T.startProds();
@@ -309,6 +309,18 @@ if (!BALANCE) {
         const n0 = (T.ST.bdoss || []).length; T.playQuarter(T.keepDec(B)); quarters++; invariants('événements'); doss = Math.max(doss, n0); }
       for (const D of T.ST.bdoss || []) check(D.due > D.open && D.due - D.open <= 3, 'dossier hors de 1 à 3 ans'); }
     const rate = drawn / quarters; check(rate > .22 && rate < .42, `fréquence ${rate.toFixed(2)} par trimestre (≈ 1/3)`); check(doss > 0, 'aucun dossier ouvert');
+  });
+  test('Dilemmes de vie : au moins 60, étiquetés par âge et situation, accordés, les parents ne paient jamais (sauf Noël et l’héritage)', () => {
+    const L = T.EVENTS; check(L.length >= 60, `${L.length} dilemmes`); check(L.every(e => e.cond && e.cond.tag && e.cond.tag.a), 'dilemme sans étiquette d’âge et de situation');
+    for (const s of ['seul', 'couple', 'marie', 'enfants']) check(L.some(e => e.cond.tag.s === s), `aucun dilemme pour la situation « ${s} »`);
+    check(['kstart', 'ksuite', 'parents_sante', 'ehpad', 'heritage', 'rencontre', 'mariage', 'enfant'].every(id => T.evById(id)), 'une chaîne manque');
+    const ok = new Set(['heritage', 'impots', 'dossier']);
+    for (const sx of ['h', 'f']) for (const e of L) { if (e.bet) continue;
+      for (const k of ['a', 'b']) { T.newGame({ seed: 3, sexe: sx, city: 'lyon' }); const S = T.ST; S.age = 40; S.couple = 60; S.partner = sx === 'h' ? 'Julie' : 'Thomas'; S.married = true; S.kids = 1; S.cash = 1e5; S.flow.test = 1e5 - Object.values(S.flow).reduce((a, b) => a + b, 0) + (S.flow.test || 0); S.flags.psante = 2030; S.flags.ehpad = { from: 2030, until: 2035, amt: 0 }; S.flags.dos_kstart = 1; S.flags.kstart = 2030; S.flags.bebe = 2040;
+        const f0 = { ...S.flow }; S.ev = e.id; const msg = T.chooseEvent(k);
+        for (const c in S.flow) if (S.flow[c] - (f0[c] || 0) > .01) check(ok.has(c), `${e.id}/${k} : de l’argent entre par « ${c} »`);
+        const txt = [e.t, e.p, e[k].t, e[k].fx, msg].map(x => T.evText(x)).join(' '); check(!/NaN|undefined|%[A-Z]/.test(txt), 'texte illisible : ' + txt.slice(0, 100)); check(!/·(e|ère|se|rice|ne|ve)\b/.test(txt), `${e.id} (${sx}) : accord non fait : ` + txt.match(/\S*·\S*/)); } }
+    T.newGame({ seed: 4, sexe: 'f' }); for (let i = 0; i < 20; i++) { T.ST.couple = null; T.meet(); check(T.PARTN.f.includes(T.ST.partner), 'partenaire du même sexe'); }
   });
   console.log(`\n${pass} réussi(s), ${fail} échec(s) · graine ${seed}`);
   process.exit(fail ? 1 : 0);

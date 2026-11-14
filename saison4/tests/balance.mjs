@@ -142,8 +142,8 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
     while (!T.ST.over && y < 30) {
       for (let qq = 0; qq < 4; qq++) { P.rebound(bot); const d = P.quarter(bot); const c0 = T.debtOf('conso'); const o = T.playQuarter(d); const B1 = T.ST.biz; if (B1 && !B1.dead && B1.cash > 6 * T.monthlyFixed(B1) && T.debtOf('conso') > c0 + 1) richDebt++; if (o && o.R) maxCa = Math.max(maxCa, o.R.ca * 4 / T.ST.cpi);
         if (failY === null && T.ST.flags.everFail) failY = y; const B = T.ST.biz; if (B) { zones = Math.max(zones, T.openZones(B).length); lines = Math.max(lines, Object.keys(B.lines).length); } }
-      const S = T.ST; if (S.ev) { const e = T.evById(S.ev); if (e.bet) T.chooseEvent(null, rnd() < .3 ? Math.floor(S.cash * .05) : 0); else T.chooseEvent(rnd() < .5 ? 'a' : 'b'); }
-      win += (S.ev ? 1 : 0) + (S.biz ? 1 : 0); P.annual(bot); if (y === 0) y1 = S.biz && S.flags.bizN === 1 && S.biz.years.length ? S.biz.years[0].res : -1;
+      const S = T.ST; win += S.ev ? 1 : 0; if (S.ev) { const b = botOf(bot); T.evAuto(b.idiot ? 'random' : bot === 'agressif' ? 'risky' : 'safe'); }
+      win += S.biz ? 1 : 0; P.annual(bot); if (y === 0) y1 = S.biz && S.flags.bizN === 1 && S.biz.years.length ? S.biz.years[0].res : -1;
       if (T.ST.ecoY.crash) crashes++; T.closeYear(); y++;
       const nr = T.real(T.net()); if (!Number.isFinite(nr)) bad = true; min = Math.min(min, nr);
     }

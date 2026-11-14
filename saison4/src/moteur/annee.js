@@ -52,6 +52,8 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   // 3. carrière hors entreprise, dossiers, vie perso
   careerYear(N);
   var DN=resolveDossiers(y+1).concat(resolveBDoss(y+1));
+  // la maison de retraite d'un parent (dilemme « ehpad ») : ta part chaque année
+  var EH=ST.flags.ehpad; if (EH&&EH.amt&&ST.year>EH.from&&ST.year<=EH.until){ cash(-EH.amt,'vie'); N.push('👵 Maison de retraite de ta mère : ta part de l’année, '+eur(EH.amt)+'.'); }
   lifeYear(N);
   if (ST.cash<0) cover(-ST.cash,N);
   if (ST.surend&&ST.year+1>=ST.surend.until) endSurend(N);

@@ -14,12 +14,13 @@ function yearNews(DN){ var y=ST.year, e=ST.eco, m=e.m;
 // E(id, condition, rubrique, titre, texte, choix A, choix B) ; un choix = {e, t, fx (étiquettes), run() → message}
 function E(id,cond,kick,t,p,a,b,w){ return {id:id,cond:cond,kick:kick,t:t,p:p,a:a,b:b,w:w||1}; }
 var EVENTS=[];
-function evText(s){ return gz(String(s).replace(/%P/g,ST.partner||g('ta copine','ton copain')).replace(/%B/g,ST.biz?ST.biz.name:'ta boîte').replace(/%V/g,city().n).replace(/%E/g,ST.job?ST.job.emp:'ton employeur')); }
+function evText(s){ return gz(String(s).replace(/%K/g,function(){ return karimTxt(); }).replace(/%P/g,ST.partner||g('ta copine','ton copain')).replace(/%B/g,ST.biz?ST.biz.name:'ta boîte').replace(/%V/g,city().n).replace(/%E/g,ST.job?ST.job.emp:'ton employeur')); }
 function evById(id){ for (var i=0;i<EVENTS.length;i++) if (EVENTS[i].id===id) return EVENTS[i]; return null; }
 function pickEvent(){ var pool=EVENTS.filter(function(e){ if (ST.evY[e.id]!==undefined&&ST.year-ST.evY[e.id]<5) return false; if (e.once&&ST.evY[e.id]!==undefined) return false; try{ return !!e.cond(); }catch(x){ return false; } });
   if (!pool.length) return null; var tot=sum(pool,function(e){return typeof e.w==='function'?e.w():e.w;}), u=rnd()*tot;
   for (var i=0;i<pool.length;i++){ u-=typeof pool[i].w==='function'?pool[i].w():pool[i].w; if (u<=0) return pool[i].id; } return pool[pool.length-1].id; }
 function chooseEvent(k,amt){ var e=evById(ST.ev); if (!e) return null; var msg;
+  if (e.pre) e.pre();
   if (e.bet){ amt=Math.max(0,Math.min(Math.round(amt||0),Math.floor(ST.cash))); if (amt>0){ cash(-amt,'dossier'); openDossier({id:e.id,e:e.e||'🎲',t:e.dt||e.t,stake:amt,o:e.o,due:ST.year+(e.delay||1),steps:e.steps||[],ach:e.ach}); msg='Tu as misé '+eur(amt)+'. Dénouement en '+(ST.year+(e.delay||1))+'.'; } else msg='Tu n’as rien misé.'; ST.evDone=evText(e.t)+' · '+msg; }
   else { msg=evText(e[k].run()); ST.evDone=evText(e[k].t)+' · '+msg; }
   ST.evY[e.id]=ST.year; ST.ev=null; ST.xp+=10; ST.yr.ev=ST.evDone; logL(ST.evDone); checkAch(); return msg; }
@@ -31,7 +32,7 @@ function resolveDossiers(y){ var out=[], keep=[];
     (D.steps||[]).forEach(function(s){ if (D.open+s[0]===y&&y<D.due) out.push({txt:(D.e||'📁')+' '+evText(s[1])}); });
     if (D.due>y){ keep.push(D); return; }
     var u=rnd(), acc=0, o=D.o[D.o.length-1]; for (var i=0;i<D.o.length;i++){ acc+=D.o[i][0]; if (u<acc){ o=D.o[i]; break; } }
-    var pay=Math.round((D.stake||0)*o[1]); if (pay) cash(pay,'dossier');
+    var pay=Math.round((D.stake||0)*o[1]); if (pay) cash(pay,'dossier'); if (D.id) ST.flags['dos_'+D.id]=o[1];
     var gain=pay-(D.stake||0); if (D.ach&&gain>0) (ST.achQ=ST.achQ||[]).push(D.ach);
     out.push({txt:(gain>0?'✅ ':gain<0?'❌ ':'📁 ')+evText(o[2])+(gain?' ('+sgn(gain)+')':''),gain:gain}); logL(evText(D.t)+' : '+evText(o[2]),gain); });
   ST.doss=keep; return out; }
@@ -50,3 +51,9 @@ function checkAch(){ var n=real(net()); if (n>=10000) unlock('k10'); if (n>=1000
   if (B){ unlock('boss'); if (B.zones.region.open) unlock('region'); if (staffOf(B.team)>=10) unlock('team10'); var y=B.years[B.years.length-1]; if (y&&real(y.ca)>=1e6) unlock('ca1m'); }
   (ST.achQ||[]).forEach(unlock); ST.achQ=[]; }
 
+// Réponse automatique à la décision de l'année (bots) : 'safe' prend le choix le moins coûteux (aucune mise sur un pari),
+// 'risky' le choix actif (a) et 10 % du compte sur un pari, 'random' au hasard.
+function evCost(o){ var m=String(o.fx||'').match(/−\s?([\d  ]+)\s?€/); return m?+m[1].replace(/\D/g,''):0; }
+function evAuto(mode){ var e=evById(ST.ev); if (!e) return null;
+  if (e.bet) return chooseEvent(null,mode==='risky'?Math.floor(Math.max(0,ST.cash)*.1):mode==='random'&&rnd()<.3?Math.floor(Math.max(0,ST.cash)*.05):0);
+  var k=mode==='random'?(rnd()<.5?'a':'b'):mode==='risky'?'a':(evCost(e.b)<evCost(e.a)?'b':'a'); return chooseEvent(k); }
