@@ -3,8 +3,9 @@
 //   node saison4/tests/peek.mjs premium/cosm/lyon 42
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { assemble } from '../tools/build.mjs';
 import { makePlayer } from './balance.mjs';
-const html = readFileSync(new URL('../src/la-corbeille-s4.html', import.meta.url), 'utf8');
+const html = assemble();
 const js = html.split('<script>')[1].split('</script>')[0];
 const ctx = { console, Intl, JSON, Math }; vm.createContext(ctx);
 const names=[...new Set([...js.split('/* ===== UI')[0].matchAll(/^function (\w+)/gm)].map(m=>m[1]))].concat(['SECTORS','STARTS','ROLES']);

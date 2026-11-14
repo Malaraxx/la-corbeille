@@ -24,9 +24,13 @@ Publié sur GitHub Pages : `https://malaraxx.github.io/la-corbeille/saison4/`. U
 
 ```
 saison4/CAHIER_UNIQUE_SAISON4.md ← la seule référence
-saison4/src/la-corbeille-s4.html  ← LA source (format artifact : commence par <title>, pas de squelette)
+saison4/src/                      ← LA source, en morceaux (cahier unique §9) ; ordre d'assemblage dans src/ORDRE.txt
+  page/tete.html, style.css, page/corps.html, page/fin.html   ← <title>, CSS, balisage des écrans
+  moteur/   outils, monde, placements, perso, entreprise, annee, evenements, sauvegarde, catalogue, conseils
+  secteurs/ commerce.js (SECTORS, ROLES : tous les paramètres d'entreprise)
+  ui/       demarrage, creation, hub, entreprise, cloture, perso (fragments d'une même fonction, ne se lisent pas seuls)
 saison4/index.html                ← généré, ne jamais éditer
-saison4/tools/build.mjs           ← ajoute le squelette (marqueur : <main class="app" id="app">)
+saison4/tools/build.mjs           ← assemble les morceaux (assemble(), source au format artifact) et ajoute le squelette (marqueur : <main class="app" id="app">)
 saison4/tests/run.mjs             ← tests du moteur dans node:vm (sans DOM, Math.random interdit) ; --balance pour l'équilibrage
 saison4/tests/balance.mjs         ← les 6 bots du §8 (makePlayer) et le rapport ; écrit saison4/tests/balance-s4.json
 saison4/tests/e2e.mjs             ← partie Standard complète Playwright, mobile 390×844 et desktop 1440×900, captures
@@ -47,7 +51,7 @@ Playwright s'installe sans l'enregistrer : `npm i --no-save playwright@1.49.1 &&
 
 ## 3. Architecture du fichier source
 
-Un seul `<script>`, en deux parties :
+Un seul `<script>` une fois assemblé (les tests chargent la source par `assemble()`), en deux parties. **Ajouter un morceau** : créer le fichier, l'inscrire dans `src/ORDRE.txt` à sa place, `npm run build:s4`. Le découpage du 14 novembre 2026 redonne la source d'avant à l'octet près (tests, équilibrage et e2e identiques).
 - **`/* ===== MOTEUR : … ===== */`** : outils, hasard, paramètres officiels, données du monde, **secteurs** (`SECTORS`, `ROLES`), placements, état, patrimoine, fiscalité, budget perso, création, **entreprise** (outils, création, trimestre, « Pourquoi ? », décisions et prévisionnel, actions, trimestre complet, clôture annuelle, valorisation), économie, carrière hors entreprise, vie perso, clôture de l'année, Une, événements, dossiers, succès, sauvegarde, conseils. Aucune référence au DOM.
 - **`/* ===== UI : … ===== */`** dans `if (typeof document!=='undefined'&&document.getElementById('app')) (function(){ … })();` : effets, création (`FLOW`), hub (`VIEWS.home`, `VIEWS.biz`, `VIEWS.dec`, `VIEWS.budget`, `VIEWS.inv`, `VIEWS.profil`), résultat du trimestre (`showQuarter`), clôture (`annual`, `affectSheet`, `preRecap`, `showBilan`, `endGame`), conseils « ! ».
 

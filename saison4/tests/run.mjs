@@ -2,12 +2,13 @@
 //   node saison4/tests/run.mjs             tests du moteur
 //   node saison4/tests/run.mjs --balance   équilibrage (§8 : six bots, 300 parties chacun, Commerce, format Standard)
 //   node saison4/tests/run.mjs --seed=42   rejoue une graine précise
-// Le moteur est chargé tel quel depuis saison4/src/la-corbeille-s4.html dans un bac à sable `vm`, sans DOM.
+// Le moteur est chargé tel quel depuis la source assemblée (morceaux de saison4/src/, tools/build.mjs) dans un bac à sable `vm`, sans DOM.
 // Math.random y lève une erreur : tout le hasard du moteur passe par rnd().
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { assemble } from '../tools/build.mjs';
 import { makePlayer } from './balance.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +22,7 @@ function mulberry(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imu
 let R = mulberry(seed);
 const rnd = () => R();
 
-const html = readFileSync(join(root, 'src', 'la-corbeille-s4.html'), 'utf8');
+const html = assemble(); // la source assemblée à partir des morceaux de saison4/src/ (tools/build.mjs)
 const js = html.split('<script>')[1].split('</script>')[0];
 const ctx = { console, Intl, JSON, Math: Object.assign(Object.create(Math), { random: () => { throw new Error('Math.random appelé dans le moteur'); } }) };
 vm.createContext(ctx);

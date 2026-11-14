@@ -1,0 +1,47 @@
+
+<main class="app" id="app">
+  <section class="screen" id="scr-title"><div class="title gut">
+    <span class="lab d">Saison 4 · ta boîte, trimestre après trimestre · 2026 → 2045</span>
+    <h1 class="logo">La <i>Corbeille</i></h1>
+    <div class="rule"></div>
+    <p>Tu as 22 ans et quelques milliers d’euros. Crée ta marque, gère ton stock, ta trésorerie et ton équipe, sans rater ta vie.</p>
+    <button class="btn gold" id="t-new"><span>Nouvelle partie</span></button>
+    <button class="btn ghost" id="t-cont" hidden><span>Continuer ma partie</span></button>
+    <span class="lab d" id="t-hi"></span>
+    <a href="https://malaraxx.github.io/la-corbeille/" target="_blank" rel="noopener">Revenir à la Saison 3</a>
+  </div></section>
+
+  <section class="screen" id="scr-make" hidden><div class="make gut" id="make"></div></section>
+
+  <section class="screen" id="scr-hub" hidden>
+    <header class="hud gut">
+      <div class="hud-top">
+        <button class="av" id="hud-av" aria-label="Ton avatar"></button>
+        <div class="who"><b id="hud-name"></b><span id="hud-sub"></span></div>
+        <span class="lvl" id="hud-lvl">NIV. 1</span>
+        <button class="next" id="next">Jouer le T1</button>
+      </div>
+      <div class="hud-nums">
+        <div class="hn"><small>💳 COMPTE</small><b id="hn-cash"></b></div>
+        <div class="hn"><small>🏢 TRÉSO</small><b id="hn-inv"></b></div>
+        <div class="hn"><small>🏛️ PATRIMOINE</small><b id="hn-net"></b></div>
+      </div>
+      <div class="meters">
+        <span class="rest">Reste <b id="hn-rest"></b></span>
+        <div class="meter"><span class="ml">🙂<span class="mw"> Humeur</span></span><i><b id="m-hum" style="background:#4FD18F"></b></i><em id="v-hum"></em></div>
+        <div class="meter" id="m-cpl-w"><span class="ml" id="m-cpl-l">❤️ Couple</span><i><b id="m-cpl" style="background:#FF6B7F"></b></i><em id="v-cpl"></em></div>
+      </div>
+    </header>
+    <div class="body gut" id="body"></div>
+    <button class="tip" id="tip" aria-label="Conseils du moment"><span aria-hidden="true">!</span><span class="n" id="tip-n">2</span></button>
+    <nav class="nav" aria-label="Onglets">
+      <button data-nav="home"><span class="e">🏠</span><span class="t">Accueil</span><span class="tl">Accueil</span></button>
+      <button data-nav="biz"><span class="e">🏢</span><span class="t">Entreprise</span><span class="tl">Entreprise</span></button>
+      <button data-nav="budget"><span class="e">🧾</span><span class="t">Budget</span><span class="tl">Budget perso</span></button>
+      <button data-nav="inv"><span class="e">📈</span><span class="t">Placer</span><span class="tl">Placer</span></button>
+      <button data-nav="profil"><span class="e">👤</span><span class="t">Profil</span><span class="tl">Profil</span></button>
+    </nav>
+  </section>
+
+  <section class="screen" id="scr-end" hidden><div class="end gut"><div class="end-in" id="end"></div></div></section>
+</main>

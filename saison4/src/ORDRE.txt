@@ -1,0 +1,24 @@
+# Ordre d’assemblage de la Saison 4 (saison4/tools/build.mjs). Une ligne = un morceau, dans l’ordre du fichier final.
+# Le build ajoute <style>…</style> autour du .css et <script>…</script> autour des .js.
+# Les morceaux ui/*.js sont des fragments d’une même fonction (if (document…) (function(){ … })();) : ils ne se lisent pas seuls.
+page/tete.html
+style.css
+page/corps.html
+moteur/outils.js
+moteur/monde.js
+secteurs/commerce.js
+moteur/placements.js
+moteur/perso.js
+moteur/entreprise.js
+moteur/annee.js
+moteur/evenements.js
+moteur/sauvegarde.js
+moteur/catalogue.js
+moteur/conseils.js
+ui/demarrage.js
+ui/creation.js
+ui/hub.js
+ui/entreprise.js
+ui/cloture.js
+ui/perso.js
+page/fin.html
