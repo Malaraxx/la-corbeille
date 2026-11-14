@@ -14,6 +14,7 @@ moteur/annee.js
 moteur/evenements.js
 moteur/sauvegarde.js
 moteur/catalogue.js
+moteur/evenements-entreprise.js
 moteur/conseils.js
 ui/demarrage.js
 ui/creation.js

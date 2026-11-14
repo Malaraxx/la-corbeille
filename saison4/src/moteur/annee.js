@@ -51,7 +51,7 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   ST.debts=ST.debts.filter(function(d){ return d.left>0; }); ST.debts.forEach(function(d){ if (d.mens>d.left*1.1&&d.left>0) d.mens=Math.round(d.left/12+1); });
   // 3. carrière hors entreprise, dossiers, vie perso
   careerYear(N);
-  var DN=resolveDossiers(y+1);
+  var DN=resolveDossiers(y+1).concat(resolveBDoss(y+1));
   lifeYear(N);
   if (ST.cash<0) cover(-ST.cash,N);
   if (ST.surend&&ST.year+1>=ST.surend.until) endSurend(N);
@@ -67,7 +67,7 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   ST.xp+=20+(delta>0?10:0);
   ST.hist.push({y:y,n:Math.round(after),r:Math.round(real(after))});
   logL('Clôture de '+y,delta);
-  checkAch(); if (!ST.over){ ST.ecoY=drawEco(); ST.une=yearNews(DN); ST.ev=pickEvent(); }
+  checkAch(); if (!ST.over){ ST.ecoY=drawEco(); ST.une=yearNews(DN); ST.ev=pickEvent(); drawQev(); }
   ST.yr.start=after;
   var biz=bizVal()+ccaVal()-bizB, inv=placed()-invB, saved=ST.yr0.saved||0;
   return {S0:S0,S1:snap(),y:y,delta:delta,inv:inv,biz:biz,other:delta-inv-biz,news:N.concat(DN.map(function(x){return x.txt;})),yr:ST.yr0,infl:E.infl,m:E.m,crash:E.crash}; }
@@ -107,14 +107,14 @@ function passBlock(){ if (ST.over) return 'La partie est finie.'; if (ST.q!==1) 
 // Passer n années : pilote automatique, aucune décision (la Une de l'année est laissée de côté), comptes clôturés sans dividende,
 // −5 d'humeur et −5 de couple par an. S'arrête tout de suite si un dossier urgent s'ouvre (découvert, faillite) ou si la partie finit.
 function passYears(n){ var why=passBlock(); if (why) return {err:why}; n=PASS_N.indexOf(+n)>=0?+n:1;
-  var y0=ST.year, n0=net(), news=[], stop='', done=0;
+  var y0=ST.year, n0=net(), news=[], stop='', done=0, evs=[];
   for (var i=0;i<n&&!ST.over;i++){
-    for (var q=0;q<4;q++){ var B=ST.biz, o=playQuarter(B?autoDec(B):null); news=news.concat(o.N); if (B&&(B.dead||B.red)&&!stop) stop=B.dead?'faillite':'découvert'; }
+    for (var q=0;q<4;q++){ if (ST.qev){ var a=qevAuto('safe'); if (a) evs.push(a.t+' : '+a.c); } var B=ST.biz, o=playQuarter(B?autoDec(B):null); news=news.concat(o.N); if (B&&(B.dead||B.red)&&!stop) stop=B.dead?'faillite':'découvert'; }
     if (ST.ev){ ST.evY[ST.ev]=ST.year; ST.evDone='Année passée sans décision'; ST.ev=null; }
     var r=closeYear(); news=news.concat(r.news); bump('hum',-PASS_COST); bump('couple',-PASS_COST); done++;
     if (stop) break; }
   logL('Années passées : '+done,net()-n0);
-  return {years:done,y0:y0,y1:y0+done-1,delta:net()-n0,news:news.filter(function(x){ return /💀|🚨|📢|🏁|🔎|💍|💔|👶|📉/.test(x); }).slice(-8),stop:stop}; }
+  return {years:done,y0:y0,y1:y0+done-1,delta:net()-n0,evs:evs,news:news.filter(function(x){ return /💀|🚨|📢|🏁|🔎|💍|💔|👶|📉/.test(x); }).slice(-8),stop:stop}; }
 // Le score (§3.4) : patrimoine net en k€ de 2026 (+ ce que tu as transmis) × (0,4 + 1,2 × bien-être moyen / 100).
 function wellAvg(){ var L=ST.wb||[]; return L.length?sum(L)/L.length:.6*ST.hum+.4*(ST.couple===null?30:ST.couple); }
 function scoreOf(){ return Math.round((real(net())+(ST.given||0))/1000*(.4+1.2*wellAvg()/100)); }

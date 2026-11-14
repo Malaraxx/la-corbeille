@@ -25,7 +25,7 @@ function payablesV(B){ return sum(B.payables,function(p){return p.a;}); }
 function recvV(B){ return sum(B.recv,function(r){return r.a;}); }
 function bankLeft(B){ return B.bank?B.bank.left:0; }
 // En crise (krach de l'année), les banques resserrent le crédit : découvert autorisé divisé par deux.
-function odLimit(B){ var H=B.hist.slice(-4), E=ST.q>1?ST.ecoY:null, f=E&&E.crash?.5:1; return Math.max(5000*ST.cpi,.15*f*sum(H,function(h){return h.ca;})); }
+function odLimit(B){ var H=B.hist.slice(-4), E=ST.q>1?ST.ecoY:null, f=E&&E.crash?.5:1; return modF(B,'od')*Math.max(5000*ST.cpi,.15*f*sum(H,function(h){return h.ca;})); }
 function isCalc(base){ return base>0?Math.min(base,IS_CAP)*IS_LOW+Math.max(0,base-IS_CAP)*IS_HIGH:0; }
 function qpay(L,ra,n){ var r=ra/4; return r?L*r/(1-Math.pow(1+r,-n)):L/n; }
 // Conjoncture (§4.1) : le cycle lent partagé avec la Bourse du jeu (le marché actions de l'année).
@@ -46,7 +46,7 @@ function shopMonthly(B){ return (city().rent.t2*SEC(B).shop.rentK+ROLES.emp.c)*S
 // Canaux (§4.6) : accès au marché d'une zone et répartition des ventes entre canaux.
 function chanMix(B,d,z,cov){ var C=SEC(B).ch, Zs=B.zones[z], r={site:C.site.r};
   if (d.ch&&d.ch.mp) r.mp=C.mp.r;
-  if (d.ch&&d.ch.rev) r.rev=C.rev.r*clamp(.6+Zs.pro,0,1.4);
+  if (d.ch&&d.ch.rev) r.rev=Math.min(.9,C.rev.r*clamp(.6+Zs.pro,0,1.4)*modF(B,'revreach'));
   if (cov[z]>0) r.shop=C.shop.r*cov[z];
   var pr=1, tot=0, f={}, c; for (c in r){ pr*=1-r[c]; tot+=r[c]; } for (c in r) f[c]=r[c]/tot;
   return {A:(1-pr)/C.site.r,f:f}; }
@@ -132,7 +132,7 @@ function runQuarter(B,d,X){ var S=SEC(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.yea
   R.arrived=0; R.ordered=0; R.orderAmt=0; R.late=!!X.late;
   keys.forEach(function(p){ var L=B.lines[p]; L.pipe=L.pipe.filter(function(l){ if (l.at<=iq){ L.lots.push({n:l.n,uc:l.uc,q:l.q,age:0}); R.arrived+=l.n; return false; } return true; }); });
   var sp=S.sup[d.sup], lead=sp.lead+(X.late?1:0); R.lead=lead;
-  keys.forEach(function(p){ var n=(d.order&&d.order[p])||0; if (n<=0) return; var L=B.lines[p], uc=unitCost(B,d.sup,B.pos,p)*volDisc(B,d.sup,p,n), lq=sp.q*Ps.qx, amt=n*uc;
+  keys.forEach(function(p){ var n=(d.order&&d.order[p])||0; if (n<=0) return; var L=B.lines[p], uc=unitCost(B,d.sup,B.pos,p)*volDisc(B,d.sup,p,n)*modF(B,'cost'), lq=sp.q*Ps.qx, amt=n*uc;
     // Retard : chez un fournisseur qui livre dans le trimestre, la moitié de la commande glisse au trimestre suivant ; d'Asie, tout glisse.
     if (sp.lead===0){ var now=X.late?Math.round(n/2):n; L.lots.push({n:now,uc:uc,q:lq,age:0}); R.arrived+=now; if (n>now) L.pipe.push({n:n-now,uc:uc,q:lq,at:iq+1}); }
     else L.pipe.push({n:n,uc:uc,q:lq,at:iq+lead});
@@ -141,20 +141,20 @@ function runQuarter(B,d,X){ var S=SEC(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.yea
   // 5. demande par produit, par zone et par canal
   var cov=shopCov(B), mix={}, F={}, Dp={}, Q={}, D=0;
   openZones(B).forEach(function(z){ mix[z]=chanMix(B,d,z,cov); });
-  keys.forEach(function(p){ var Qp=stockQ(B,p,d.sup)/Ps.qx; Q[p]=Qp; Dp[p]=0; F[p]={};
+  var dMod=modF(B,'dem'); keys.forEach(function(p){ var Qp=stockQ(B,p,d.sup)/Ps.qx*modF(B,'qual'); Q[p]=Qp; Dp[p]=0; F[p]={};
     for (var z in mix){ var Z=S.zones[z], a=attrParts(B,d,z,Qp,X.fit[p]||1,cov,X.zf?X.zf[z]:B.zones[z].fitEst,p===B.prod?1:S.stretch), att=attOf(a), c=Z.comp*B.zones[z].cx;
-      var M=zoneMkt(B,z,B.pos,p)*S.season[q-1]*Math.pow(X.conj,Ps.cy), sh=shareOf(att,c), dz=M*sh*mix[z].A*(X.noise[z]||1);
+      var M=zoneMkt(B,z,B.pos,p)*S.season[q-1]*Math.pow(X.conj,Ps.cy), sh=shareOf(att,c), dz=M*sh*mix[z].A*(X.noise[z]||1)*dMod;
       F[p][z]={a:a,att:att,c:c,sh:sh,M:M,dz:dz}; Dp[p]+=dz; } D+=Dp[p]; });
   // 6. capacité et ventes : l'équipe prépare ce qui est demandé et en stock, au prorata si elle sature
-  var cap=capacityOf(B,d), W=0, av={}; keys.forEach(function(p){ av[p]=Math.min(Dp[p],stockN(B,p)); W+=av[p]/S.prods[p].hk; });
+  var cap=Math.round(capacityOf(B,d)*modF(B,'cap')), W=0, av={}; keys.forEach(function(p){ av[p]=Math.min(Dp[p],stockN(B,p)); W+=av[p]/S.prods[p].hk; });
   var scl=W>cap?cap/Math.max(1e-9,W):1, sold={}, soldT=0, workS=0, lostStock=0, lostCap=0, lostStockE=0, lostCapE=0, Lp={};
   keys.forEach(function(p){ var px=pmOf(B,B.pos,p)*d.px; sold[p]=av[p]*scl; soldT+=sold[p]; workS+=sold[p]/S.prods[p].hk;
     var ls=Math.max(0,Dp[p]-stockN(B,p)), lc=av[p]-sold[p]; lostStock+=ls; lostCap+=lc; lostStockE+=ls*px; lostCapE+=lc*px; Lp[p]={ls:ls,lc:lc}; });
   var ca=0, cogs=0, trans=0, duty=0, retE=0, comm=0, deferred=0, caZ={}, caC={}, retW=0;
   keys.forEach(function(p){ var P=S.prods[p], s=sold[p]; if (s<=0) return; var retRate=clamp(S.ret.base+S.ret.slope*Math.max(0,1-Q[p]),S.ret.base,S.ret.max); retW+=retRate*s;
     cogs+=takeStock(B,p,s);
-    for (var z in F[p]){ var o=F[p][z], sz=Dp[p]>0?s*o.dz/Dp[p]:0, Z=S.zones[z], pz=pmOf(B,B.pos,p)*Z.pm*d.px, mz=mix[z];
-      for (var c in mz.f){ var n=sz*mz.f[c], C=S.ch[c], gross=n*pz*Z.vat, rv=gross*(1-retRate), cm=rv*(C.take||0), nt=rv-cm;
+    for (var z in F[p]){ var o=F[p][z], sz=Dp[p]>0?s*o.dz/Dp[p]:0, Z=S.zones[z], pz=pmOf(B,B.pos,p)*Z.pm*d.px*modF(B,'px'), mz=mix[z];
+      for (var c in mz.f){ var n=sz*mz.f[c], C=S.ch[c], gross=n*pz*Z.vat, rv=gross*(1-retRate), cm=rv*(1-(1-(C.take||0))*(c==='rev'?modF(B,'revtake'):1)), nt=rv-cm;
         ca+=nt; retE+=gross*retRate; comm+=cm; caZ[z]=(caZ[z]||0)+nt; caC[c]=(caC[c]||0)+nt;
         trans+=n*P.p*Ps.pm*k*Z.trans*(C.transF||1); duty+=n*pz*Z.duty; if (C.pay) deferred+=nt*Math.min(1,C.pay/90); } } });
   // 7. soldes (T1 et T3) : on écoule le stock en trop à prix cassé
@@ -196,6 +196,8 @@ function runQuarter(B,d,X){ var S=SEC(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.yea
   B.hist.push({y:ST.year,q:q,i:iq,ca:Math.round(ca),mb:Math.round(mb),ebe:Math.round(ebe),res:Math.round(res),cash:Math.round(B.cash),D:Math.round(D),Dp:rD,sold:Math.round(soldT+sol.n),dir:Math.round(dir),
     N:Math.round(avgN(B)*100)/100,util:Math.round(R.util*100)/100,rev:Math.round(caC.rev||0)});
   if (B.hist.length>120) B.hist.splice(0,B.hist.length-120);
+  R.mods=(B.mods||[]).map(function(m){ return m.lab; }).filter(function(l,i,a){ return a.indexOf(l)===i; });
+  if (B.mods&&B.mods.length){ B.mods.forEach(function(m){ m.n--; }); B.mods=B.mods.filter(function(m){ return m.n>0; }); }
   explain(B,d,R,X);
   B.last=slim(R);
   return R; }
@@ -214,6 +216,7 @@ function explain(B,d,R,X){ var S=SEC(B), W=R.why, k=ST.cpi, Dn=Math.max(1e-9,R.D
   function pc2(x){ return (x>=0?'+':'−')+Math.round(Math.abs(x)*100)+' %'; }
   function nm(p){ return S.prods[p].n.toLowerCase(); }
   var keys=lineKeys(B), multi=keys.length>1; R.fitEff={};
+  if (R.mods&&R.mods.length) W.push({k:'v',t:'Événements en cours : '+R.mods.join(', ')+'.'});
   if (R.D>0){
     var ep=effP(function(a){return a.price;}), gap=d.px-1;
     if (Math.abs(gap)>=.02) W.push({k:'v',t:'Ton prix est '+Math.round(Math.abs(gap)*100)+' % '+(gap>0?'au-dessus':'au-dessous')+' du marché : '+pc2(ep)+' de demande.',v:ep});
@@ -345,7 +348,7 @@ function bizClose(){ var B=ST.biz; if (!B||B.dead) return null; var I=closeInfo(
   return I; }
 
 /* ===== MOTEUR : le trimestre complet (entreprise + perso) ===== */
-function playQuarter(dec){ if (ST.over||ST.q>4) return null; var N=[], R=null, B=ST.biz;
+function playQuarter(dec){ if (ST.over||ST.q>4) return null; if (ST.qev) qevAuto('safe'); var N=[], R=null, B=ST.biz;
   if (B){ var d=cleanDec(B,dec), sp=SEC(B).sup[d.sup], ordered=sum(Object.keys(d.order),function(p){return d.order[p];})>0;
     var X={noise:{},late:ordered&&rnd()<sp.late,conj:conjOf(ST.ecoY),fit:{}};
     lineKeys(B).forEach(function(p){ X.fit[p]=B.lines[p].fit; }); X.zf={}; openZones(B).forEach(function(z){ X.zf[z]=B.zones[z].fit; });
@@ -359,7 +362,7 @@ function playQuarter(dec){ if (ST.over||ST.q>4) return null; var N=[], R=null, B
     rivals(B,R,N); bizTreasury(B,R,N); }
   // l'argent perso du trimestre : trois mois de budget
   var bud=budget(); cash(bud.rest*3,'epargne'); if (ST.cash<0) cover(-ST.cash,N);
-  var out={y:ST.year,q:ST.q,R:R,N:N,rest:bud.rest*3}; ST.lastQ=out.R?slim(out.R):null; ST.lastQN=N; ST.q++;
+  var out={y:ST.year,q:ST.q,R:R,N:N,rest:bud.rest*3}; ST.lastQ=out.R?slim(out.R):null; ST.lastQN=N; ST.q++; drawQev();
   return out; }
 // La concurrence réagit (§4.1) : guerre des prix, et un nouvel entrant annoncé un trimestre à l'avance quand ta marge et ta part sont fortes.
 function rivals(B,R,N){ var RV=SEC(B).rival;

@@ -828,7 +828,7 @@ function payablesV(B){ return sum(B.payables,function(p){return p.a;}); }
 function recvV(B){ return sum(B.recv,function(r){return r.a;}); }
 function bankLeft(B){ return B.bank?B.bank.left:0; }
 // En crise (krach de l'année), les banques resserrent le crédit : découvert autorisé divisé par deux.
-function odLimit(B){ var H=B.hist.slice(-4), E=ST.q>1?ST.ecoY:null, f=E&&E.crash?.5:1; return Math.max(5000*ST.cpi,.15*f*sum(H,function(h){return h.ca;})); }
+function odLimit(B){ var H=B.hist.slice(-4), E=ST.q>1?ST.ecoY:null, f=E&&E.crash?.5:1; return modF(B,'od')*Math.max(5000*ST.cpi,.15*f*sum(H,function(h){return h.ca;})); }
 function isCalc(base){ return base>0?Math.min(base,IS_CAP)*IS_LOW+Math.max(0,base-IS_CAP)*IS_HIGH:0; }
 function qpay(L,ra,n){ var r=ra/4; return r?L*r/(1-Math.pow(1+r,-n)):L/n; }
 // Conjoncture (§4.1) : le cycle lent partagé avec la Bourse du jeu (le marché actions de l'année).
@@ -849,7 +849,7 @@ function shopMonthly(B){ return (city().rent.t2*SEC(B).shop.rentK+ROLES.emp.c)*S
 // Canaux (§4.6) : accès au marché d'une zone et répartition des ventes entre canaux.
 function chanMix(B,d,z,cov){ var C=SEC(B).ch, Zs=B.zones[z], r={site:C.site.r};
   if (d.ch&&d.ch.mp) r.mp=C.mp.r;
-  if (d.ch&&d.ch.rev) r.rev=C.rev.r*clamp(.6+Zs.pro,0,1.4);
+  if (d.ch&&d.ch.rev) r.rev=Math.min(.9,C.rev.r*clamp(.6+Zs.pro,0,1.4)*modF(B,'revreach'));
   if (cov[z]>0) r.shop=C.shop.r*cov[z];
   var pr=1, tot=0, f={}, c; for (c in r){ pr*=1-r[c]; tot+=r[c]; } for (c in r) f[c]=r[c]/tot;
   return {A:(1-pr)/C.site.r,f:f}; }
@@ -935,7 +935,7 @@ function runQuarter(B,d,X){ var S=SEC(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.yea
   R.arrived=0; R.ordered=0; R.orderAmt=0; R.late=!!X.late;
   keys.forEach(function(p){ var L=B.lines[p]; L.pipe=L.pipe.filter(function(l){ if (l.at<=iq){ L.lots.push({n:l.n,uc:l.uc,q:l.q,age:0}); R.arrived+=l.n; return false; } return true; }); });
   var sp=S.sup[d.sup], lead=sp.lead+(X.late?1:0); R.lead=lead;
-  keys.forEach(function(p){ var n=(d.order&&d.order[p])||0; if (n<=0) return; var L=B.lines[p], uc=unitCost(B,d.sup,B.pos,p)*volDisc(B,d.sup,p,n), lq=sp.q*Ps.qx, amt=n*uc;
+  keys.forEach(function(p){ var n=(d.order&&d.order[p])||0; if (n<=0) return; var L=B.lines[p], uc=unitCost(B,d.sup,B.pos,p)*volDisc(B,d.sup,p,n)*modF(B,'cost'), lq=sp.q*Ps.qx, amt=n*uc;
     // Retard : chez un fournisseur qui livre dans le trimestre, la moitié de la commande glisse au trimestre suivant ; d'Asie, tout glisse.
     if (sp.lead===0){ var now=X.late?Math.round(n/2):n; L.lots.push({n:now,uc:uc,q:lq,age:0}); R.arrived+=now; if (n>now) L.pipe.push({n:n-now,uc:uc,q:lq,at:iq+1}); }
     else L.pipe.push({n:n,uc:uc,q:lq,at:iq+lead});
@@ -944,20 +944,20 @@ function runQuarter(B,d,X){ var S=SEC(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.yea
   // 5. demande par produit, par zone et par canal
   var cov=shopCov(B), mix={}, F={}, Dp={}, Q={}, D=0;
   openZones(B).forEach(function(z){ mix[z]=chanMix(B,d,z,cov); });
-  keys.forEach(function(p){ var Qp=stockQ(B,p,d.sup)/Ps.qx; Q[p]=Qp; Dp[p]=0; F[p]={};
+  var dMod=modF(B,'dem'); keys.forEach(function(p){ var Qp=stockQ(B,p,d.sup)/Ps.qx*modF(B,'qual'); Q[p]=Qp; Dp[p]=0; F[p]={};
     for (var z in mix){ var Z=S.zones[z], a=attrParts(B,d,z,Qp,X.fit[p]||1,cov,X.zf?X.zf[z]:B.zones[z].fitEst,p===B.prod?1:S.stretch), att=attOf(a), c=Z.comp*B.zones[z].cx;
-      var M=zoneMkt(B,z,B.pos,p)*S.season[q-1]*Math.pow(X.conj,Ps.cy), sh=shareOf(att,c), dz=M*sh*mix[z].A*(X.noise[z]||1);
+      var M=zoneMkt(B,z,B.pos,p)*S.season[q-1]*Math.pow(X.conj,Ps.cy), sh=shareOf(att,c), dz=M*sh*mix[z].A*(X.noise[z]||1)*dMod;
       F[p][z]={a:a,att:att,c:c,sh:sh,M:M,dz:dz}; Dp[p]+=dz; } D+=Dp[p]; });
   // 6. capacité et ventes : l'équipe prépare ce qui est demandé et en stock, au prorata si elle sature
-  var cap=capacityOf(B,d), W=0, av={}; keys.forEach(function(p){ av[p]=Math.min(Dp[p],stockN(B,p)); W+=av[p]/S.prods[p].hk; });
+  var cap=Math.round(capacityOf(B,d)*modF(B,'cap')), W=0, av={}; keys.forEach(function(p){ av[p]=Math.min(Dp[p],stockN(B,p)); W+=av[p]/S.prods[p].hk; });
   var scl=W>cap?cap/Math.max(1e-9,W):1, sold={}, soldT=0, workS=0, lostStock=0, lostCap=0, lostStockE=0, lostCapE=0, Lp={};
   keys.forEach(function(p){ var px=pmOf(B,B.pos,p)*d.px; sold[p]=av[p]*scl; soldT+=sold[p]; workS+=sold[p]/S.prods[p].hk;
     var ls=Math.max(0,Dp[p]-stockN(B,p)), lc=av[p]-sold[p]; lostStock+=ls; lostCap+=lc; lostStockE+=ls*px; lostCapE+=lc*px; Lp[p]={ls:ls,lc:lc}; });
   var ca=0, cogs=0, trans=0, duty=0, retE=0, comm=0, deferred=0, caZ={}, caC={}, retW=0;
   keys.forEach(function(p){ var P=S.prods[p], s=sold[p]; if (s<=0) return; var retRate=clamp(S.ret.base+S.ret.slope*Math.max(0,1-Q[p]),S.ret.base,S.ret.max); retW+=retRate*s;
     cogs+=takeStock(B,p,s);
-    for (var z in F[p]){ var o=F[p][z], sz=Dp[p]>0?s*o.dz/Dp[p]:0, Z=S.zones[z], pz=pmOf(B,B.pos,p)*Z.pm*d.px, mz=mix[z];
-      for (var c in mz.f){ var n=sz*mz.f[c], C=S.ch[c], gross=n*pz*Z.vat, rv=gross*(1-retRate), cm=rv*(C.take||0), nt=rv-cm;
+    for (var z in F[p]){ var o=F[p][z], sz=Dp[p]>0?s*o.dz/Dp[p]:0, Z=S.zones[z], pz=pmOf(B,B.pos,p)*Z.pm*d.px*modF(B,'px'), mz=mix[z];
+      for (var c in mz.f){ var n=sz*mz.f[c], C=S.ch[c], gross=n*pz*Z.vat, rv=gross*(1-retRate), cm=rv*(1-(1-(C.take||0))*(c==='rev'?modF(B,'revtake'):1)), nt=rv-cm;
         ca+=nt; retE+=gross*retRate; comm+=cm; caZ[z]=(caZ[z]||0)+nt; caC[c]=(caC[c]||0)+nt;
         trans+=n*P.p*Ps.pm*k*Z.trans*(C.transF||1); duty+=n*pz*Z.duty; if (C.pay) deferred+=nt*Math.min(1,C.pay/90); } } });
   // 7. soldes (T1 et T3) : on écoule le stock en trop à prix cassé
@@ -999,6 +999,8 @@ function runQuarter(B,d,X){ var S=SEC(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.yea
   B.hist.push({y:ST.year,q:q,i:iq,ca:Math.round(ca),mb:Math.round(mb),ebe:Math.round(ebe),res:Math.round(res),cash:Math.round(B.cash),D:Math.round(D),Dp:rD,sold:Math.round(soldT+sol.n),dir:Math.round(dir),
     N:Math.round(avgN(B)*100)/100,util:Math.round(R.util*100)/100,rev:Math.round(caC.rev||0)});
   if (B.hist.length>120) B.hist.splice(0,B.hist.length-120);
+  R.mods=(B.mods||[]).map(function(m){ return m.lab; }).filter(function(l,i,a){ return a.indexOf(l)===i; });
+  if (B.mods&&B.mods.length){ B.mods.forEach(function(m){ m.n--; }); B.mods=B.mods.filter(function(m){ return m.n>0; }); }
   explain(B,d,R,X);
   B.last=slim(R);
   return R; }
@@ -1017,6 +1019,7 @@ function explain(B,d,R,X){ var S=SEC(B), W=R.why, k=ST.cpi, Dn=Math.max(1e-9,R.D
   function pc2(x){ return (x>=0?'+':'−')+Math.round(Math.abs(x)*100)+' %'; }
   function nm(p){ return S.prods[p].n.toLowerCase(); }
   var keys=lineKeys(B), multi=keys.length>1; R.fitEff={};
+  if (R.mods&&R.mods.length) W.push({k:'v',t:'Événements en cours : '+R.mods.join(', ')+'.'});
   if (R.D>0){
     var ep=effP(function(a){return a.price;}), gap=d.px-1;
     if (Math.abs(gap)>=.02) W.push({k:'v',t:'Ton prix est '+Math.round(Math.abs(gap)*100)+' % '+(gap>0?'au-dessus':'au-dessous')+' du marché : '+pc2(ep)+' de demande.',v:ep});
@@ -1148,7 +1151,7 @@ function bizClose(){ var B=ST.biz; if (!B||B.dead) return null; var I=closeInfo(
   return I; }
 
 /* ===== MOTEUR : le trimestre complet (entreprise + perso) ===== */
-function playQuarter(dec){ if (ST.over||ST.q>4) return null; var N=[], R=null, B=ST.biz;
+function playQuarter(dec){ if (ST.over||ST.q>4) return null; if (ST.qev) qevAuto('safe'); var N=[], R=null, B=ST.biz;
   if (B){ var d=cleanDec(B,dec), sp=SEC(B).sup[d.sup], ordered=sum(Object.keys(d.order),function(p){return d.order[p];})>0;
     var X={noise:{},late:ordered&&rnd()<sp.late,conj:conjOf(ST.ecoY),fit:{}};
     lineKeys(B).forEach(function(p){ X.fit[p]=B.lines[p].fit; }); X.zf={}; openZones(B).forEach(function(z){ X.zf[z]=B.zones[z].fit; });
@@ -1162,7 +1165,7 @@ function playQuarter(dec){ if (ST.over||ST.q>4) return null; var N=[], R=null, B
     rivals(B,R,N); bizTreasury(B,R,N); }
   // l'argent perso du trimestre : trois mois de budget
   var bud=budget(); cash(bud.rest*3,'epargne'); if (ST.cash<0) cover(-ST.cash,N);
-  var out={y:ST.year,q:ST.q,R:R,N:N,rest:bud.rest*3}; ST.lastQ=out.R?slim(out.R):null; ST.lastQN=N; ST.q++;
+  var out={y:ST.year,q:ST.q,R:R,N:N,rest:bud.rest*3}; ST.lastQ=out.R?slim(out.R):null; ST.lastQN=N; ST.q++; drawQev();
   return out; }
 // La concurrence réagit (§4.1) : guerre des prix, et un nouvel entrant annoncé un trimestre à l'avance quand ta marge et ta part sont fortes.
 function rivals(B,R,N){ var RV=SEC(B).rival;
@@ -1289,7 +1292,7 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   ST.debts=ST.debts.filter(function(d){ return d.left>0; }); ST.debts.forEach(function(d){ if (d.mens>d.left*1.1&&d.left>0) d.mens=Math.round(d.left/12+1); });
   // 3. carrière hors entreprise, dossiers, vie perso
   careerYear(N);
-  var DN=resolveDossiers(y+1);
+  var DN=resolveDossiers(y+1).concat(resolveBDoss(y+1));
   lifeYear(N);
   if (ST.cash<0) cover(-ST.cash,N);
   if (ST.surend&&ST.year+1>=ST.surend.until) endSurend(N);
@@ -1305,7 +1308,7 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   ST.xp+=20+(delta>0?10:0);
   ST.hist.push({y:y,n:Math.round(after),r:Math.round(real(after))});
   logL('Clôture de '+y,delta);
-  checkAch(); if (!ST.over){ ST.ecoY=drawEco(); ST.une=yearNews(DN); ST.ev=pickEvent(); }
+  checkAch(); if (!ST.over){ ST.ecoY=drawEco(); ST.une=yearNews(DN); ST.ev=pickEvent(); drawQev(); }
   ST.yr.start=after;
   var biz=bizVal()+ccaVal()-bizB, inv=placed()-invB, saved=ST.yr0.saved||0;
   return {S0:S0,S1:snap(),y:y,delta:delta,inv:inv,biz:biz,other:delta-inv-biz,news:N.concat(DN.map(function(x){return x.txt;})),yr:ST.yr0,infl:E.infl,m:E.m,crash:E.crash}; }
@@ -1345,14 +1348,14 @@ function passBlock(){ if (ST.over) return 'La partie est finie.'; if (ST.q!==1) 
 // Passer n années : pilote automatique, aucune décision (la Une de l'année est laissée de côté), comptes clôturés sans dividende,
 // −5 d'humeur et −5 de couple par an. S'arrête tout de suite si un dossier urgent s'ouvre (découvert, faillite) ou si la partie finit.
 function passYears(n){ var why=passBlock(); if (why) return {err:why}; n=PASS_N.indexOf(+n)>=0?+n:1;
-  var y0=ST.year, n0=net(), news=[], stop='', done=0;
+  var y0=ST.year, n0=net(), news=[], stop='', done=0, evs=[];
   for (var i=0;i<n&&!ST.over;i++){
-    for (var q=0;q<4;q++){ var B=ST.biz, o=playQuarter(B?autoDec(B):null); news=news.concat(o.N); if (B&&(B.dead||B.red)&&!stop) stop=B.dead?'faillite':'découvert'; }
+    for (var q=0;q<4;q++){ if (ST.qev){ var a=qevAuto('safe'); if (a) evs.push(a.t+' : '+a.c); } var B=ST.biz, o=playQuarter(B?autoDec(B):null); news=news.concat(o.N); if (B&&(B.dead||B.red)&&!stop) stop=B.dead?'faillite':'découvert'; }
     if (ST.ev){ ST.evY[ST.ev]=ST.year; ST.evDone='Année passée sans décision'; ST.ev=null; }
     var r=closeYear(); news=news.concat(r.news); bump('hum',-PASS_COST); bump('couple',-PASS_COST); done++;
     if (stop) break; }
   logL('Années passées : '+done,net()-n0);
-  return {years:done,y0:y0,y1:y0+done-1,delta:net()-n0,news:news.filter(function(x){ return /💀|🚨|📢|🏁|🔎|💍|💔|👶|📉/.test(x); }).slice(-8),stop:stop}; }
+  return {years:done,y0:y0,y1:y0+done-1,delta:net()-n0,evs:evs,news:news.filter(function(x){ return /💀|🚨|📢|🏁|🔎|💍|💔|👶|📉/.test(x); }).slice(-8),stop:stop}; }
 // Le score (§3.4) : patrimoine net en k€ de 2026 (+ ce que tu as transmis) × (0,4 + 1,2 × bien-être moyen / 100).
 function wellAvg(){ var L=ST.wb||[]; return L.length?sum(L)/L.length:.6*ST.hum+.4*(ST.couple===null?30:ST.couple); }
 function scoreOf(){ return Math.round((real(net())+(ST.given||0))/1000*(.4+1.2*wellAvg()/100)); }
@@ -1478,6 +1481,238 @@ EVENTS=[
 ];
 function meet(){ var L=PARTN[ST.sexe]; ST.partner=pick(L); ST.couple=70; var base=ST.job?ST.job.net:1600*ST.cpi; ST.pInc=r10(base*(.75+rnd()*.5)); }
 
+/* ===== MOTEUR : événements d'entreprise (cahier unique §4.2) ===== */
+// 0 ou 1 par trimestre (environ 1 sur 3), tiré à la fin du trimestre pour le suivant : un dilemme en versus ou un pari au curseur,
+// avec les effets chiffrés affichés avant le choix. Jamais deux fois le même en 5 ans. Filtrés par la taille de la boîte, ses zones,
+// ses canaux et son équipe. Certains ouvrent un dossier en cours (ST.bdoss) qui se dénoue 1 à 3 ans plus tard, avec une nouvelle entre les deux.
+// safe : le choix prudent (bots raisonnable, premium, radin, pilote automatique et « Passer des années ») ; l'autre est le choix risqué (bot agressif).
+// Les montants sont des ordres de grandeur du jeu, proportionnés au chiffre d'affaires de la boîte (aucun n'est un chiffre officiel).
+// QEV_K : échelle des montants (valeur du jeu, calibrée par balance:s4) ; QEV_Q0 : les 3 premiers trimestres d’une boîte sont calmes.
+var QEV_P=1/3, QEV_GAP=5, QEV_K=.6, QEV_Q0=3;
+var QFAM={clients:'CLIENTS',fournisseurs:'FOURNISSEURS',equipe:'ÉQUIPE',concurrence:'CONCURRENCE',etat:'ÉTAT',chance:'COUP DU SORT',argent:'ARGENT'};
+// Outils des effets
+function caYear(B){ var H=B.hist.slice(-4); return Math.max(40000*ST.cpi,sum(H,function(h){return h.ca;})*(H.length?4/H.length:1)); }
+function rd(x){ return Math.max(100,Math.round(x*QEV_K/100)*100); }
+// Une charge ou un produit exceptionnel, payé tout de suite et compté dans le résultat du prochain trimestre (x < 0 : une charge).
+function bHit(B,x){ if (!x) return; x=Math.round(x*100)/100; bizCash(x,'evenement',B); B.adj=B.adj||{c:0,l:0}; B.adj.c-=x; }
+// Un effet pendant n trimestres : dem (demande), cost (coût d'achat), qual (qualité), cap (capacité), px (prix encaissé), od (découvert autorisé),
+// revreach (portée des revendeurs), revtake (ce que tu gardes sur leurs ventes).
+function bMod(B,k,f,n,lab){ (B.mods=B.mods||[]).push({k:k,f:f,n:n,lab:lab}); }
+function modF(B,k){ var f=1; (B.mods||[]).forEach(function(m){ if (m.k===k) f*=m.f; }); return f; }
+function bN(B,d,zs){ openZones(B).forEach(function(z){ if (!zs||zs.indexOf(z)>=0){ var Zs=B.zones[z]; Zs.N=clamp(Zs.N+d,0,SECTORS.commerce.N.max); } }); }
+function bTeam(B,r,d){ B.team[r]=Math.max(0,B.team[r]+d); if (B.dec&&B.dec.team) B.dec.team[r]=B.team[r]; }
+// Un dossier d'entreprise : o = {t, e, d (années), s ([[an, texte]] : nouvelles intermédiaires), o ([[proba, montant, texte]])}.
+function bDoss(B,o){ (ST.bdoss=ST.bdoss||[]).push({uid:(ST.flags.duid=(ST.flags.duid||0)+1),biz:B.name,born:B.born,e:o.e||'📁',t:o.t,open:ST.year,due:ST.year+o.d,steps:o.s||[],o:o.o,last:o.n||''}); }
+function fill(s,P){ return String(s).replace(/\{(\w+)\}/g,function(_,k){ var v=P[k]; return typeof v==='number'?eur(v):v===undefined?'':v; }); }
+function hasStaff(B){ return staffOf(B.team)>0; }
+function stockAll(B){ return stockN(B); }
+function QE(o){ return o; }
+
+var QEVS=[
+ /* ---------- clients ---------- */
+ QE({id:'chaine',f:'clients',e:'🏬',c:function(B){ return B.ch.rev; },mk:function(B){ return {}; },
+  t:'Une chaîne de magasins veut ta marque partout',p:'Elle double tes volumes chez les revendeurs pendant un an, mais exige 15 % de remise en plus.',safe:'b',
+  a:{e:'🤝',t:'Signer',fx:'Ventes des revendeurs ×2 pendant 4 trimestres · tu gardes 15 % de moins sur ces ventes',run:function(B){ bMod(B,'revreach',2,4,'Contrat avec une chaîne'); bMod(B,'revtake',.85,4,'Contrat avec une chaîne'); return 'Contrat signé : ta marque entre dans toute la chaîne.'; }},
+  b:{e:'🙅',t:'Refuser',fx:'Rien ne change',run:function(){ return 'Tu gardes tes marges.'; }}}),
+ QE({id:'impaye',f:'clients',e:'🧾',c:function(B){ return B.ch.rev&&recvV(B)>1000*ST.cpi; },mk:function(B){ var a=rd(Math.max(1500*ST.cpi,recvV(B)*.4)); return {a:a,b:rd(a*.8),c:rd(500*ST.cpi)}; },
+  t:'Un revendeur ne te paie pas',p:'Il te doit {a} et ne répond plus. Son magasin est en difficulté.',safe:'b',
+  a:{e:'⚖️',t:'Lancer un recouvrement',fx:'−{c} de frais d’huissier · 6 chances sur 10 de récupérer {b} d’ici deux ans',run:function(B,P){ bHit(B,-P.c); bHit(B,-P.a); bDoss(B,{e:'⚖️',t:'Recouvrement contre ton revendeur',d:2,s:[[1,'L’huissier a retrouvé ton revendeur : une audience est fixée.']],o:[[.6,P.b,'Le tribunal t’a donné raison : ton revendeur paie.'],[.4,0,'Ton revendeur est en liquidation : tu ne reverras rien.']]}); return 'Le dossier est ouvert.'; }},
+  b:{e:'✂️',t:'Passer en perte',fx:'−{a} tout de suite, l’affaire est close',run:function(B,P){ bHit(B,-P.a); return 'Créance passée en perte.'; }}}),
+ QE({id:'bad_buzz',f:'clients',e:'📱',c:function(B){ return B.hist.length>=2; },mk:function(B){ return {a:rd(caYear(B)*.01+300*ST.cpi)}; },
+  t:'Une cliente mécontente publie une vidéo',p:'200 000 vues : elle montre un produit abîmé à la livraison.',safe:'a',
+  a:{e:'💬',t:'Rembourser et répondre publiquement',fx:'−{a} · notoriété +0,1',run:function(B,P){ bHit(B,-P.a); bN(B,.1); return 'Ta réponse est saluée : la vidéo tourne en ta faveur.'; }},
+  b:{e:'🙈',t:'Ne rien dire',fx:'Notoriété −0,3 partout',run:function(B){ bN(B,-.3); return 'Les commentaires s’enveniment. Ton image en prend un coup.'; }}}),
+ QE({id:'concept_store',f:'clients',e:'🛍️',c:function(B){ return stockAll(B)>200; },mk:function(B){ var n=Math.round(Math.min(stockAll(B)*.4,600)/10)*10; return {n:String(n),q:n,a:rd(n*pmOf(B)*.6)}; },
+  t:'Un concept-store te commande d’un coup',p:'Il veut {n} unités, à 60 % du prix public, payées tout de suite.',safe:'a',
+  a:{e:'📦',t:'Accepter',fx:'+{a} de ventes · {n} unités sortent du stock',run:function(B,P){ var c=0, left=P.q; lineKeys(B).forEach(function(p){ var t=Math.min(left,stockN(B,p)); if (t>0){ c+=takeStock(B,p,t); left-=t; } }); bHit(B,P.a); B.adj.l=(B.adj.l||0)+c; return 'Commande livrée.'; }},
+  b:{e:'🙅',t:'Refuser',fx:'Tu gardes ton stock pour tes clients',run:function(){ return 'Tu gardes ton stock.'; }}}),
+ QE({id:'cadeaux_entreprise',f:'clients',e:'🎁',c:function(B){ return B.hist.length>=3; },mk:function(B){ return {a:rd(caYear(B)*.04),b:rd(caYear(B)*.015)}; },
+  t:'Une entreprise veut des coffrets pour ses salariés',p:'Des coffrets personnalisés à ton nom pour Noël : un beau chiffre, mais ton équipe sera débordée.',safe:'a',
+  a:{e:'🎁',t:'Accepter',fx:'+{a} de ventes, −{b} d’achats · capacité −20 % ce trimestre',run:function(B,P){ bHit(B,P.a-P.b); bMod(B,'cap',.8,1,'Coffrets à préparer'); return 'Coffrets livrés à temps, de justesse.'; }},
+  b:{e:'🙅',t:'Refuser',fx:'Rien ne change',run:function(){ return 'Une autre marque prend la commande.'; }}}),
+ QE({id:'celebrite',f:'clients',e:'🌟',c:function(B){ return true; },mk:function(B){ return {a:rd(600*ST.cpi)}; },
+  t:'Une célébrité porte ta marque sans contrat',p:'Elle apparaît dans une émission avec ton produit. Personne ne t’a prévenu·e.',safe:'a',
+  a:{e:'📦',t:'Lui envoyer toute la collection',fx:'−{a} · notoriété +0,4 dans ta ville et ta région',run:function(B,P){ bHit(B,-P.a); bN(B,.4,['ville','region']); return 'Elle poste une photo de remerciement.'; }},
+  b:{e:'🙂',t:'Profiter sans rien faire',fx:'Notoriété +0,1',run:function(B){ bN(B,.1); return 'Un joli coup de projecteur.'; }}}),
+ /* ---------- fournisseurs ---------- */
+ QE({id:'hausse_fournisseur',f:'fournisseurs',e:'📈',c:function(B){ return true; },mk:function(B){ var k=Math.round(8+rnd()*7); return {k:String(k),f:1+k/100,a:rd(caYear(B)*.012)}; },
+  t:'Ton fournisseur augmente ses prix de {k} %',p:'Il invoque le coût des matières et de l’énergie.',safe:'a',
+  a:{e:'🤝',t:'Accepter',fx:'Coût d’achat +{k} % pendant un an',run:function(B,P){ bMod(B,'cost',P.f,4,'Hausse du fournisseur'); return 'Tu acceptes la hausse.'; }},
+  b:{e:'🔍',t:'Changer de fournisseur',fx:'−{a} de démarches · 3 chances sur 10 que la qualité baisse un an',run:function(B,P){ bHit(B,-P.a); if (rnd()<.3){ bMod(B,'qual',.9,4,'Nouveau fournisseur décevant'); return 'Le nouveau fournisseur est moins bon que prévu.'; } return 'Nouveau fournisseur : même qualité, ancien prix.'; }}}),
+ QE({id:'lot_defectueux',f:'fournisseurs',e:'🧪',c:function(B){ return stockAll(B)>100; },mk:function(B){ var n=Math.round(stockAll(B)*.15); return {n:String(n),q:n}; },
+  t:'Un lot défectueux dans ton stock',p:'{n} unités ont un défaut. Ton fournisseur refuse de les reprendre.',safe:'a',
+  a:{e:'🗑️',t:'Tout rappeler et détruire',fx:'{n} unités perdues, ton image intacte',run:function(B,P){ var c=0, left=P.q; lineKeys(B).forEach(function(p){ var t=Math.min(left,stockN(B,p)); if (t>0){ c+=takeStock(B,p,t); left-=t; } }); B.adj=B.adj||{c:0,l:0}; B.adj.l+=c; return 'Lot détruit : tu perds '+eur(c)+' de stock.'; }},
+  b:{e:'🏷️',t:'Les vendre quand même',fx:'Qualité −15 % pendant 2 trimestres · notoriété −0,25',run:function(B){ bMod(B,'qual',.85,2,'Lot défectueux vendu'); bN(B,-.25); return 'Les retours affluent.'; }}}),
+ QE({id:'exclusivite',f:'fournisseurs',e:'✍️',c:function(B){ return B.hist.length>=4; },mk:function(B){ return {a:rd(caYear(B)*.06)}; },
+  t:'Ton fournisseur te propose l’exclusivité',p:'−10 % sur tes achats pendant 3 ans, si tu ne commandes que chez lui.',safe:'b',
+  a:{e:'✍️',t:'Signer pour 3 ans',fx:'Coût d’achat −10 % pendant 3 ans · 1 risque sur 4 qu’il défaille (−{a})',run:function(B,P){ bMod(B,'cost',.9,12,'Exclusivité fournisseur'); bDoss(B,{e:'✍️',t:'Exclusivité avec ton fournisseur',d:2,s:[[1,'Ton fournisseur exclusif a des retards de paiement chez ses propres fournisseurs.']],o:[[.25,-P.a,'Ton fournisseur exclusif a fait faillite : rupture et commandes d’urgence.'],[.75,0,'Ton fournisseur exclusif tient ses engagements.']]}); return 'Exclusivité signée.'; }},
+  b:{e:'🙅',t:'Rester libre',fx:'Rien ne change',run:function(){ return 'Tu gardes la main sur tes achats.'; }}}),
+ QE({id:'conteneur',f:'fournisseurs',e:'🚢',c:function(B){ return pipeN(B)>0||(B.dec&&B.dec.sup==='as'); },mk:function(B){ return {a:rd(caYear(B)*.015+500*ST.cpi)}; },
+  t:'Ton conteneur est bloqué au port',p:'Une grève des dockers : ta marchandise attend sur le quai.',safe:'a',
+  a:{e:'✈️',t:'Payer un transport express',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'La marchandise arrive à temps.'; }},
+  b:{e:'⏳',t:'Attendre',fx:'Demande servie −15 % ce trimestre (rayons à moitié vides)',run:function(B){ bMod(B,'dem',.85,1,'Conteneur bloqué'); return 'Tu attends la fin de la grève.'; }}}),
+ QE({id:'matieres',f:'fournisseurs',e:'🧶',c:function(B){ return true; },mk:function(B){ return {a:rd(caYear(B)*.02)}; },
+  t:'Les matières premières flambent',p:'Ton fournisseur propose de bloquer ses prix si tu paies une avance.',safe:'a',
+  a:{e:'🔒',t:'Bloquer les prix',fx:'−{a} d’avance non remboursable · prix inchangés',run:function(B,P){ bHit(B,-P.a); return 'Prix bloqués pour un an.'; }},
+  b:{e:'🎲',t:'Suivre le marché',fx:'Coût d’achat +12 % pendant un an',run:function(B){ bMod(B,'cost',1.12,4,'Flambée des matières'); return 'Tu paieras le prix du marché.'; }}}),
+ QE({id:'atelier_portugais',f:'fournisseurs',e:'🇵🇹',c:function(B){ return true; },mk:function(B){ return {}; },
+  t:'Un atelier portugais propose un essai',p:'Une qualité annoncée supérieure, au même prix. Tu ne le connais pas.',safe:'b',
+  a:{e:'🧵',t:'Faire l’essai',fx:'7 chances sur 10 : qualité +10 % pendant 2 ans · sinon −10 % pendant 2 trimestres',run:function(B){ if (rnd()<.7){ bMod(B,'qual',1.1,8,'Atelier portugais'); return 'Superbe travail : tes clients le sentent.'; } bMod(B,'qual',.9,2,'Atelier portugais décevant'); return 'Déception : finitions bâclées.'; }},
+  b:{e:'🙅',t:'Rester avec ton fournisseur',fx:'Rien ne change',run:function(){ return 'Tu ne changes rien.'; }}}),
+ /* ---------- équipe ---------- */
+ QE({id:'demission',f:'equipe',e:'🚪',c:function(B){ return B.team.man>0||B.team.com>0; },mk:function(B){ var r=B.team.man>0?'man':'com'; return {r:r,who:gz(ROLES[r].n).toLowerCase(),a:rd(ROLES[r].c*ST.cpi*12*.15)}; },
+  t:'Ton {who} démissionne',p:'Un concurrent lui offre mieux. Il ou elle te laisse une chance de surenchérir.',safe:'a',
+  a:{e:'💶',t:'Proposer +15 %',fx:'−{a} sur l’année',run:function(B,P){ bHit(B,-P.a); return 'Il ou elle reste.'; }},
+  b:{e:'👋',t:'Le laisser partir',fx:'Un poste en moins · capacité −10 % pendant 2 trimestres',run:function(B,P){ bTeam(B,P.r,-1); bMod(B,'cap',.9,2,'Départ d’un cadre'); return 'Un pot de départ, et un poste vide.'; }}}),
+ QE({id:'augmentation',f:'equipe',e:'💬',c:function(B){ return B.team.emp>=2; },mk:function(B){ return {n:String(B.team.emp),a:rd(teamCost(B.team)*12*.05)}; },
+  t:'Ton équipe demande une augmentation de 5 %',p:'{n} employé·es : l’inflation pèse sur leurs fins de mois.',safe:'a',
+  a:{e:'🤝',t:'Accepter',fx:'−{a} sur l’année · capacité +5 % pendant un an',run:function(B,P){ bHit(B,-P.a); bMod(B,'cap',1.05,4,'Équipe motivée'); return 'L’ambiance est au beau fixe.'; }},
+  b:{e:'🙅',t:'Refuser',fx:'Capacité −8 % pendant un an · 1 risque sur 5 qu’un·e employé·e parte',run:function(B){ bMod(B,'cap',.92,4,'Équipe démotivée'); if (rnd()<.2){ bTeam(B,'emp',-1); return 'Un·e employé·e claque la porte.'; } return 'L’équipe grince des dents.'; }}}),
+ QE({id:'arret_maladie',f:'equipe',e:'🤒',c:function(B){ return B.team.emp>=1; },mk:function(B){ return {a:rd(ROLES.emp.c*ST.cpi*3*1.2)}; },
+  t:'Un·e employé·e en arrêt pour trois mois',p:'Une opération prévue de longue date.',safe:'a',
+  a:{e:'🧑‍🔧',t:'Prendre un·e intérimaire',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'L’intérimaire assure.'; }},
+  b:{e:'💪',t:'Faire sans',fx:'Capacité −20 % ce trimestre',run:function(B){ bMod(B,'cap',.8,1,'Arrêt maladie'); return 'Tout le monde met les bouchées doubles.'; }}}),
+ QE({id:'conflit',f:'equipe',e:'⚡',c:function(B){ return staffOf(B.team)>=3; },mk:function(B){ return {a:rd(1500*ST.cpi),b:rd(ROLES.emp.c*ST.cpi*8)}; },
+  t:'Deux salariés en conflit ouvert',p:'L’ambiance est électrique, les erreurs se multiplient.',safe:'a',
+  a:{e:'🕊️',t:'Payer une médiation',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'La médiation apaise les choses.'; }},
+  b:{e:'🔨',t:'Trancher toi-même',fx:'1 risque sur 2 de prud’hommes : −{b} dans un ou deux ans',run:function(B,P){ bDoss(B,{e:'⚖️',t:'Prud’hommes',d:1+Math.floor(rnd()*2),s:[[1,'L’audience de conciliation aux prud’hommes a échoué.']],o:[[.5,-P.b,'Condamnation aux prud’hommes : indemnités à payer.'],[.5,0,'Le salarié retire sa plainte.']]}); return 'Tu tranches. Le salarié lésé prend un avocat.'; }}}),
+ QE({id:'alternant',f:'equipe',e:'🎓',c:function(B){ return B.hist.length>=2; },mk:function(B){ return {a:rd(9000*ST.cpi)}; },
+  t:'Un·e alternant·e brillant·e frappe à ta porte',p:'Un an en alternance : il ou elle prépare et expédie, et apprend vite.',safe:'a',
+  a:{e:'🤝',t:'L’embaucher',fx:'−{a} sur l’année (aides déduites) · capacité +15 % pendant un an',run:function(B,P){ bHit(B,-P.a); bMod(B,'cap',1.15,4,'Alternant·e'); return 'Bienvenue dans l’équipe.'; }},
+  b:{e:'🙅',t:'Pas cette année',fx:'Rien ne change',run:function(){ return 'Tu gardes ta masse salariale.'; }}}),
+ QE({id:'talent_concurrent',f:'equipe',e:'🦊',c:function(B){ return B.hist.length>=4&&B.cash>6*monthlyFixed(B); },mk:function(B){ return {a:rd(ROLES.com.c*ST.cpi*2),b:rd(caYear(B)*.05)}; },
+  t:'Le meilleur commercial d’un concurrent veut te rejoindre',p:'Il arrive avec son carnet d’adresses… et une clause de non-concurrence.',safe:'b',
+  a:{e:'🤝',t:'L’embaucher',fx:'Un·e commercial·e de plus · −{a} de prime d’arrivée · 3 risques sur 10 de procès (−{b})',run:function(B,P){ bTeam(B,'com',1); bHit(B,-P.a); bDoss(B,{e:'⚖️',t:'Clause de non-concurrence',d:1+Math.floor(rnd()*2),s:[[1,'Ton concurrent a saisi le tribunal de commerce.']],o:[[.3,-P.b,'Le tribunal condamne ta société pour concurrence déloyale.'],[.7,0,'Le tribunal juge la clause abusive : affaire classée.']]}); return 'Recrue de choc.'; }},
+  b:{e:'🙅',t:'Décliner',fx:'Rien ne change',run:function(){ return 'Pas de risque juridique.'; }}}),
+ /* ---------- concurrence ---------- */
+ QE({id:'enseigne',f:'concurrence',e:'🏪',c:function(B){ return !B.threat&&openZones(B).length>=1; },mk:function(B){ var Z=openZones(B), z=Z[Math.floor(rnd()*Z.length)]; return {z:z,in:zoneIn(z),a:rd(caYear(B)*.03)}; },
+  t:'Une enseigne nationale arrive {in}',p:'Elle ouvre le trimestre prochain, avec de gros moyens.',safe:'a',
+  a:{e:'📣',t:'Contre-attaquer en promotion',fx:'−{a} · notoriété +0,3 dans la zone',run:function(B,P){ bHit(B,-P.a); bN(B,.3,[P.z]); B.threat={z:P.z,at:qi()+1}; return 'Tu occupes le terrain avant son arrivée.'; }},
+  b:{e:'😐',t:'Laisser faire',fx:'Concurrence +25 % dans la zone dès le trimestre prochain',run:function(B,P){ B.threat={z:P.z,at:qi()+1}; return 'Elle arrive.'; }}}),
+ QE({id:'casse_prix',f:'concurrence',e:'⚔️',c:function(B){ return B.hist.length>=2; },mk:function(B){ return {}; },
+  t:'Ton principal concurrent casse ses prix de 15 %',p:'Une offensive pour gagner des parts de marché.',safe:'b',
+  a:{e:'✂️',t:'Suivre : −10 % sur tes prix',fx:'Prix encaissé −10 % pendant 2 trimestres, demande intacte',run:function(B){ bMod(B,'px',.9,2,'Riposte sur les prix'); return 'Tu t’alignes.'; }},
+  b:{e:'🧱',t:'Tenir ton prix',fx:'Demande −12 % pendant 2 trimestres',run:function(B){ bMod(B,'dem',.88,2,'Concurrent agressif'); return 'Tu tiens ta marge.'; }}}),
+ QE({id:'rachat_concurrent',f:'concurrence',e:'🏷️',c:function(B){ return B.hist.length>=6&&B.cash>caYear(B)*.25; },mk:function(B){ return {a:rd(caYear(B)*.2),b:rd(caYear(B)*.12)}; },
+  t:'Un petit concurrent est à vendre',p:'Son fondateur part à la retraite : une clientèle fidèle et une jolie marque locale.',safe:'b',
+  a:{e:'🤝',t:'Le racheter',fx:'−{a} · notoriété +0,5 en ville et en région · intégration : 7 chances sur 10 de +{b} l’an prochain',run:function(B,P){ bHit(B,-P.a); bN(B,.5,['ville','region']); bMod(B,'dem',1.08,8,'Clientèle rachetée'); bDoss(B,{e:'🏷️',t:'Intégration de la marque rachetée',d:1,o:[[.7,P.b,'L’intégration réussit : clients et fournisseurs suivent.'],[.3,0,'L’intégration est laborieuse : aucune économie.']]}); return 'Rachat signé.'; }},
+  b:{e:'🙅',t:'Passer ton tour',fx:'Rien ne change',run:function(){ return 'Un autre le rachète.'; }}}),
+ QE({id:'copie',f:'concurrence',e:'🥸',c:function(B){ return B.hist.length>=4; },mk:function(B){ return {a:rd(3000*ST.cpi),b:rd(caYear(B)*.04)}; },
+  t:'Une marque copie ton produit phare',p:'Même nom à une lettre près, même emballage.',safe:'b',
+  a:{e:'⚖️',t:'Mettre en demeure',fx:'−{a} d’avocat · 6 chances sur 10 d’obtenir {b} de dommages',run:function(B,P){ bHit(B,-P.a); bDoss(B,{e:'⚖️',t:'Procès en contrefaçon',d:1+Math.floor(rnd()*2),s:[[1,'Le juge a ordonné le retrait des copies en attendant le jugement.']],o:[[.6,P.b,'Contrefaçon reconnue : dommages et intérêts versés.'],[.4,0,'Le juge estime que la ressemblance ne suffit pas.']]}); return 'Ton avocat attaque.'; }},
+  b:{e:'🙈',t:'Ignorer',fx:'Demande −7 % pendant un an',run:function(B){ bMod(B,'dem',.93,4,'Copie de ton produit'); return 'La copie te prend des clients.'; }}}),
+ QE({id:'coffret_commun',f:'concurrence',e:'🤝',c:function(B){ return true; },mk:function(B){ return {a:rd(1200*ST.cpi)}; },
+  t:'Une marque voisine propose un coffret commun',p:'Vos clients se ressemblent sans être les mêmes.',safe:'a',
+  a:{e:'🎁',t:'Accepter',fx:'−{a} · demande +8 % pendant un an',run:function(B,P){ bHit(B,-P.a); bMod(B,'dem',1.08,4,'Coffret commun'); return 'Le coffret se vend bien.'; }},
+  b:{e:'🙅',t:'Rester seul·e',fx:'Rien ne change',run:function(){ return 'Tu restes concentré·e sur ta marque.'; }}}),
+ QE({id:'stand_salon',f:'concurrence',e:'🎪',c:function(B){ return B.hist.length>=2; },mk:function(B){ return {a:rd(2500*ST.cpi)}; },
+  t:'Ton concurrent rafle le meilleur stand du salon',p:'Il reste un emplacement, plus cher, à l’entrée.',safe:'b',
+  a:{e:'🎪',t:'Prendre le stand de l’entrée',fx:'−{a} · notoriété +0,2',run:function(B,P){ bHit(B,-P.a); bN(B,.2); return 'Tout le salon passe devant toi.'; }},
+  b:{e:'🙅',t:'Faire l’impasse',fx:'Notoriété −0,1',run:function(B){ bN(B,-.1); return 'On ne t’a pas vu·e cette année.'; }}}),
+ /* ---------- État ---------- */
+ QE({id:'urssaf',f:'etat',e:'🏛️',c:function(B){ return B.hist.length>=4&&hasStaff(B); },mk:function(B){ return {a:rd(900*ST.cpi),b:rd(teamCost(B.team)*1.5+2000*ST.cpi)}; },
+  t:'Contrôle de l’URSSAF',p:'Un inspecteur veut voir tes déclarations des trois dernières années.',safe:'a',
+  a:{e:'📚',t:'Tout préparer avec ton comptable',fx:'−{a} · 15 % de risque de redressement ({b})',run:function(B,P){ bHit(B,-P.a); bDoss(B,{e:'🏛️',t:'Contrôle de l’URSSAF',d:1,o:[[.15,-P.b,'L’URSSAF redresse quelques primes mal déclarées.'],[.85,0,'Contrôle de l’URSSAF sans observation.']]}); return 'Dossier carré.'; }},
+  b:{e:'🎲',t:'Recevoir l’inspecteur seul·e',fx:'1 risque sur 2 de redressement ({b})',run:function(B,P){ bDoss(B,{e:'🏛️',t:'Contrôle de l’URSSAF',d:1,o:[[.5,-P.b,'L’URSSAF redresse des erreurs de déclaration.'],[.5,0,'Contrôle de l’URSSAF sans observation.']]}); return 'Tu reçois l’inspecteur.'; }}}),
+ QE({id:'fiscal',f:'etat',e:'🧮',c:function(B){ return B.years.length>=2; },mk:function(B){ return {a:rd(1500*ST.cpi),b:rd(caYear(B)*.03)}; },
+  t:'Contrôle fiscal',p:'L’administration examine ta TVA et tes charges déductibles.',safe:'a',
+  a:{e:'📚',t:'Te faire assister par un avocat fiscaliste',fx:'−{a} · 1 risque sur 10 de rappel ({b})',run:function(B,P){ bHit(B,-P.a); bDoss(B,{e:'🧮',t:'Contrôle fiscal',d:1,s:[],o:[[.1,-P.b,'Rappel d’impôt après le contrôle fiscal.'],[.9,0,'Le contrôle fiscal est clos sans rappel.']]}); return 'Ton avocat répond point par point.'; }},
+  b:{e:'🎲',t:'Gérer seul·e',fx:'4 risques sur 10 de rappel ({b}, majoré de 40 %)',run:function(B,P){ bDoss(B,{e:'🧮',t:'Contrôle fiscal',d:1,o:[[.4,-P.b*1.4,'Rappel d’impôt majoré après le contrôle fiscal.'],[.6,0,'Le contrôle fiscal est clos sans rappel.']]}); return 'Tu réponds toi-même.'; }}}),
+ QE({id:'norme',f:'etat',e:'🏷️',c:function(B){ return true; },mk:function(B){ return {a:rd(caYear(B)*.015+800*ST.cpi),b:rd(caYear(B)*.04)}; },
+  t:'Une nouvelle norme d’étiquetage',p:'Toutes tes étiquettes doivent changer d’ici six mois.',safe:'a',
+  a:{e:'🏷️',t:'Se mettre en conformité',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'Étiquettes refaites.'; }},
+  b:{e:'⏳',t:'Attendre un contrôle',fx:'4 risques sur 10 d’amende ({b}) l’an prochain',run:function(B,P){ bDoss(B,{e:'🏷️',t:'Étiquettes non conformes',d:1,o:[[.4,-P.b,'La répression des fraudes t’inflige une amende.'],[.6,0,'Aucun contrôle : tu as eu de la chance.']]}); return 'Tu attends.'; }}}),
+ QE({id:'subvention_export',f:'etat',e:'🇪🇺',c:function(B){ var z=nextZone(B); return z==='france'||z==='europe'||z==='inter'; },mk:function(B){ return {a:rd(1500*ST.cpi),b:rd(Math.min(30000*ST.cpi,zoneCost(B,nextZone(B))*.3))}; },
+  t:'Ta région subventionne les entreprises qui s’étendent',p:'Un dossier épais, un comité qui statue dans un an.',safe:'a',
+  a:{e:'📝',t:'Monter le dossier',fx:'−{a} de conseil · 6 chances sur 10 de recevoir {b}',run:function(B,P){ bHit(B,-P.a); bDoss(B,{e:'📝',t:'Subvention régionale',d:1,o:[[.6,P.b,'La région t’accorde la subvention.'],[.4,0,'Dossier refusé : trop de demandes cette année.']]}); return 'Dossier déposé.'; }},
+  b:{e:'🙅',t:'Pas le temps',fx:'Rien ne change',run:function(){ return 'Tu laisses passer.'; }}}),
+ QE({id:'concours',f:'etat',e:'🏆',c:function(B){ return B.born>=ST.year-5; },mk:function(B){ return {b:rd(10000*ST.cpi)}; },
+  t:'Un concours de jeunes entreprises',p:'{b} et une belle visibilité pour le lauréat. Il faut un dossier et un oral.',safe:'b',
+  a:{e:'🎤',t:'Candidater',fx:'Capacité −10 % ce trimestre (ton temps) · 1 chance sur 4 de gagner {b} et de la notoriété',run:function(B,P){ bMod(B,'cap',.9,1,'Préparation du concours'); bDoss(B,{e:'🏆',t:'Concours de jeunes entreprises',d:1,o:[[.25,P.b,'Tu remportes le concours ! La presse en parle.'],[.75,0,'Pas cette fois : le jury a préféré une autre start-up.']]}); if (rnd()<.25) bN(B,.2); return 'Candidature envoyée.'; }},
+  b:{e:'🙅',t:'Rester concentré·e',fx:'Rien ne change',run:function(){ return 'Tu restes concentré·e.'; }}}),
+ QE({id:'greve_transport',f:'etat',e:'🚚',c:function(B){ return openZones(B).length>=2; },mk:function(B){ return {a:rd(caYear(B)*.012)}; },
+  t:'Grève des transporteurs',p:'Les livraisons sont bloquées partout en France.',safe:'a',
+  a:{e:'🚐',t:'Payer un transporteur privé',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'Tes colis passent.'; }},
+  b:{e:'⏳',t:'Attendre',fx:'Demande servie −15 % ce trimestre',run:function(B){ bMod(B,'dem',.85,1,'Grève des transporteurs'); return 'Tes clients attendent.'; }}}),
+ /* ---------- coups du sort ---------- */
+ QE({id:'presse',f:'chance',e:'📰',c:function(B){ return true; },mk:function(B){ return {}; },
+  t:'Un grand quotidien veut faire ton portrait',p:'Une page entière sur ta marque et ton parcours.',safe:'a',
+  a:{e:'🎙️',t:'Accepter l’interview',fx:'Notoriété +0,4 partout · une demi-journée',run:function(B){ bN(B,.4); return 'Le portrait est flatteur.'; }},
+  b:{e:'🙅',t:'Refuser',fx:'Rien ne change',run:function(){ return 'Tu préfères la discrétion.'; }}}),
+ QE({id:'influenceur',f:'chance',e:'🤳',c:function(B){ return B.cash>2000*ST.cpi; },mk:function(B){ return {m:rd(Math.min(Math.max(0,B.cash)*.5,caYear(B)*.1))}; },
+  t:'Un influenceur propose une campagne',p:'Il annonce 2 millions d’abonnés. Combien mets-tu ? L’effet est incertain : un vrai pic, ou un flop.',
+  bet:{max:function(B,P){ return P.m; },t:'Investir',run:function(B,P,x){ if (x<=0) return 'Tu passes ton tour.'; bHit(B,-x); var meur=zoneMkt(B,'ville',B.pos,B.prod)*pmOf(B), f=Math.exp(.6*gauss()), up=1.5*Math.sqrt(x/Math.max(1,meur))*f; openZones(B).forEach(function(z){ var Zs=B.zones[z]; Zs.buzz=clamp(Zs.buzz+up,0,4); }); return f>1.2?'Carton ! Tes ventes s’envolent.':f<.7?'Flop : ses abonnés n’ont pas accroché.':'Un joli pic de ventes.'; }},safe:.2}),
+ QE({id:'degat_eaux',f:'chance',e:'💧',c:function(B){ return stockAll(B)>100; },mk:function(B){ var q=Math.round(stockAll(B)*.25); return {n:String(q),q:q,a:rd(300*ST.cpi)}; },
+  t:'Dégât des eaux dans ton entrepôt',p:'{n} unités trempées. Ton contrat d’assurance a une franchise.',safe:'a',
+  a:{e:'📞',t:'Déclarer à l’assurance',fx:'Stock perdu, franchise −{a}, l’assurance rembourse 80 % l’an prochain (9 chances sur 10)',run:function(B,P){ var c=0, left=P.q; lineKeys(B).forEach(function(p){ var t=Math.min(left,stockN(B,p)); if (t>0){ c+=takeStock(B,p,t); left-=t; } }); B.adj=B.adj||{c:0,l:0}; B.adj.l+=c; bHit(B,-P.a); bDoss(B,{e:'💧',t:'Sinistre dégât des eaux',d:1,o:[[.9,c*.8,'Ton assurance rembourse le sinistre.'],[.1,0,'L’expert de l’assurance refuse : défaut d’entretien.']]}); return 'Sinistre déclaré.'; }},
+  b:{e:'🧽',t:'Sauver ce qui peut l’être',fx:'La moitié du stock touché est perdue, l’autre vendue en soldes',run:function(B,P){ var c=0, left=Math.round(P.q/2); lineKeys(B).forEach(function(p){ var t=Math.min(left,stockN(B,p)); if (t>0){ c+=takeStock(B,p,t); left-=t; } }); B.adj=B.adj||{c:0,l:0}; B.adj.l+=c; return 'Tu sèches ce que tu peux.'; }}}),
+ QE({id:'piratage',f:'chance',e:'💻',c:function(B){ return B.hist.length>=2; },mk:function(B){ return {a:rd(2000*ST.cpi+caYear(B)*.005)}; },
+  t:'Ton site est piraté',p:'Une page de rançon à la place de ta boutique en ligne.',safe:'a',
+  a:{e:'🛡️',t:'Faire appel à un expert',fx:'−{a} · site rétabli en deux jours',run:function(B,P){ bHit(B,-P.a); return 'Site rétabli et sécurisé.'; }},
+  b:{e:'🔧',t:'Réparer toi-même',fx:'1 risque sur 2 : demande −20 % ce trimestre',run:function(B){ if (rnd()<.5){ bMod(B,'dem',.8,1,'Site en panne'); return 'Une semaine de site en panne.'; } return 'Réparé, avec des sueurs froides.'; }}}),
+ QE({id:'viral',f:'chance',e:'🚀',c:function(B){ return B.hist.length>=2; },mk:function(B){ var n=Math.round(caYear(B)/4/pmOf(B)*.4/10)*10; return {n:String(n),q:n,a:rd(n*unitCost(B,'fr',B.pos))}; },
+  t:'Une vidéo de ton produit devient virale',p:'Tout le monde en parle ce trimestre. Ton stock suivra-t-il ?',safe:'a',
+  a:{e:'📦',t:'Commander en urgence en France',fx:'+{n} unités livrées tout de suite, −{a} · demande +40 % ce trimestre',run:function(B,P){ var S=SEC(B); bizCash(-P.a,'achats',B); B.lines[B.prod].lots.push({n:P.q,uc:P.a/Math.max(1,P.q),q:S.sup.fr.q*S.pos[B.pos].qx,age:0}); bMod(B,'dem',1.4,1,'Vidéo virale'); return 'Stock renforcé, tu es prêt·e.'; }},
+  b:{e:'🍿',t:'Profiter sans rien changer',fx:'Demande +40 % ce trimestre (gare à la rupture)',run:function(B){ bMod(B,'dem',1.4,1,'Vidéo virale'); return 'Tu profites de la vague.'; }}}),
+ QE({id:'incendie_voisin',f:'chance',e:'🔥',c:function(B){ return true; },mk:function(B){ return {a:rd(1500*ST.cpi)}; },
+  t:'Un incendie chez ton voisin',p:'Ton local est fermé deux semaines pour sécurité.',safe:'a',
+  a:{e:'🏢',t:'Louer un local provisoire',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'Tu déménages pour deux semaines.'; }},
+  b:{e:'⏳',t:'Attendre la réouverture',fx:'Capacité −15 % ce trimestre',run:function(B){ bMod(B,'cap',.85,1,'Local fermé'); return 'Deux semaines au ralenti.'; }}}),
+ QE({id:'soldeur',f:'chance',e:'📦',c:function(B){ return B.cash>3000*ST.cpi; },mk:function(B){ return {m:rd(Math.min(Math.max(0,B.cash)*.4,caYear(B)*.08)),u:unitCost(B,'eu',B.pos)*.55}; },
+  t:'Un soldeur liquide le stock d’une marque en faillite',p:'Des produits proches des tiens à 55 % de ton prix d’achat. Combien en prends-tu ? Leur qualité est inégale.',
+  bet:{max:function(B,P){ return P.m; },t:'Acheter',run:function(B,P,x){ if (x<=0) return 'Tu laisses passer.'; var S=SEC(B), n=Math.floor(x/P.u), q=S.sup.eu.q*S.pos[B.pos].qx*(.75+.3*rnd()); bizCash(-x,'achats',B); B.lines[B.prod].lots.push({n:n,uc:P.u,q:q,age:0}); return n+' unités en stock, de qualité '+(q<.9?'moyenne':'correcte')+'.'; }},safe:.1}),
+ /* ---------- argent ---------- */
+ QE({id:'banque_decouvert',f:'argent',e:'🏦',c:function(B){ return B.hist.length>=4; },mk:function(B){ return {a:rd(800*ST.cpi)}; },
+  t:'Ta banque revoit ton découvert',p:'Le nouveau directeur d’agence veut des comptes prévisionnels, sinon il divise ton découvert par deux.',safe:'a',
+  a:{e:'📊',t:'Fournir un prévisionnel',fx:'−{a} de comptable · découvert maintenu',run:function(B,P){ bHit(B,-P.a); return 'Découvert maintenu.'; }},
+  b:{e:'🙅',t:'Refuser',fx:'Découvert autorisé ×0,5 pendant un an',run:function(B){ bMod(B,'od',.5,4,'Découvert réduit par la banque'); return 'Ton découvert est divisé par deux.'; }}}),
+ QE({id:'investisseur',f:'argent',e:'💼',c:function(B){ return B.share>=.8&&bizValue(B).v>100000*ST.cpi; },mk:function(B){ var v=bizValue(B).v; return {a:rd(v*.2*.9)}; },
+  t:'Un investisseur veut entrer au capital',p:'Il apporte {a} à ta société contre 20 % des parts.',safe:'b',
+  a:{e:'🤝',t:'Accepter',fx:'+{a} de trésorerie · tu ne détiens plus que '+'80 % de ta boîte',run:function(B,P){ bizCash(P.a,'augmentation de capital',B); B.share=Math.round(B.share*.8*1000)/1000; return 'Nouvel associé à bord.'; }},
+  b:{e:'🙅',t:'Garder 100 %',fx:'Rien ne change',run:function(){ return 'Tu gardes le contrôle.'; }}}),
+ QE({id:'ami_parts',f:'argent',e:'🧑‍🤝‍🧑',c:function(B){ return B.share>=.9&&B.hist.length>=4&&B.cash<4*monthlyFixed(B); },mk:function(B){ return {a:rd(Math.max(10000*ST.cpi,bizValue(B).v*.1))}; },
+  t:'Un ami veut prendre 10 % de ta boîte',p:'Il propose {a}. Il croit en toi… et voudra des nouvelles.',safe:'a',
+  a:{e:'🤝',t:'Accepter',fx:'+{a} de trésorerie · 10 % de tes parts',run:function(B,P){ bizCash(P.a,'augmentation de capital',B); B.share=Math.round(B.share*.9*1000)/1000; return 'Ton ami devient associé.'; }},
+  b:{e:'🙅',t:'Refuser',fx:'Rien ne change, mais il est un peu vexé',run:function(){ bump('hum',-2); return 'Ton ami comprend… à peu près.'; }}}),
+ QE({id:'avance_remboursable',f:'argent',e:'🏦',c:function(B){ return B.hist.length>=2&&!B.flagAR; },mk:function(B){ return {a:rd(Math.min(30000*ST.cpi,caYear(B)*.15))}; },
+  t:'Une avance remboursable à taux zéro',p:'Un organisme public te prête {a} sans intérêts, à rendre dans deux ans.',safe:'b',
+  a:{e:'✍️',t:'L’accepter',fx:'+{a} de trésorerie · −{a} dans deux ans',run:function(B,P){ B.flagAR=1; bizCash(P.a,'emprunt',B); bDoss(B,{e:'🏦',t:'Avance remboursable',d:2,s:[[1,'Rappel : ton avance à taux zéro est à rembourser l’an prochain.']],o:[[1,-P.a,'Avance remboursable rendue.']]}); return 'Trésorerie renforcée.'; }},
+  b:{e:'🙅',t:'Ne pas t’endetter',fx:'Rien ne change',run:function(){ return 'Tu restes sans dette.'; }}}),
+ QE({id:'placement_treso',f:'argent',e:'🏦',c:function(B){ return B.cash>9*monthlyFixed(B); },mk:function(B){ return {a:rd((B.cash-6*monthlyFixed(B))*.5),b:0}; },
+  t:'Ton banquier propose de placer ta trésorerie qui dort',p:'Un compte à terme à 2,5 % sur un an, bloqué jusqu’à l’échéance.',safe:'b',
+  a:{e:'🔒',t:'Placer {a}',fx:'{a} bloqués un an · +2,5 % à l’échéance',run:function(B,P){ bizCash(-P.a,'placement',B); bDoss(B,{e:'🔒',t:'Compte à terme',d:1,o:[[1,P.a*1.025,'Ton compte à terme est arrivé à échéance (+2,5 %).']]}); return 'Placement fait.'; }},
+  b:{e:'💶',t:'Garder ta trésorerie disponible',fx:'Rien ne change',run:function(){ return 'Ta trésorerie reste disponible.'; }}}),
+ QE({id:'mecene',f:'argent',e:'🎭',c:function(B){ return B.hist.length>=4&&caYear(B)>80000*ST.cpi; },mk:function(B){ return {a:rd(caYear(B)*.01)}; },
+  t:'Un festival local cherche des mécènes',p:'Ton logo sur toutes les affiches de la ville.',safe:'b',
+  a:{e:'🎭',t:'Devenir mécène',fx:'−{a} · notoriété +0,2 dans ta ville',run:function(B,P){ bHit(B,-P.a); bN(B,.2,['ville']); return 'Ton logo est partout cet été.'; }},
+  b:{e:'🙅',t:'Pas cette année',fx:'Rien ne change',run:function(){ return 'Une autre marque prend la place.'; }}})
+];
+function qevById(id){ for (var i=0;i<QEVS.length;i++) if (QEVS[i].id===id) return QEVS[i]; return null; }
+// Tirage (à la fin d'un trimestre, pour le suivant) : environ 1 trimestre sur 3, jamais le même événement en 5 ans.
+function drawQev(){ var B=ST.biz; if (!B||B.dead||ST.over||ST.q>4||ST.qev||ST.flags.noQev||B.hist.length<QEV_Q0) return null; if (rnd()>=QEV_P) return null;
+  var pool=QEVS.filter(function(e){ var y=(ST.qevY||{})[e.id]; if (y!==undefined&&ST.year-y<QEV_GAP) return false; try{ return !!e.c(B); }catch(x){ return false; } });
+  if (!pool.length) return null; var e=pool[Math.floor(rnd()*pool.length)];
+  ST.qev={id:e.id,P:e.mk(B),y:ST.year,q:ST.q}; return ST.qev; }
+// Répondre : k = 'a' ou 'b' (versus), ou un montant pour un pari au curseur.
+function qevMax(){ var Q=ST.qev, e=Q&&qevById(Q.id); return e&&e.bet?Math.max(0,Math.floor(Math.min(e.bet.max(ST.biz,Q.P),Math.max(0,ST.biz.cash)))):0; }
+function answerQev(k){ var Q=ST.qev, B=ST.biz; if (!Q) return null; var e=qevById(Q.id); ST.qev=null; if (!e||!B||B.dead) return null;
+  var msg, lab; if (e.bet){ var x=clamp(Math.round(+k||0),0,qevMax()); lab=x>0?e.bet.t+' '+eur(x):'Rien'; msg=e.bet.run(B,Q.P,x); }
+  else { var o=e[k==='b'?'b':'a']; lab=fill(o.t,Q.P); msg=o.run(B,Q.P); }
+  (ST.qevY=ST.qevY||{})[e.id]=ST.year; (ST.yr.qev=ST.yr.qev||[]).push({q:Q.q,t:fill(e.t,Q.P),c:lab,m:msg}); ST.flags.nQev=(ST.flags.nQev||0)+1;
+  logL(fill(e.t,Q.P)+' · '+lab); return {t:fill(e.t,Q.P),c:lab,m:msg}; }
+// Réponse automatique : 'safe' (prudent), 'risky' (risqué) ou 'random'.
+function qevAuto(mode){ var Q=ST.qev; if (!Q) return null; var e=qevById(Q.id); if (!e) { ST.qev=null; return null; }
+  if (e.bet){ var m=qevMax(); return answerQev(mode==='risky'?m:mode==='random'?Math.floor(m*rnd()):Math.floor(m*(e.safe||0))); }
+  var k=mode==='random'?(rnd()<.5?'a':'b'):mode==='risky'?(e.safe==='a'?'b':'a'):e.safe; return answerQev(k); }
+// Les dossiers d'entreprise : une nouvelle chaque année, puis le dénouement (l'argent va à la société si elle existe encore).
+function resolveBDoss(y){ var out=[], keep=[];
+  (ST.bdoss||[]).forEach(function(D){ (D.steps||[]).forEach(function(s){ if (D.open+s[0]===y&&y<D.due){ D.last=s[1]; out.push({txt:D.e+' '+s[1]}); } });
+    if (D.due>y){ keep.push(D); return; }
+    var u=rnd(), acc=0, o=D.o[D.o.length-1]; for (var i=0;i<D.o.length;i++){ acc+=D.o[i][0]; if (u<acc){ o=D.o[i]; break; } }
+    var B=ST.biz, alive=B&&!B.dead&&B.name===D.biz&&B.born===D.born, amt=Math.round(o[1]);
+    if (alive&&amt){ if (/Compte à terme|Avance remboursable/.test(D.t)) bizCash(amt,amt>0?'placement':'emprunt',B); else bHit(B,amt); }
+    out.push({txt:(amt>0?'✅ ':amt<0?'❌ ':'📁 ')+o[2]+(amt&&alive?' ('+sgn(amt)+')':alive?'':' (la société n’existe plus)')}); logL(D.t+' : '+o[2],amt); });
+  ST.bdoss=keep; return out; }
 /* ===== MOTEUR : conseils (purs, sans hasard) ===== */
 function bizTips(){ var B=ST.biz, L=[]; if (!B) return L; var r=B.last, F=bizValue(B);
   var fx=monthlyFixed(B), mo=B.cash>0?B.cash/fx:0, nz=nextZone(B);
@@ -1701,6 +1936,7 @@ function hud(from){
   var hb=document.querySelector('[data-nav="home"]'), dot=hb.querySelector('.dot');
   if (ST.ev&&!dot){ var x=document.createElement('span'); x.className='dot'; x.setAttribute('aria-hidden','true'); hb.appendChild(x); } if (!ST.ev&&dot) dot.remove(); }
 $('next').addEventListener('click',function(){ if (!ST||ST.over) return;
+  if (ST.qev&&ST.q<=4){ if (cur!=='biz') go('biz'); shake($('qev')); toast('Tranche d’abord l’événement du trimestre.','bad'); return; }
   if (ST.q>4){ annual(); return; }
   if (!ST.biz){ playQ(null,$('next')); return; }
   go('dec'); });
@@ -1716,9 +1952,23 @@ function bindEv(){ var e=evById(ST.ev); if (!e) return;
     tap($('bet-ok'),function(btn){ var x=A.get(), old=ST.cash; var msg=chooseEvent(null,x); if (x>0) bills($('hn-cash'),6,btn); save(); hud(old); toast(esc(msg)); setTimeout(VIEWS.home,RM?0:500); }); return; }
   document.querySelectorAll('[data-vs]').forEach(function(btn){ tap(btn,pick2); });
   function pick2(btn){ if (!ST.ev) return; var old=ST.cash, msg=chooseEvent(btn.dataset.vs); burst(btn,['✨','⭐'],8); if (ST.cash>old) bills(btn,6,$('hn-cash')); toast(esc(msg),'good'); save(); hud(old); setTimeout(VIEWS.home,RM?0:700); } }
+// L'événement d'entreprise du trimestre (cahier unique §4.2) : à trancher avant de jouer le trimestre.
+function qevCard(){ var Q=ST.qev, e=Q&&qevById(Q.id); if (!e) return ''; var P=Q.P;
+  var h='<article class="card ev" id="qev"><div class="ev-top"><span class="kick">'+QFAM[e.f]+' · T'+ST.q+'</span><h3>'+e.e+' '+esc(fill(e.t,P))+'</h3><p>'+esc(fill(e.p,P))+'</p></div>';
+  if (e.bet) return h+'<div class="pad sec" id="qb-box"></div><div class="ev-foot">Payé par la trésorerie de ta société ('+eur(ST.biz.cash)+').</div></article>';
+  return h+'<div class="vs">'+['a','b'].map(function(k){ var o=e[k]; return '<button data-qvs="'+k+'"><span class="e">'+o.e+'</span><b>'+esc(fill(o.t,P))+'</b>'+chipsH(fill(o.fx,P).split(' · ').map(function(s){ return [esc(s),/−|perte|risque|×0|baisse/.test(s)?'r':/\+|×[12]/.test(s)?'g':'']; }))+'</button>'; }).join('')+'<span class="x">VS</span></div><div class="ev-foot">Touche ton choix · à trancher avant de jouer le trimestre</div></article>'; }
+function bindQev(after){ var Q=ST.qev, e=Q&&qevById(Q.id); if (!e) return;
+  function done2(r){ save(); hud(); if (r) toast('<b>'+esc(r.c)+'</b> · '+esc(r.m),'good'); (after||rerender)(); }
+  if (e.bet){ var A=amountCtl('qb',qevMax(),function(x){ var b=$('qb-ok'); if (b) b.lastChild.textContent=x>0?e.bet.t+' '+eur(x):'Ne rien faire'; });
+    $('qb-box').innerHTML=A.html+'<button class="btn green" id="qb-ok"><span>Ne rien faire</span></button>'; A.bind(); tap($('qb-ok'),function(){ done2(answerQev(A.get())); }); return; }
+  document.querySelectorAll('[data-qvs]').forEach(function(b){ tap(b,function(){ done2(answerQev(b.dataset.qvs)); }); }); }
+// Les dossiers en cours (perso et société) avec leur dernière nouvelle.
+function dossH(){ var L=(ST.doss||[]).map(function(d){ return [d.e||'📁',evText(d.t),'Dénouement en '+d.due+' · '+eur(d.stake)+' engagés']; }).concat((ST.bdoss||[]).map(function(d){ return [d.e,d.t,(d.last?d.last+' · ':'')+'Dénouement en '+d.due]; }));
+  if (!L.length) return ''; return '<section class="sec"><div class="sec-h"><h2>Dossiers en cours</h2><span class="lab">'+L.length+'</span></div><div class="card list">'+L.map(function(x){ return '<div class="row" style="cursor:default"><span class="ic">'+x[0]+'</span><span class="n"><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></span></div>'; }).join('')+'</div></section>'; }
 function quarterCard(){ var B=ST.biz;
   if (ST.q>4) return '<div class="card pad done"><span class="e">📒</span><span style="font-size:14.5px;line-height:1.45">Les quatre trimestres de '+ST.year+' sont joués.<br><span class="muted">'+(ST.ev?'Prends la décision de l’année, puis clôture tes comptes.':'Clôture tes comptes et ta vie perso de l’année.')+'</span></span></div><button class="btn gold" id="h-close"><span>Clôturer '+ST.year+'</span></button>';
   if (!B) return '<div class="card pad">'+kv('Ta situation',esc(gz(profName()||'Sans entreprise')),'w')+'<p class="note">Une faillite n’est pas la fin : quand tu as de quoi apporter 1 000 € au moins, tu peux relancer une boîte depuis l’onglet Entreprise.</p></div><button class="btn" id="h-play"><span>Jouer le T'+ST.q+' '+ST.year+'</span></button>';
+  if (ST.qev) return qevCard();
   return '<div class="card pad">'+kv(esc(B.name),PROD(B).e+' '+PROD(B).n)+kv('Trésorerie',eur(B.cash),B.cash<0?'dn':'')+(B.last?kv('Dernier trimestre','CA '+eur(B.last.ca)+' · résultat '+sgn(B.last.res),B.last.res>=0?'up':'dn'):'')+'</div><div class="grid2"><button class="btn ghost" id="h-keep"><span>Garder mes réglages</span></button><button class="btn" id="h-dec"><span>Décider le T'+ST.q+'</span></button></div>'; }
 VIEWS.home=function(){ var u=ST.une||yearNews(), h='';
   h+='<section class="sec full"><div class="sec-h"><h2>La Une · '+ST.year+'</h2><span class="lab">'+u.tag+'</span></div><div class="card dark pad une"><b class="t">'+u.t+'</b><p>'+u.p+'</p>'+(u.dn&&u.dn.length?'<div class="dn2"><span class="lab d">Dénouements</span>'+u.dn.map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>':'')+'</div></section>';
@@ -1727,9 +1977,10 @@ VIEWS.home=function(){ var u=ST.une||yearNews(), h='';
   h+=ST.ev&&ST.q>4?es+qs:qs+es;
   if (ST.q===1&&!ST.over) h+='<section class="sec"><button class="btn ghost" id="h-pass"><span>⏩ Passer des années</span></button></section>';
   var Bu=budget();
+  h+=dossH();
   h+='<section class="sec"><div class="sec-h"><h2>Ma vie en '+ST.year+'</h2></div><div class="card pad">'+kv('Situation',esc(gz(profName()||'—')),'w')+kv('Revenus du travail',eur(sum(Bu.W,function(x){return x.a;}))+' / mois')+
     kv('Foyer',ST.couple===null?'Célibataire':(ST.married?g('Marié à ','Mariée à '):'En couple avec ')+ST.partner,'w')+kv('Enfants',ST.kids||'Aucun')+kv('Logement',HOMES[ST.home].t)+kv('Reste du mois',sgn(Bu.rest),Bu.rest>=0?'up':'dn')+'</div></section>';
-  $('body').innerHTML='<div class="grid-d">'+h+'</div>'; bindEv();
+  $('body').innerHTML='<div class="grid-d">'+h+'</div>'; bindEv(); bindQev();
   var a=$('h-keep'); if (a) a.addEventListener('click',function(){ playQ(keepDec(ST.biz),a); });
   var b=$('h-dec'); if (b) b.addEventListener('click',function(){ go('dec'); });
   var c=$('h-close'); if (c) c.addEventListener('click',annual);
@@ -1746,6 +1997,7 @@ function passSheet(){ var why=passBlock();
 function showPass(r,old,lvB){ screen('scr-end'); var gain=r.delta>=0;
   $('end').innerHTML='<span class="lab d">'+(r.years>1?r.years+' années passées · '+r.y0+' → '+r.y1:'Année '+r.y0+' passée')+'</span><div class="delta" id="end-d" style="color:'+(gain?'var(--up-d)':'var(--dn-d)')+'">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">Ton patrimoine sur la période</p>'+
     (r.stop?'<div class="card pad"><p class="note" style="color:var(--red);font-size:14px">⚠️ Arrêt : '+(r.stop==='faillite'?'ta boîte a fait faillite.':'ta boîte est passée à découvert. Reprends la main.')+'</p></div>':'')+
+    (r.evs&&r.evs.length?'<div class="card pad"><div class="blk-h"><b>🤖 Ce que le pilote a tranché pour toi</b></div>'+r.evs.map(function(x){ return '<p class="note" style="font-size:13.5px">'+esc(x)+'</p>'; }).join('')+'</div>':'')+
     (r.news.length?'<div class="news">'+r.news.map(function(n){return '<span>'+esc(gz(n))+'</span>';}).join('')+'</div>':'')+
     '<div class="card pad">'+kv('Patrimoine',eur(net()))+kv('En euros de 2026',eur(real(net())))+kv('Humeur',ST.hum+' / 100')+(ST.couple!==null?kv('Couple',ST.couple+' / 100'):'')+(ST.biz?kv('Trésorerie de '+esc(ST.biz.name),eur(ST.biz.cash)):'')+'</div>'+
     '<button class="btn gold" id="end-go" style="margin-top:auto"><span>'+(ST.over?'Voir la fin de partie':'Reprendre en '+ST.year)+'</span></button>';
@@ -1824,14 +2076,15 @@ VIEWS.biz=function(){ var B=ST.biz;
     document.querySelectorAll('[data-relaunch]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.dataset.relaunch; confirmSheet('Relancer une boîte',kv('Produit',SECTORS.commerce.prods[k].n)+kv('Ton apport',eur(Math.max(0,ST.cash)))+kv('Prêt d’honneur',eur(HONOR_MAX*ST.cpi)+' à rembourser sur 5 ans')+'<p class="note">Une nouvelle société : l’accueil de chaque produit est à redécouvrir.</p>','Confirmer la création',function(){ var o=ST.cash; if (!createBiz({name:BIZN[(ST.flags.bizN||0)%BIZN.length],prod:k,put:Math.max(0,ST.cash),honor:HONOR_MAX*ST.cpi})){ toast('Impossible de réunir 1 000 €.','bad'); return; } done('🚀 C’est reparti.','good',o); }); }); }); return; }
   var r=B.last, P=PROD(B), h='';
   h+='<section class="sec full"><div class="card dark pad sec"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:34px">'+P.e+'</span><div style="flex:1;min-width:0"><span class="lab d">'+SEC(B).n+' · '+SEC(B).pos[B.pos].n+'</span><b class="H" style="display:block;font-size:21px;line-height:1.15;overflow-wrap:anywhere">'+esc(B.name)+'</b><span class="note">'+lineKeys(B).map(function(p){ return PRODK(B,p).n; }).join(', ')+' · créée en '+B.born+'</span></div></div>'+
-    (ST.q>4?'<button class="btn gold" id="b-close"><span>Clôturer '+ST.year+'</span></button>':'<div class="grid2"><button class="btn ghost" id="keep"><span>Garder mes réglages</span></button><button class="btn gold" id="decide"><span>Décider le T'+ST.q+'</span></button></div>')+'</div></section>';
+    (ST.q>4?'<button class="btn gold" id="b-close"><span>Clôturer '+ST.year+'</span></button>':ST.qev?'<p class="note">⬇️ Un événement t’attend : tranche-le pour jouer le T'+ST.q+'.</p>':'<div class="grid2"><button class="btn ghost" id="keep"><span>Garder mes réglages</span></button><button class="btn gold" id="decide"><span>Décider le T'+ST.q+'</span></button></div>')+'</div></section>';
   h+='<section class="sec full"><div class="sec-h"><h2>Tableau de bord</h2><span class="lab">'+(r?'T'+r.q+' '+r.y:'Avant ton premier trimestre')+'</span></div><div class="kpis">'+
     kpi('Chiffre d’affaires',r?eur(r.ca):'—')+kpi('Marge brute',r?eur(r.mb):'—',r&&r.ca?Math.round(r.mb/r.ca*100)+' % du CA':'')+kpi('Résultat',r?sgn(r.res):'—','',r?(r.res>=0?'up':'dn'):'')+
     kpi('Trésorerie',eur(B.cash),'',B.cash<0?'dn':'')+kpi('Mois de trésorerie',n1(moLeft(B)),'de charges fixes',moLeft(B)<2?'dn':'')+kpi('Notoriété','×'+n1(1+avgN(B)),'d’attractivité')+'</div>'+
     '<div class="card pad">'+chart8(B)+'</div>'+(bizAlerts(B).length?'<div class="card list">'+bizAlerts(B).map(function(a){ return '<div class="row alert '+a[0]+'" style="cursor:default"><span class="ic">'+a[1]+'</span><span class="n"><small>'+esc(a[2])+'</small></span></div>'; }).join('')+'</div>':'')+
     (r?'<button class="btn ghost sm" id="b-why"><span>Pourquoi ? Le détail du T'+r.q+' '+r.y+'</span></button>':'')+'</section>';
   h+='<div class="sec">'+opsH(B)+'</div><div class="sec">'+valH(B)+finH(B)+'</div>';
-  $('body').innerHTML='<div class="grid-d">'+h+'</div>'; bindBiz(); };
+  if (ST.qev&&ST.q<=4) h=h.replace('<section class="sec full"><div class="sec-h"><h2>Tableau de bord','<section class="sec full">'+qevCard()+'</section><section class="sec full"><div class="sec-h"><h2>Tableau de bord');
+  $('body').innerHTML='<div class="grid-d">'+h+'</div>'; bindBiz(); bindQev(); };
 // Choisir un produit dans une feuille : boutons à bascule et étude de marché en option.
 function prodPick(B,id,cur){ return '<div class="seg" role="group" aria-label="Produit" id="'+id+'">'+Object.keys(SEC(B).prods).filter(function(p){ return !B.lines[p]; }).map(function(p){ var Q=SEC(B).prods[p]; return '<button data-pp="'+p+'" aria-pressed="'+(p===cur)+'">'+Q.e+' '+Q.n+'</button>'; }).join('')+'</div>'; }
 function bindPick(id,on){ document.querySelectorAll('#'+id+' [data-pp]').forEach(function(b){ b.addEventListener('click',function(){ document.querySelectorAll('#'+id+' [data-pp]').forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); on(b.dataset.pp); }); }); }
@@ -1946,7 +2199,7 @@ function drawFc(){ var el=$('fcast'); if (!el||!ST.biz) return; var B=ST.biz, S=
   tap($('dec-go'),function(btn){ var dd=U.dec; U.dec=null; playQ(dd,btn); }); }
 
 /* ===== UI : résultat du trimestre ===== */
-function playQ(dec,btn){ var old=ST.cash, lvB=lvl(); var o=playQuarter(dec); if (!o) return; checkAch(); save(); showQuarter(o,old,lvB); }
+function playQ(dec,btn){ if (ST.qev){ go('biz'); return; } var old=ST.cash, lvB=lvl(); var o=playQuarter(dec); if (!o) return; checkAch(); save(); showQuarter(o,old,lvB); }
 function showQuarter(o,old,lvB){ screen('scr-end'); var r=o.R, gain=r?r.res>=0:o.rest>=0, B=ST.biz;
   var h='<span class="lab d">Résultat du T'+o.q+' '+o.y+(r?' · '+esc((B||{name:''}).name||ST.bizPast.length&&ST.bizPast[ST.bizPast.length-1].name||''):'')+'</span><div class="end-vis" id="end-vis"></div><div class="delta" id="end-d" style="color:'+(gain?'var(--up-d)':'var(--dn-d)')+'">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">'+(r?'Résultat du trimestre':'Ce que ton budget perso a laissé')+'</p>';
   if (r) h+='<div class="card pad">'+kv('Chiffre d’affaires',eur(r.ca))+kv('Marge brute',eur(r.mb)+(r.ca?' · '+Math.round(r.mb/r.ca*100)+' %':''))+kv('EBE',sgn(r.ebe),r.ebe>=0?'up':'dn')+kv('Ventes',Math.round(r.sold+r.sol.n)+' '+(B&&lineKeys(B).length===1?PROD(B).us:'unités')+' sur une demande de '+Math.round(r.D))+kv('Trésorerie',eur(r.cash0)+' → '+eur(r.cash1),r.cash1>=r.cash0?'up':'dn')+'</div>';
@@ -1994,11 +2247,12 @@ function showBilan(o,lvB){ screen('scr-end'); var gain=o.delta>=0, A=o.S0, Z=o.S
   var pro=(A.title!==Z.title?kv('Avant',esc(gz(A.title||'—')),'w')+kv('Maintenant',esc(gz(Z.title||'—')),'w'):kv('Situation',esc(gz(Z.title||'—')),'w'))+(Z.bizRes!==null&&Z.bizRes!==undefined?kv('Résultat net de ta boîte',sgn(Z.bizRes),Z.bizRes>=0?'up':'dn'):'');
   var pat=dl(A.cash,Z.cash,'💳 Compte perso')+(A.livret||Z.livret?dl(A.livret,Z.livret,'🐷 Livret A'):'')+(A.debts||Z.debts?dl(-A.debts,-Z.debts,'🏦 Dettes'):'')+(A.biz||Z.biz?dl(A.biz,Z.biz,'🏢 Ta boîte'):'')+(A.doss||Z.doss?dl(A.doss,Z.doss,'📁 Mises en cours'):'')+
     '<div class="kv tot"><span>Patrimoine</span><b style="color:var(--gold)">'+eur(Z.net)+'</b></div>'+kv('En euros de 2026',eur(real(Z.net)));
+  var qe=(o.yr.qev||[]).map(function(x){ return kv('T'+x.q+' · '+esc(x.t),esc(x.c),'w'); }).join('');
   var per=kv('Décision',esc(o.yr.ev||'—'),'w')+kv('Humeur',A.hum+' → '+Z.hum)+(Z.couple!==null||A.couple!==null?kv('Couple',(A.couple===null?'—':A.couple)+' → '+(Z.couple===null?'célibataire':Z.couple)):'')+(Z.kids!==A.kids?kv('Enfants',A.kids+' → '+Z.kids):'');
   var h='<span class="lab d">Bilan de l’année '+o.y+' · '+esc(ST.pseudo)+', '+(ST.age-1)+' ans</span><div class="end-vis" id="end-vis"></div><div class="delta" id="end-d" style="color:'+(gain?'var(--up-d)':'var(--dn-d)')+'">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">Inflation '+pc(o.infl,1)+' · actions mondiales '+pct(o.m,0)+'</p>'+
     (function(){ var t=o.y===Y0?tutoCheck():null; return t?'<div class="card pad"><div class="blk-h"><b>👩‍💼 Ton prévisionnel du stage</b></div>'+kv('Prévu en 2025',eur(t.fc))+kv('Réalisé en 2026',eur(t.ca))+kv('Écart',pct(t.gap,0),t.gap>=0?'up':'dn')+'<p class="note">'+(Math.abs(t.gap)<.15?'Bien vu : un prévisionnel n’est jamais exact, mais le tien tient la route.':t.gap<0?'Plus dur que prévu : c’est le cas de la plupart des créateurs la première année.':'Mieux que prévu : garde de la marge pour les mauvaises années.')+'</p></div>':''; })()+
     (o.news.length?'<div class="news">'+o.news.map(function(n){return '<span>'+esc(gz(n))+'</span>';}).join('')+'</div>':'')+
-    '<div class="card pad"><div class="blk-h"><b>🏢 Vie pro</b></div>'+pro+'</div><div class="card pad"><div class="blk-h"><b>🏛️ Patrimoine</b></div>'+pat+'</div><div class="card pad"><div class="blk-h"><b>❤️ Vie perso</b></div>'+per+'</div>'+
+    '<div class="card pad"><div class="blk-h"><b>🏢 Vie pro</b></div>'+pro+(qe?'<div class="blk-h" style="margin-top:6px"><b>Les événements de l’année</b></div>'+qe:'')+'</div><div class="card pad"><div class="blk-h"><b>🏛️ Patrimoine</b></div>'+pat+'</div><div class="card pad"><div class="blk-h"><b>❤️ Vie perso</b></div>'+per+'</div>'+
     '<button class="btn gold" id="end-go" style="margin-top:auto"><span>'+(ST.over?'Voir la fin de partie':'Commencer '+ST.year)+'</span></button>';
   $('end').innerHTML=h; $('end').parentNode.scrollTop=0; pinToast();
   if (gain){ $('end-vis').innerHTML='<div style="font-size:80px;line-height:1;'+(RM?'':'animation:pop .5s cubic-bezier(.2,1.6,.4,1)')+'">💰</div>'; countTo($('end-d'),0,o.delta,1100,sgn); for (var i=0;i<3;i++) setTimeout(function(){ bills($('end-vis'),12); },i*220); }

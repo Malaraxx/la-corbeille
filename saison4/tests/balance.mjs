@@ -52,6 +52,8 @@ export function makePlayer(T, rnd) {
   function quarter(bot) {
     const s = S(), B = s.biz, b = botOf(bot);
     if (!B) return null;
+    // événement d’entreprise du trimestre : prudent, risqué (agressif) ou au hasard (idiot)
+    if (s.qev) T.qevAuto(b.idiot ? 'random' : bot === 'agressif' ? 'risky' : 'safe');
     // trésorerie au-delà du découvert : apport en compte courant (sauf le pilote automatique et l'idiot)
     if (!b.auto && !b.idiot && B.cash < -.7 * T.odLimit(B) && s.cash > 0) T.bizCca(Math.min(s.cash * .8, -B.cash));
     if (b.auto) return T.autoDec(B);
@@ -136,16 +138,16 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
     R(seed * 7919 + i); P.reset();
     const g = { seed: 1 + Math.floor(rnd() * 1e9), sexe: i % 2 ? 'f' : 'h', pseudo: 'Test', city: CITIES[i % CITIES.length], start: STARTS[i % 4], home: ['coloc', 'studio', 'parents'][i % 3] };
     T.newGame(g); P.setProd(PRODS[i % 3]); R(seed * 104729 + i * 31 + Math.max(0, Object.keys(BOTS).indexOf(bot))); P.create(bot, true);
-    let richDebt = 0, min = Infinity, y = 0, crashes = 0, maxCa = 0, bad = false, y1 = null, failY = null, zones = 1, lines = 1;
+    let win = 0, richDebt = 0, min = Infinity, y = 0, crashes = 0, maxCa = 0, bad = false, y1 = null, failY = null, zones = 1, lines = 1;
     while (!T.ST.over && y < 30) {
       for (let qq = 0; qq < 4; qq++) { P.rebound(bot); const d = P.quarter(bot); const c0 = T.debtOf('conso'); const o = T.playQuarter(d); const B1 = T.ST.biz; if (B1 && !B1.dead && B1.cash > 6 * T.monthlyFixed(B1) && T.debtOf('conso') > c0 + 1) richDebt++; if (o && o.R) maxCa = Math.max(maxCa, o.R.ca * 4 / T.ST.cpi);
         if (failY === null && T.ST.flags.everFail) failY = y; const B = T.ST.biz; if (B) { zones = Math.max(zones, T.openZones(B).length); lines = Math.max(lines, Object.keys(B.lines).length); } }
       const S = T.ST; if (S.ev) { const e = T.evById(S.ev); if (e.bet) T.chooseEvent(null, rnd() < .3 ? Math.floor(S.cash * .05) : 0); else T.chooseEvent(rnd() < .5 ? 'a' : 'b'); }
-      P.annual(bot); if (y === 0) y1 = S.biz && S.flags.bizN === 1 && S.biz.years.length ? S.biz.years[0].res : -1;
+      win += (S.ev ? 1 : 0) + (S.biz ? 1 : 0); P.annual(bot); if (y === 0) y1 = S.biz && S.flags.bizN === 1 && S.biz.years.length ? S.biz.years[0].res : -1;
       if (T.ST.ecoY.crash) crashes++; T.closeYear(); y++;
       const nr = T.real(T.net()); if (!Number.isFinite(nr)) bad = true; min = Math.min(min, nr);
     }
-    return { richDebt, end: T.real(T.net()), min, fail: !!T.ST.flags.everFail, fails: T.ST.flags.fails || 0, crashes, maxCa, bad, alive: !!T.ST.biz, y1loss: y1 < 0, fail5: failY !== null && failY < 5, zones, lines };
+    return { win: (win + (T.ST.flags.nQev || 0)) / Math.max(1, y), richDebt, end: T.real(T.net()), min, fail: !!T.ST.flags.everFail, fails: T.ST.flags.fails || 0, crashes, maxCa, bad, alive: !!T.ST.biz, y1loss: y1 < 0, fail5: failY !== null && failY < 5, zones, lines };
   }
   const t0 = Date.now(), out = {}, names = Object.keys(BOTS);
   console.log(`Équilibrage Saison 4 · Commerce · format Standard (20 ans) · ${n} parties par bot · graine ${seed}\n`);
@@ -156,7 +158,7 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
   const PR = { entree: posRow('pos:entree'), milieu: posRow('raisonnable'), premium: posRow('pos:premium') };
   console.log('\nPositionnement, même gestion (bot raisonnable)');
   for (const p in PR) console.log(p.padEnd(12), 'faillite ≥1', pc(PR[p].fail).padStart(5), '· médiane', k(PR[p].med).padStart(8), '· meilleure', k(PR[p].best));
-  const rows = names.map(b => { const L = out[b], E = L.map(x => x.end); return { bot: b, med: med(E), p25: q(E, .25), p75: q(E, .75), p10: q(E, .1), p95: q(E, .95), best: Math.max(...E), fail: share(L, x => x.fail), alive: share(L, x => x.alive), min: Math.min(...L.map(x => x.min)), ca: med(L.map(x => x.maxCa)), y1loss: share(L, x => x.y1loss), fail5: share(L, x => x.fail5), zones: med(L.map(x => x.zones)), lines: med(L.map(x => x.lines)) }; });
+  const rows = names.map(b => { const L = out[b], E = L.map(x => x.end); return { bot: b, med: med(E), p25: q(E, .25), p75: q(E, .75), p10: q(E, .1), p95: q(E, .95), best: Math.max(...E), fail: share(L, x => x.fail), alive: share(L, x => x.alive), min: Math.min(...L.map(x => x.min)), ca: med(L.map(x => x.maxCa)), y1loss: share(L, x => x.y1loss), win: L.reduce((a, x) => a + x.win, 0) / L.length, fail5: share(L, x => x.fail5), zones: med(L.map(x => x.zones)), lines: med(L.map(x => x.lines)) }; });
   console.log('Bot'.padEnd(12), 'Médiane'.padStart(10), '10e c.'.padStart(10), '95e c.'.padStart(10), 'Meilleure'.padStart(10), 'Faillite ≥1'.padStart(12), 'Boîte vivante'.padStart(14), 'Pire moment'.padStart(12), 'CA max (méd.)'.padStart(14), 'Perte an 1'.padStart(11), 'Faill. <5 ans'.padStart(14), 'Zones'.padStart(6), 'Produits'.padStart(9));
   for (const r of rows) console.log(r.bot.padEnd(12), k(r.med).padStart(10), k(r.p10).padStart(10), k(r.p95).padStart(10), k(r.best).padStart(10), pc(r.fail).padStart(12), pc(r.alive).padStart(14), k(r.min).padStart(12), k(r.ca).padStart(14), pc(r.y1loss).padStart(11), pc(r.fail5).padStart(14), String(r.zones).padStart(6), String(r.lines).padStart(9));
   const M = Object.fromEntries(rows.map(r => [r.bot, r]));
@@ -177,6 +179,7 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
     ['Trimestres où l’on s’endette à titre perso alors que la société a plus de 6 mois de charges (tous bots)', 'jamais', String(names.reduce((a, b) => a + out[b].reduce((x, g) => x + g.richDebt, 0), 0)), names.every(b => out[b].every(g => !g.richDebt))],
     ['Patrimoine médian à la fin, euros de 2026 (raisonnable)', '250 à 700 k€', k(M.raisonnable.med), M.raisonnable.med >= 25e4 && M.raisonnable.med <= 7e5],
     ['Top 5 % SaaS / médiane SaaS', '≥ ×5', 'SaaS à l’étape E', null],
+    ['Fenêtres par an (raisonnable : événements d’entreprise, décision de l’année, « Que fais-tu du résultat ? »)', '3 à 6', M.raisonnable.win.toFixed(1).replace('.', ','), M.raisonnable.win >= 3 && M.raisonnable.win <= 6],
     ['Pire partie (pire moment)', '≥ −50 k€', k(worst), worst >= -5e4],
     [`Meilleure partie sur ${all.length}, sans NaN`, '> 10 M€', k(best) + (anyBad ? ' · NaN !' : ''), best > 1e7 && !anyBad],
     ['Entrée de gamme, gestion raisonnable : faillite · médiane (demande de Flo du 14 novembre 2026)', '≤ 28 % · 150 à 350 k€, sous le milieu (tolérance de Flo)', pc(PR.entree.fail) + ' · ' + k(PR.entree.med), PR.entree.fail <= .28 && PR.entree.med >= 15e4 && PR.entree.med <= 35e4 && PR.entree.med < PR.milieu.med],

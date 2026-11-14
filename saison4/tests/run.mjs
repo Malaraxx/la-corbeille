@@ -26,7 +26,7 @@ const html = assemble(); // la source assemblée à partir des morceaux de saiso
 const js = html.split('<script>')[1].split('</script>')[0];
 const ctx = { console, Intl, JSON, Math: Object.assign(Object.create(Math), { random: () => { throw new Error('Math.random appelé dans le moteur'); } }) };
 vm.createContext(ctx);
-const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi,nextZone,openZones,notOf,maxShops,launchCost,canLaunch,bizLaunch,bizReplace,bizStop,canStop,bizClose,closeInfo,suggestAll,lineKeys,shopCov,payFollow,migrate,drawFits,startProds,recvV,pipeV,shopMonthly,passYears,passBlock,scoreOf,wellAvg,canContinue,continueCareer,exitInfo,careerExit,tutoCheck,rankOf,bizGross,FORMATS';
+const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi,nextZone,openZones,notOf,maxShops,launchCost,canLaunch,bizLaunch,bizReplace,bizStop,canStop,bizClose,closeInfo,suggestAll,lineKeys,shopCov,payFollow,migrate,drawFits,startProds,recvV,pipeV,shopMonthly,QEVS,qevById,qevAuto,answerQev,fill,drawQev,passYears,passBlock,scoreOf,wellAvg,canContinue,continueCareer,exitInfo,careerExit,tutoCheck,rankOf,bizGross,FORMATS';
 vm.runInContext(js + `;globalThis.T={get ST(){return ST},set ST(v){ST=v},${NAMES}};globalThis.HAS=function(n){ try{ return typeof eval(n)!=='undefined'; }catch(e){ return false; } };`, ctx);
 const T = ctx.T;
 const CITY = Object.keys(T.CITIES), STARTS = Object.keys(T.STARTS), PRODS = T.startProds();
@@ -57,12 +57,13 @@ function invariants(where) {
 }
 function start(o = {}) {
   T.newGame({ seed: o.seed ?? 1 + Math.floor(R() * 1e9), sexe: R() < .5 ? 'h' : 'f', pseudo: 'Test', city: o.city || CITY[Math.floor(R() * CITY.length)], start: o.start || STARTS[Math.floor(R() * 4)], home: o.home || ['coloc', 'studio', 'parents'][Math.floor(R() * 3)] });
+  T.ST.flags.noQev = !o.qev; // les tests d’une mécanique isolée se passent d’événements d’entreprise
   if (o.biz !== false) T.createBiz({ name: 'Test', prod: o.prod || PRODS[Math.floor(R() * 3)], put: T.ST.cash, honor: o.honor ?? 6000, bank: o.bank ?? 8000, sup: o.sup });
 }
 function yearEnd(annual) { const S = T.ST; if (S.ev) { const e = T.evById(S.ev); if (e.bet) T.chooseEvent(null, R() < .3 ? Math.floor(S.cash * .05) : 0); else T.chooseEvent(R() < .5 ? 'a' : 'b'); } if (annual) annual(); T.closeYear(); }
 // Partie Standard complète avec un bot ; vérifie les invariants à chaque trimestre et les vues pures.
 function play(bot, o = {}) {
-  const P = makePlayer(T, rnd); start({ ...o, biz: false }); P.setProd(o.prod || PRODS[Math.floor(R() * 3)]); P.create(bot, true);
+  const P = makePlayer(T, rnd); start({ ...o, biz: false, qev: true }); P.setProd(o.prod || PRODS[Math.floor(R() * 3)]); P.create(bot, true);
   let q = 0, worst = Infinity;
   while (!T.ST.over && q < 100) {
     for (let k = 0; k < 4 && T.ST.q <= 4; k++) {
@@ -292,6 +293,22 @@ if (!BALANCE) {
     const c0 = T.ST.cash, I = T.careerExit('ceder'); check(!T.ST.biz && Math.abs(T.ST.cash - c0 - I.pocket) < .02 && T.ST.exitDone === 'ceder' && !T.careerExit('garder'), 'cession');
     T.newGame({ seed: 9, city: 'lyon', start: 'auto', home: 'coloc', tutoFc: 90000 }); T.createBiz({ name: 'T', prod: 'cafe', put: T.ST.cash, honor: 6000 });
     for (let k = 0; k < 4; k++) T.playQuarter(T.keepDec(T.ST.biz)); T.bizAffect(0, 0); const tc = T.tutoCheck(); check(tc && tc.fc === 90000 && tc.ca > 0, 'prévisionnel du tutoriel');
+  });
+  test('Événements d’entreprise : au moins 40, 7 familles, 1 trimestre sur 3, jamais deux fois en 5 ans, filtrés, au moins 10 dossiers', () => {
+    const Q = T.QEVS; check(Q.length >= 40, `${Q.length} événements`); check(new Set(Q.map(e => e.f)).size === 7, 'les 7 familles');
+    check(Q.filter(e => /bDoss/.test(String(e.a && e.a.run) + String(e.b && e.b.run))).length >= 10, 'moins de 10 événements ouvrent un dossier');
+    check(Q.every(e => e.bet ? e.bet.run : (e.safe === 'a' || e.safe === 'b') && e.a.fx && e.b.fx), 'chaque événement a des effets affichés et un choix prudent');
+    let quarters = 0, drawn = 0, doss = 0, steps = 0;
+    for (let i = 0; i < 24; i++) { R = mulberry(seed + 500 + i); start({ prod: PRODS[i % 3], bank: 30000, qev: true }); const seen = {};
+      for (let k = 0; k < 60 && !T.ST.over; k++) { if (T.ST.q > 4) { const o = (yearEnd(), null); continue; } const B = T.ST.biz; if (!B) break;
+        if (k % 8 === 0) { const d = T.keepDec(B); d.ch.rev = true; B.dec.ch.rev = true; T.playQuarter(d); quarters++; continue; }
+        const E = T.ST.qev; if (E) { drawn++; const e = T.qevById(E.id); check(e.c(B), `${E.id} tiré hors de son filtre`); if (/chaine|impaye/.test(E.id)) check(B.ch.rev, `${E.id} sans revendeurs`);
+          check(!(E.id in seen) || T.ST.year - seen[E.id] >= 5, `${E.id} deux fois en moins de 5 ans`); seen[E.id] = T.ST.year;
+          const txt = [e.t, e.p].concat(e.bet ? [] : [e.a.fx, e.b.fx, e.a.t, e.b.t]).map(s => T.fill(s, E.P)).join(' '); check(!/NaN|undefined|Infinity|\{/.test(txt), 'texte illisible : ' + txt.slice(0, 120));
+          const r = T.qevAuto(['safe', 'risky', 'random'][k % 3]); check(r && r.m && !/NaN|undefined/.test(r.m), 'réponse illisible'); }
+        const n0 = (T.ST.bdoss || []).length; T.playQuarter(T.keepDec(B)); quarters++; invariants('événements'); doss = Math.max(doss, n0); }
+      for (const D of T.ST.bdoss || []) check(D.due > D.open && D.due - D.open <= 3, 'dossier hors de 1 à 3 ans'); }
+    const rate = drawn / quarters; check(rate > .22 && rate < .42, `fréquence ${rate.toFixed(2)} par trimestre (≈ 1/3)`); check(doss > 0, 'aucun dossier ouvert');
   });
   console.log(`\n${pass} réussi(s), ${fail} échec(s) · graine ${seed}`);
   process.exit(fail ? 1 : 0);

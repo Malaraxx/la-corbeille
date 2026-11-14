@@ -78,13 +78,14 @@ async function run(name, viewport, reduced, years, plan) {
   await layout(pg, name, 'création · financement'); await pg.locator('#f-hon').fill('6000'); await pg.locator('#f-bank').fill(String(plan.bank)); await pg.waitForTimeout(50); if (reduced) await S('creation-financement'); await tap(pg, '#mk-next');
   await layout(pg, name, 'création · récap'); if (reduced) await S('creation-recap');
   await tap(pg, '#go'); await layout(pg, name, 'création · confirmation'); if (reduced) await S('creation-confirmation'); await tap(pg, '#cf-ok'); await pg.waitForTimeout(450);
-  let y = 0, quarters = 0, relaunch = 0, comptes = 0; const shots = {}, rythme = {};
+  let y = 0, quarters = 0, relaunch = 0, comptes = 0; const shots = {}, rythme = {}; let nqev = 0;
   while (y < years) {
     if (await has(pg, '#scr-end:not([hidden]) #replay')) break;
     for (let q = 1; q <= 4; q++) {
       const yr = 2026 + y, lab = `T${q}-${yr}`; let extra = false, kind = '';
       if (!(await has(pg, '#scr-hub:not([hidden])'))) { errors.push(`${name} : pas de tableau de bord en ${lab}`); break; }
       await look(pg, '.nav [data-nav=biz]'); await layout(pg, name, `tableau de bord ${lab}`);
+      if (await has(pg, '#qev')) { extra = true; nqev++; await layout(pg, name, `événement ${lab}`); if (reduced && nqev <= 3) await S(`evenement-${lab}`); if (await has(pg, '[data-qvs]')) await tap(pg, `[data-qvs=${nqev % 2 ? 'a' : 'b'}]`); else await tap(pg, '#qb-ok'); await pg.waitForTimeout(120); await layout(pg, name, `événement tranché ${lab}`); if (reduced && nqev === 1) await S(`evenement-tranche-${lab}`); }
       if (q === 1 && y >= 2 && await has(pg, '[data-open]')) { extra = true; await tap(pg, '[data-open]'); await layout(pg, name, `ouvrir une zone ${lab}`); if (reduced && !shots.zone) { shots.zone = 1; await S(`zone-${lab}`); } if (await has(pg, '#cf-ok:not([disabled])')) await tap(pg, '#cf-ok'); else await tap(pg, '#cf-no'); await pg.waitForTimeout(400); }
       if (q === 2 && y === 3 && await has(pg, '#b-launch')) { extra = true; await tap(pg, '#b-launch'); await tap(pg, '[data-pp]'); await tap(pg, '#lp-st'); await layout(pg, name, `lancer un produit ${lab}`); if (reduced) await S(`lancement-${lab}`); if (await has(pg, '#lp-ok:not([disabled])')) await tap(pg, '#lp-ok'); else await tap(pg, '#lp-no'); await pg.waitForTimeout(400); }
       if (q === 3 && y === 1 && await has(pg, '[data-line]')) { extra = true; await tap(pg, '[data-line]'); await tap(pg, '#rp [data-pp]'); await layout(pg, name, `changer de produit ${lab}`); if (reduced) await S(`changer-produit-${lab}`); await tap(pg, '#rp-no'); }
@@ -133,7 +134,7 @@ async function run(name, viewport, reduced, years, plan) {
     check(st.real >= -50000, `${name} : patrimoine final ${Math.round(st.real)} € réels`);
     console.log(`${name} : fin de partie, patrimoine ${Math.round(st.real).toLocaleString('fr-FR')} € de 2026, dettes ${Math.round(st.debts).toLocaleString('fr-FR')} €`);
   } else { await pg.reload(); await pg.waitForTimeout(250); await tap(pg, '#t-cont'); check(await has(pg, '#scr-hub:not([hidden])'), `${name} : la sauvegarde ne recharge pas`); }
-  console.log(`${name}${reduced ? '' : ' (animations)'} : ${y} années, ${quarters} trimestres joués, ${comptes} clôtures de comptes, ${relaunch} relance(s) · appuis au plus : garder ${rythme.garder || '—'}, décider ${rythme['décider'] || '—'}`);
+  console.log(`${name}${reduced ? '' : ' (animations)'} : ${y} années, ${quarters} trimestres joués, ${comptes} clôtures de comptes, ${relaunch} relance(s), ${nqev} événement(s) d’entreprise · appuis au plus : garder ${rythme.garder || '—'}, décider ${rythme['décider'] || '—'}`);
   await browser.close();
 }
 
@@ -155,7 +156,8 @@ async function rapide() {
         if (await has(pg, '[data-pass="5"]')) { await tap(pg, '[data-pass="5"]'); await layout(pg, name, 'années passées'); if (guard < 3) await S('annees-passees'); continue; }
         await tap(pg, '#ps-no'); }
       // dossier urgent : on joue le trimestre à la main, puis la fin d'année si besoin
-      await look(pg, '.nav [data-nav=biz]'); if (await has(pg, '#keep')) await tap(pg, '#keep'); else await tap(pg, '#next'); await pg.waitForTimeout(80);
+      await look(pg, '.nav [data-nav=biz]'); if (await has(pg, '#qev')) { if (await has(pg, '[data-qvs]')) await tap(pg, '[data-qvs=a]'); else await tap(pg, '#qb-ok'); }
+      if (await has(pg, '#keep')) await tap(pg, '#keep'); else await tap(pg, '#next'); await pg.waitForTimeout(80);
       if (await has(pg, '#scr-end:not([hidden]) #end-go')) await tap(pg, '#end-go');
       if (await has(pg, '#scr-hub:not([hidden]) #b-close, #scr-hub:not([hidden]) #h-close')) { await look(pg, '.nav [data-nav=home]'); if (await has(pg, '[data-vs]')) await tap(pg, '[data-vs=a]'); else if (await has(pg, '#bet-ok')) await tap(pg, '#bet-ok'); await tap(pg, '#next'); if (await has(pg, '#af-ok')) await tap(pg, '#af-ok'); if (await has(pg, '#pr-ok')) await tap(pg, '#pr-ok'); }
     }
