@@ -36,6 +36,10 @@ async function layout(pg, name, where) {
       if ((b.right > W + 1 || b.left < -1) && !inScrollX(el)) bad.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} « ${(el.textContent || '').trim().slice(0, 30)} » (${Math.round(b.left)}→${Math.round(b.right)})`);
       if ((el.tagName === 'BUTTON' || el.tagName === 'INPUT') && !el.disabled && b.bottom > 0 && b.top < H && (b.height < 40 || b.width < 40) && el.type !== 'range') small.push(`${el.tagName.toLowerCase()}#${el.id || ''}.${[...el.classList].join('.')} « ${(el.textContent || '').trim().slice(0, 20)} » ${Math.round(b.width)}×${Math.round(b.height)}`);
     }
+    if (/Maintenir|Maintiens/.test(txt)) bad.push('un bouton « Maintenir » subsiste');
+    const fc = document.querySelector('#fcast:not(.open)'); if (fc && W < 900 && fc.getBoundingClientRect().height > H * .25) bad.push('prévisionnel replié : ' + Math.round(fc.getBoundingClientRect().height) + ' px, plus d’un quart de l’écran');
+    const fco = document.querySelector('#fcast.open'); if (fco && W < 900 && fco.getBoundingClientRect().height > H * .6) bad.push('prévisionnel déplié : plus de 60 % de l’écran');
+    for (const t of document.querySelectorAll('.toast:not(.inl)')) { const a = t.getBoundingClientRect(); for (const p of document.querySelectorAll('.why p')) { const b = p.getBoundingClientRect(); if (b.height && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) { bad.push('un message recouvre le « Pourquoi ? » : ' + t.textContent.slice(0, 50) + ' · parent ' + (t.parentElement.id || t.parentElement.className) + ' · ' + t.className + ' · end caché ' + document.getElementById('scr-end').hidden); break; } } }
     const nan = /NaN|Infinity|undefined/.test(txt) ? (txt.match(/.{0,30}(NaN|Infinity|undefined).{0,20}/) || [''])[0] : '';
     return { bad: bad.slice(0, 6), small: small.slice(0, 6), nan };
   });
@@ -43,12 +47,6 @@ async function layout(pg, name, where) {
   for (const b of r.bad) add(`${name}:${where}:${b}`, `${name} · ${where} : déborde → ${b}`);
   if (name === 'mobile') for (const s of r.small) add(`${name}:small:${s}`, `${name} · ${where} : cible trop petite → ${s}`);
   if (r.nan) add(`${name}:nan:${where}`, `${name} · ${where} : valeur illisible affichée → ${r.nan}`);
-}
-async function holdOn(pg, sel) {
-  const el = pg.locator(sel).first(); try { await el.scrollIntoViewIfNeeded({ timeout: 4000 }); } catch (e) { throw new Error('maintien impossible : ' + sel); }
-  const b = await el.boundingBox(); if (!b) throw new Error('introuvable : ' + sel);
-  const H = pg.viewportSize().height; check(b.y + b.height / 2 < H && b.y + b.height / 2 > 0, `bouton hors écran : ${sel}`);
-  await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await pg.mouse.down(); await pg.waitForTimeout(650); await pg.mouse.up(); await pg.waitForTimeout(120);
 }
 async function tap(pg, sel) { const el = pg.locator(sel).first(); try { await el.scrollIntoViewIfNeeded({ timeout: 4000 }); await el.click({ timeout: 4000 }); } catch (e) { throw new Error('toucher impossible : ' + sel + ' · ' + e.message.split('\n')[0]); } await pg.waitForTimeout(50); }
 async function has(pg, sel) { return !!(await pg.$(sel)); }
@@ -72,24 +70,29 @@ async function run(name, viewport, reduced, years, plan) {
   await layout(pg, name, 'création · produit'); if (reduced) await S('creation-produit'); await tap(pg, `[data-prod=${plan.prod}]`);
   await layout(pg, name, 'création · financement'); await pg.locator('#f-hon').fill('6000'); await pg.locator('#f-bank').fill(String(plan.bank)); await pg.waitForTimeout(50); if (reduced) await S('creation-financement'); await tap(pg, '#mk-next');
   await layout(pg, name, 'création · récap'); if (reduced) await S('creation-recap');
-  await holdOn(pg, '#go'); await pg.waitForTimeout(450);
-  let y = 0, quarters = 0, relaunch = 0, comptes = 0;
+  await tap(pg, '#go'); await layout(pg, name, 'création · confirmation'); if (reduced) await S('creation-confirmation'); await tap(pg, '#cf-ok'); await pg.waitForTimeout(450);
+  let y = 0, quarters = 0, relaunch = 0, comptes = 0; const shots = {};
   while (y < years) {
     if (await has(pg, '#scr-end:not([hidden]) #replay')) break;
     for (let q = 1; q <= 4; q++) {
       const yr = 2026 + y, lab = `T${q}-${yr}`;
       if (!(await has(pg, '#scr-hub:not([hidden])'))) { errors.push(`${name} : pas de tableau de bord en ${lab}`); break; }
       await tap(pg, '.nav [data-nav=biz]'); await layout(pg, name, `tableau de bord ${lab}`);
+      if (q === 1 && y >= 2 && await has(pg, '[data-open]')) { await tap(pg, '[data-open]'); await layout(pg, name, `ouvrir une zone ${lab}`); if (reduced && !shots.zone) { shots.zone = 1; await S(`zone-${lab}`); } if (await has(pg, '#cf-ok:not([disabled])')) await tap(pg, '#cf-ok'); else await tap(pg, '#cf-no'); await pg.waitForTimeout(400); }
+      if (q === 2 && y === 3 && await has(pg, '#b-launch')) { await tap(pg, '#b-launch'); await tap(pg, '[data-pp]'); await tap(pg, '#lp-st'); await layout(pg, name, `lancer un produit ${lab}`); if (reduced) await S(`lancement-${lab}`); if (await has(pg, '#lp-ok:not([disabled])')) await tap(pg, '#lp-ok'); else await tap(pg, '#lp-no'); await pg.waitForTimeout(400); }
+      if (q === 3 && y === 1 && await has(pg, '[data-line]')) { await tap(pg, '[data-line]'); await tap(pg, '#rp [data-pp]'); await layout(pg, name, `changer de produit ${lab}`); if (reduced) await S(`changer-produit-${lab}`); await tap(pg, '#rp-no'); }
       if (reduced && (quarters < 2 || quarters % 23 === 5)) await S(`tableau-${lab}`);
       if (await has(pg, '#decide') && (q === 1 || quarters < 3 || y % 5 === 2)) {
         await tap(pg, '#decide'); await pg.waitForTimeout(60); await layout(pg, name, `décisions ${lab}`);
         if (q === 1 && y === 0) { await tap(pg, '[data-sup=eu]'); await tap(pg, '#d-sug'); }
         if (y === 1 && q === 2) { await tap(pg, '[data-tm=emp][data-d="1"]'); }
         if (y === 2 && q === 1) { await tap(pg, '[data-sol="0.3"]'); }
-        await pg.waitForTimeout(80); if (reduced && (quarters < 2 || (y === 2 && q === 1))) { await S(`decisions-${lab}`); await pg.locator('#fcast').scrollIntoViewIfNeeded(); await S(`previsionnel-${lab}`); }
-        await holdOn(pg, '#dec-go');
+        if (y === 1 && q === 1) { await tap(pg, '[data-chn=mp]'); await tap(pg, '[data-pch="ville|presse"]'); }
+        if (y === 4 && q === 1 && await has(pg, '[data-chn=rev][aria-pressed=false]')) await tap(pg, '[data-chn=rev]');
+        await pg.waitForTimeout(80); if (reduced && (quarters < 2 || (y === 2 && q === 1))) { await S(`decisions-${lab}`); await pg.locator('#fcast').scrollIntoViewIfNeeded(); await S(`previsionnel-${lab}`); if (await has(pg, '#fc-more') && await pg.locator('#fc-more').isVisible()) { await tap(pg, '#fc-more'); await layout(pg, name, `prévisionnel déplié ${lab}`); await S(`previsionnel-deplie-${lab}`); await tap(pg, '#fc-more'); } }
+        await tap(pg, '#dec-go');
       } else if (await has(pg, '#keep')) await tap(pg, '#keep');
-      else if (await has(pg, '[data-relaunch]:not([disabled])') && relaunch < 3) { relaunch++; await layout(pg, name, `relance ${lab}`); if (reduced) await S(`relance-${lab}`); await tap(pg, '[data-relaunch]'); await holdOn(pg, '#cf-ok'); await pg.waitForTimeout(420); await tap(pg, '#keep'); }
+      else if (await has(pg, '[data-relaunch]:not([disabled])') && relaunch < 3) { relaunch++; await layout(pg, name, `relance ${lab}`); if (reduced) await S(`relance-${lab}`); await tap(pg, '[data-relaunch]'); await tap(pg, '#cf-ok'); await pg.waitForTimeout(420); await tap(pg, '#keep'); }
       else if (await has(pg, '#nb-job')) { await layout(pg, name, `sans entreprise ${lab}`); if (reduced) await S(`sans-entreprise-${lab}`); await tap(pg, '#nb-job'); await pg.waitForTimeout(420); await tap(pg, '#next'); }
       else await tap(pg, '#next');
       await pg.waitForTimeout(reduced ? 60 : 700);
@@ -102,15 +105,15 @@ async function run(name, viewport, reduced, years, plan) {
     // sans décision en attente, « Les comptes de … » ouvre directement la clôture ; sinon on décide d'abord à l'Accueil
     if (!(await has(pg, '#af-ok')) && !(await has(pg, '#pr-ok'))) {
       await tap(pg, '.nav [data-nav=home]'); await layout(pg, name, `accueil ${2026 + y}`); if (reduced && (y < 2 || y === 10)) await S(`accueil-${2026 + y}`);
-      if (await has(pg, '[data-vs]')) await holdOn(pg, `[data-vs=${y % 2 ? 'a' : 'b'}]`);
-      else if (await has(pg, '#bet-ok')) { if (y % 2) await tap(pg, '#bet-box [data-q="100"]'); await holdOn(pg, '#bet-ok'); }
+      if (await has(pg, '[data-vs]')) await tap(pg, `[data-vs=${y % 2 ? 'a' : 'b'}]`);
+      else if (await has(pg, '#bet-ok')) { if (y % 2) await tap(pg, '#bet-box [data-q="100"]'); await tap(pg, '#bet-ok'); }
       await pg.waitForTimeout(reduced ? 60 : 800);
       await tap(pg, '#next'); await pg.waitForTimeout(150);
     }
-    if (await has(pg, '#af-ok')) { comptes++; await layout(pg, name, `comptes ${2026 + y}`); if (y % 3 === 1 && await has(pg, '#af-d:not([disabled])')) await pg.locator('#af-d').fill(String(Math.floor(+(await pg.locator('#af-d').getAttribute('max')) / 200) * 100)); if (reduced && (y < 2 || y === 4)) await S(`comptes-${2026 + y}`); await holdOn(pg, '#af-ok'); await pg.waitForTimeout(reduced ? 80 : 450); }
+    if (await has(pg, '#af-ok')) { comptes++; await layout(pg, name, `comptes ${2026 + y}`); if (y % 3 === 1 && await has(pg, '#af-d:not([disabled])')) await pg.locator('#af-d').fill(String(Math.floor(+(await pg.locator('#af-d').getAttribute('max')) / 200) * 100)); if (reduced && (y < 2 || y === 4)) await S(`comptes-${2026 + y}`); await tap(pg, '#af-ok'); await pg.waitForTimeout(reduced ? 80 : 450); }
     if (!(await has(pg, '#pr-ok'))) { errors.push(`${name} : le récap ne s’ouvre pas en ${2026 + y}`); break; }
     await layout(pg, name, `récap ${2026 + y}`); if (reduced && y < 1) await S(`recap-${2026 + y}`);
-    await holdOn(pg, '#pr-ok'); await pg.waitForTimeout(reduced ? 80 : 1200);
+    await tap(pg, '#pr-ok'); await pg.waitForTimeout(reduced ? 80 : 1200);
     await layout(pg, name, `bilan ${2026 + y}`); if ((reduced && (y < 2 || y % 6 === 5)) || (!reduced && y === 0)) await S(`bilan-${2026 + y}`);
     await tap(pg, '#end-go'); await pg.waitForTimeout(reduced ? 60 : 250); y++;
   }

@@ -25,10 +25,10 @@ const html = readFileSync(join(root, 'src', 'la-corbeille-s4.html'), 'utf8');
 const js = html.split('<script>')[1].split('</script>')[0];
 const ctx = { console, Intl, JSON, Math: Object.assign(Object.create(Math), { random: () => { throw new Error('Math.random appelé dans le moteur'); } }) };
 vm.createContext(ctx);
-const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi';
+const NAMES = 'newGame,createBiz,canCreate,playQuarter,runQuarter,forecast,forecastQ,keepDec,autoDec,cleanDec,suggestOrder,launchStock,bizValue,bizVal,ccaVal,affectPreview,bizAffect,primeMax,bizOpen,canOpen,zoneCost,borrowMax,bizBorrow,bizCca,odLimit,monthlyFixed,payNeeded,capacityOf,stockN,stockV,pipeN,payablesV,bfrOf,moqOf,unitCost,pmOf,isCalc,closeYear,yearReady,chooseEvent,evById,pickEvent,EVENTS,budget,monthRest,net,real,debtTot,irCalc,parts,taxOn,takeJob,serialize,restore,yearNews,tipsFor,bizTips,where100,profName,SECTORS,STARTS,CITIES,ROLES,RETIRE_AGE,HONOR_MAX,PAY_MAX_DAYS,IS_LOW,IS_CAP,IS_HIGH,creditCap,debtOf,qi,nextZone,openZones,notOf,maxShops,launchCost,canLaunch,bizLaunch,bizReplace,bizStop,canStop,bizClose,closeInfo,suggestAll,lineKeys,shopCov,payFollow,migrate,drawFits,startProds,recvV,pipeV,shopMonthly';
 vm.runInContext(js + `;globalThis.T={get ST(){return ST},set ST(v){ST=v},${NAMES}};globalThis.HAS=function(n){ try{ return typeof eval(n)!=='undefined'; }catch(e){ return false; } };`, ctx);
 const T = ctx.T;
-const CITY = Object.keys(T.CITIES), STARTS = Object.keys(T.STARTS), PRODS = Object.keys(T.SECTORS.commerce.prods);
+const CITY = Object.keys(T.CITIES), STARTS = Object.keys(T.STARTS), PRODS = T.startProds();
 
 let pass = 0, fail = 0;
 function check(c, m) { if (!c) throw new Error(m); }
@@ -41,12 +41,14 @@ function invariants(where) {
   const B = S.biz;
   if (B) {
     check(Math.abs(B.cash - sumv(B.flow)) < .02, `${where} : trésorerie ${B.cash.toFixed(2)} ≠ Σ BIZ.flow ${sumv(B.flow).toFixed(2)}`);
-    for (const l of B.lots) check(l.n >= -1e-9 && l.uc >= 0, `${where} : lot de stock négatif`);
-    for (const l of B.pipe) check(l.n > 0, `${where} : commande en route vide`);
+    for (const p in B.lines) { for (const l of B.lines[p].lots) check(l.n >= -1e-9 && l.uc >= 0, `${where} : lot de stock négatif`); for (const l of B.lines[p].pipe) check(l.n > 0, `${where} : commande en route vide`); }
+    for (const r of B.recv) check(r.a >= 0, `${where} : créance client négative`);
+    check(Object.keys(B.lines).length >= 1 && B.lines[B.prod], `${where} : gamme vide ou produit phare absent`);
     for (const p of B.payables) check(p.a >= 0, `${where} : dette fournisseur négative`);
     check(!B.bank || B.bank.left >= 0, `${where} : prêt négatif`); check(B.cca >= 0, `${where} : compte courant négatif`);
-    for (const z in B.zones) check(B.zones[z].N >= 0 && B.zones[z].N <= 4, `${where} : notoriété hors bornes`);
-    check(B.cash >= -2 * T.odLimit(B) - 1, `${where} : trésorerie ${Math.round(B.cash)} au-delà du double du découvert autorisé`);
+    for (const z in B.zones) { const Z = B.zones[z]; check(['N', 'buzz', 'seo'].every(k => Z[k] >= 0 && Z[k] <= 4) && Z.pro >= 0 && Z.pro <= 1 && Z.pw >= .7 && Z.pw <= 1 && Z.cx >= 1 && Z.cx <= 2.5, `${where} : notoriété ou concurrence hors bornes en ${z}`); }
+    const O = T.SECTORS.commerce.zoneOrder; for (let i = 1; i < O.length; i++) check(!B.zones[O[i]].open || B.zones[O[i - 1]].open, `${where} : zone ${O[i]} ouverte avant ${O[i - 1]}`);
+    check(B.cash >= -2 * (B.odL || T.odLimit(B)) - 1, `${where} : trésorerie ${Math.round(B.cash)} au-delà du double du découvert autorisé`);
   }
   check(S.livret >= -1e-6, `${where} : Livret A négatif`);
   for (const d of S.debts) check(d.left >= 0, `${where} : dette négative`);
@@ -123,7 +125,7 @@ if (!BALANCE) {
   });
   test('Stock et fournisseurs : minimum de commande, délais, paiement, décote, soldes seulement en janvier et juillet', () => {
     start({ prod: 'cafe', sup: 'eu', bank: 20000 }); const B = T.ST.biz;
-    const d = T.cleanDec(B, { ...B.dec, sup: 'as', order: 10 }); check(d.order === T.moqOf(B, 'as'), 'minimum de commande');
+    const d = T.cleanDec(B, { ...B.dec, sup: 'as', order: 10 }); check(d.order[B.prod] === T.moqOf(B, 'as'), 'minimum de commande');
     const c0 = B.cash, n0 = T.stockN(B); d.order = T.moqOf(B, 'as') * 2; d.soldes = .3;
     check(T.cleanDec(B, d).soldes === .3, 'soldes en T1'); T.playQuarter(d);
     check(T.pipeN(B) > 0 || B.last.why.some(w => /Asie/.test(w.t)), 'Asie : livré au trimestre suivant');
@@ -131,15 +133,15 @@ if (!BALANCE) {
     const d2 = T.keepDec(B); d2.soldes = .3; check(T.cleanDec(B, d2).soldes === 0, 'pas de soldes en T2');
     d2.sup = 'eu'; d2.order = T.moqOf(B, 'eu'); T.playQuarter(d2); check(T.payablesV(B) > 0, 'Europe : payé à 45 jours');
     // décote : un lot de plus de 4 trimestres perd la moitié de sa valeur
-    B.lots.push({ n: 100, uc: 10, q: 1, age: 3 }); const dd = T.keepDec(B); dd.order = 0; T.playQuarter(dd); const L = B.lots.find(l => l.dep); check(!L || Math.abs(L.uc - 5) < .01, 'décote de 50 %');
+    B.lines[B.prod].lots.push({ n: 100, uc: 10, q: 1, age: 3 }); const dd = T.keepDec(B); dd.order = {}; T.playQuarter(dd); const L = B.lines[B.prod].lots.find(l => l.dep); check(!L || Math.abs(L.uc - 5) < .01, 'décote de 50 %');
     invariants('stock');
   });
   test('Rendements décroissants : doubler la promo ne double pas la notoriété ; le marché d’une zone est fini', () => {
     start({ prod: 'cosm' }); const B = T.ST.biz;
-    const run = p => { const C = JSON.parse(JSON.stringify(B)), d = T.cleanDec(C, { ...B.dec, promo: { ville: p, region: 0 }, order: 0 }); const X = { noise: { ville: 1, region: 1 }, late: false, conj: 1, fit: 1 }; T.runQuarter(C, d, X); return C.zones.ville.N; };
+    const run = p => { const C = JSON.parse(JSON.stringify(B)), d = T.cleanDec(C, { ...B.dec, promo: { ville: p, region: 0 }, order: {} }); const X = { noise: { ville: 1, region: 1 }, late: false, conj: 1, fit: { cosm: 1 } }; T.runQuarter(C, d, X); return C.zones.ville.N; };
     const n0 = run(0), n1 = run(5000), n4 = run(20000); check((n4 - n0) / (n1 - n0) < 2.2 && (n4 - n0) / (n1 - n0) > 1.8, `effet de la promo ×4 : ×${((n4 - n0) / (n1 - n0)).toFixed(2)} (attendu ≈ ×2)`);
-    const C = JSON.parse(JSON.stringify(B)); C.zones.ville.N = 4; const d = T.cleanDec(C, { ...B.dec, px: .6, order: 0 }); C.lots = [{ n: 1e7, uc: 1, q: 1.2, age: 0 }]; C.team.emp = 300;
-    const r = T.runQuarter(C, d, { noise: { ville: 1, region: 1 }, late: false, conj: 1, fit: 1 }); check(r.D < T.SECTORS.commerce.prods.cosm.mkt * 1.4, `demande ${Math.round(r.D)} au-delà du marché`);
+    const C = JSON.parse(JSON.stringify(B)); C.zones.ville.N = 4; const d = T.cleanDec(C, { ...B.dec, px: .6, order: {} }); C.lines.cosm.lots = [{ n: 1e7, uc: 1, q: 1.2, age: 0 }]; C.team.emp = 300;
+    const r = T.runQuarter(C, d, { noise: { ville: 1, region: 1 }, late: false, conj: 1, fit: { cosm: 1 } }); check(r.D < T.SECTORS.commerce.prods.cosm.mkt * 1.4, `demande ${Math.round(r.D)} au-delà du marché`);
   });
   test('Équipe et complexité : au-delà de 8 personnes sans chef·fe d’équipe, chacun produit moins', () => {
     start({ prod: 'cafe' }); const B = T.ST.biz, d = T.cleanDec(B, B.dec);
@@ -179,6 +181,84 @@ if (!BALANCE) {
   test('Événements de l’année : jamais deux fois en 5 ans', () => {
     start({}); const seen = {};
     while (!T.ST.over) { if (T.ST.q > 4) { const id = T.ST.ev; if (id) { check(!(id in seen) || T.ST.year - seen[id] >= 5, `${id} répété en ${T.ST.year}`); seen[id] = T.ST.year; } yearEnd(); continue; } T.playQuarter(T.ST.biz ? T.keepDec(T.ST.biz) : null); }
+  });
+  test('Accueil du produit : caché deux trimestres puis affiché en clair ; l’étude de marché l’annonce dès le départ (±7 %)', () => {
+    let shown = 0;
+    for (let i = 0; i < 12; i++) { start({ prod: PRODS[i % 3] }); const B = T.ST.biz, L = B.lines[B.prod];
+      check(L.fitEst === 1 && !L.known, 'accueil connu dès le départ sans étude');
+      const o1 = T.playQuarter(T.keepDec(B)); check(!o1.N.some(n => /🔎/.test(n)), 'accueil révélé après un seul trimestre');
+      const o2 = T.playQuarter(T.keepDec(B)); if (!T.ST.biz) continue; check(L.known && L.fitEst === L.fit, 'accueil non révélé après deux trimestres');
+      check(o2.N.some(n => /🔎/.test(n) && /% de demande|comme prévu/.test(n)), 'accueil révélé sans message clair');
+      if (Math.abs(L.fit - 1) > .1) { check(o2.R.why.some(w => /plaît (moins|plus) que prévu : [+−]\d+ % de demande/.test(w.t)), '« Pourquoi ? » ne chiffre pas l’accueil'); shown++; } }
+    check(shown > 0, 'aucun accueil marqué testé');
+    T.newGame({ seed: 77, city: 'lyon', start: 'auto', home: 'coloc' }); const c0 = T.ST.cash; const B = T.createBiz({ name: 'Étude', prod: 'cosm', put: T.ST.cash, honor: 6000, study: true });
+    check(B.flow.etude === -2000, 'étude payée 2 000 €'); for (const p of T.startProds()) check(Math.abs(Math.log(B.studied[p] / T.ST.fits.f[p])) < .35, 'étude trop loin du vrai accueil');
+    check(B.lines.cosm.fitEst === B.studied.cosm, 'le prévisionnel n’utilise pas l’étude');
+    const sd = T.SECTORS.commerce.fit; check(sd >= .18 && sd <= .22, 'écart-type de l’accueil ≈ 20 %');
+  });
+  test('Changer de produit ou de positionnement : coût, perte de notoriété, déstockage à moitié prix ; lancer un produit', () => {
+    start({ prod: 'cafe', bank: 30000 }); const B = T.ST.biz; for (let k = 0; k < 3; k++) T.playQuarter(T.keepDec(B));
+    const N0 = B.zones.ville.N, sv = T.stockV(B, 'cafe') + T.pipeN(B, 'cafe') * 0, I = T.bizReplace('cafe', 'cosm', false);
+    check(I && !B.lines.cafe && B.lines.cosm && B.prod === 'cosm', 'remplacement');
+    check(Math.abs(B.zones.ville.N - N0 * .7) < 1e-9, 'seul produit remplacé : −30 % de notoriété'); check(B.adj.c === T.launchCost(false) && B.adj.l > 0, 'lancement et perte de déstockage passés en charges');
+    const o = T.playQuarter(T.keepDec(B)); check(o.R.why.some(w => /Lancement de produit/.test(w.t)) && o.R.why.some(w => /soldeur/.test(w.t)), '« Pourquoi ? » ne montre pas le changement de produit');
+    if (T.ST.q > 4) yearEnd();
+    check(T.canLaunch(B, 'acc') && T.bizLaunch('acc', true) > 0 && B.lines.acc && B.studied.acc, 'lancement d’un deuxième produit');
+    const d = T.keepDec(B); check(d.order.acc > 0 || T.stockN(B, 'acc') > 0, 'pas de commande suggérée pour le nouveau produit'); T.playQuarter(d); invariants('gamme');
+    check(T.bizStop('acc') > 0 && !B.lines.acc, 'arrêt d’un produit'); check(!T.bizStop(B.prod), 'on ne peut pas arrêter son seul produit');
+    const N1 = B.zones.ville.N, dp = T.keepDec(B); dp.pos = 'premium'; T.playQuarter(dp); check(B.pos === 'premium' && B.last.why.some(w => /−30 % de notoriété/.test(w.t)), 'changer de positionnement ne coûte pas de notoriété');
+  });
+  test('Zones France, Europe, International : ouvertes dans l’ordre, coût d’entrée, frais fixes, transport, TVA et douane', () => {
+    start({ prod: 'cosm', bank: 30000 }); const B = T.ST.biz; T.bizCca(0);
+    check(!T.canOpen(B, 'france') && T.canOpen(B, 'region'), 'la France avant la région');
+    B.cash += 1e6; B.flow.test = 1e6; for (const z of ['region', 'france', 'europe', 'inter']) { const c = T.bizOpen(z); check(c === T.SECTORS.commerce.zones[z].entry, `coût d’entrée ${z}`); }
+    const d = T.keepDec(B); for (const z in d.promo) d.promo[z] = 20000; const o = T.playQuarter(d);
+    check(o.R.duty > 0, 'pas de douane à l’international'); check(Object.keys(o.R.caZ).length === 5, 'ventes absentes d’une zone'); check(o.R.frais > (700 + 4000 + 10000 + 20000) * 3 * .99, 'frais fixes des zones lointaines');
+    check(o.R.why.some(w => /Tes ventes par zone/.test(w.t)), 'ventes par zone non expliquées');
+    for (let k = 0; k < 2; k++) T.playQuarter(T.keepDec(B)); check(['france', 'europe', 'inter'].every(z => B.zones[z].fitEst === B.zones[z].fit), 'accueil des zones non révélé'); invariants('zones');
+  });
+  test('Canaux : commission des places de marché, revendeurs à moitié prix payés à 60 jours, boutiques (bail, vitrine)', () => {
+    start({ prod: 'vet', bank: 30000 }); const B = T.ST.biz; B.cash += 2e5; B.flow.test = 2e5;
+    const d = T.keepDec(B); d.ch = { mp: true, rev: true }; d.shops = 1; const o = T.playQuarter(d);
+    check(o.R.caC.mp > 0 && o.R.caC.rev > 0 && o.R.caC.shop > 0, 'un canal ne vend rien'); check(o.R.comm > 0 && o.R.shopC > 0, 'commission ou boutique gratuite');
+    check(B.recv.length === 1 && Math.abs(B.recv[0].a - o.R.deferred) < .01 && o.R.deferred > 0, 'revendeurs : rien à encaisser au trimestre suivant');
+    const due = B.recv[0].a, o2 = T.playQuarter(T.keepDec(B)); check(Math.abs(o2.R.rin - due) < .01, 'créance revendeurs non encaissée');
+    check(o.R.why.some(w => /revendeurs paient à 60 jours/.test(w.t)), 'délai des revendeurs non expliqué'); invariants('canaux');
+  });
+  test('Concurrence qui réagit : guerre des prix si tu casses les prix, nouvel entrant annoncé un trimestre avant', () => {
+    start({ prod: 'cafe', bank: 30000 }); const B = T.ST.biz; let war = false;
+    for (let k = 0; k < 6; k++) { const d = T.keepDec(B); d.px = .8; const o = T.playQuarter(d); if (o.R && o.R.war.length) war = true; if (T.ST.q > 4) yearEnd(); }
+    check(war && B.zones.ville.pw < .95 && B.zones.ville.pw >= .7, 'pas de guerre des prix'); for (let k = 0; k < 8 && T.ST.biz; k++) { const d = T.keepDec(B); d.px = 1; T.playQuarter(d); if (T.ST.q > 4) yearEnd(); } check(B.zones.ville.pw > .97, 'les concurrents ne remontent pas leurs prix');
+    let seen = 0;
+    for (let i = 0; i < 40 && !seen; i++) { start({ prod: PRODS[i % 3], bank: 30000 }); const C = T.ST.biz; for (let k = 0; k < 40 && T.ST.biz && !seen; k++) { if (T.ST.q > 4) { yearEnd(); continue; }
+      const d = T.keepDec(C); d.promo.ville = 6000; const o = T.playQuarter(d); const a = o.N.find(n => /annonce son arrivée/.test(n));
+      if (a && C.threat) { const z = C.threat.z, cx = C.zones[z].cx; if (T.ST.q > 4) yearEnd(); const o2 = T.playQuarter(T.keepDec(C)); check(o2.N.some(n => /est arrivé/.test(n)) && C.zones[z].cx > cx * 1.2, 'l’entrant annoncé n’arrive pas au trimestre suivant'); seen++; } } }
+    check(seen > 0, 'aucun nouvel entrant annoncé en 40 parties');
+  });
+  test('Salaire : « Garder mes réglages » et le pilote suivent le salaire nécessaire ; jamais « serrer la ceinture » avec plus de 6 mois de charges en trésorerie', () => {
+    start({ prod: 'cosm', bank: 30000 }); const B = T.ST.biz; B.cash += 1e5; B.flow.test = 1e5; B.pay = B.dec.pay = 0;
+    const need = T.payNeeded(); check(need > 0 && T.keepDec(B).pay === need && T.autoDec(B).pay >= need, 'le salaire ne suit pas le besoin');
+    B.cash = 100; B.flow.test -= 1e5 + 100; const k = T.keepDec(B); check(k.pay < need && k.payShort === need, 'pas d’alerte quand la trésorerie ne permet pas le salaire');
+    const o = T.playQuarter(k); check(o.N.some(n => /ne couvre pas ton budget perso/.test(n)), 'alerte de salaire absente');
+    let belt = 0, games = 0;
+    for (let i = 0; i < 30; i++) { R = mulberry(seed + 900 + i); const P = makePlayer(T, rnd); start({ biz: false }); P.setProd(PRODS[i % 3]); P.create('auto', true); games++;
+      while (!T.ST.over) { for (let q = 0; q < 4 && T.ST.q <= 4; q++) { P.rebound('auto'); const o = T.playQuarter(P.quarter('auto')); if (o.N.some(n => /serres la ceinture/.test(n))) { belt++; check(T.ST.flags.beltMo <= 6, `« serre la ceinture » avec ${T.ST.flags.beltMo.toFixed(1)} mois de charges en trésorerie`); } }
+        yearEnd(() => P.annual('auto')); } }
+    check(games === 30, 'parties du pilote');
+  });
+  test('Fermer sa boîte : liquidation amiable (compte courant puis boni) ou dépôt de bilan', () => {
+    start({ prod: 'cafe', bank: 0 }); let B = T.ST.biz; T.bizCca(Math.min(500, T.ST.cash)); const I = T.closeInfo(B), c0 = T.ST.cash;
+    check(I.ok, 'une boîte neuve est solvable'); const r = T.bizClose(); check(!T.ST.biz && Math.abs(T.ST.cash - c0 - I.pocket) < .02 && T.ST.prof === 'chomage', 'liquidation amiable');
+    start({ prod: 'cafe', bank: 30000 }); B = T.ST.biz; B.cash = -2000; B.flow.test = -2000 - Object.values(B.flow).reduce((a, b) => a + b, 0) + B.flow.test || 0;
+    const r2 = T.bizClose(); check(r2.fail && r2.N.some(n => /déposé le bilan/.test(n)) && T.canCreate(), 'dépôt de bilan');
+  });
+  test('Sauvegarde v3 (étape A) migrée en v4 et jouable', () => {
+    start({ prod: 'vet', seed: 31 }); for (let k = 0; k < 3; k++) T.playQuarter(T.keepDec(T.ST.biz));
+    const o = JSON.parse(T.serialize()), B = o.biz, L = B.lines.vet; o.v = 3; B.lots = L.lots; B.pipe = L.pipe; B.fit = L.fit; B.fitEst = L.fitEst; delete B.lines; delete B.ch; delete B.shops; delete B.recv; delete B.threat; delete B.studied;
+    B.zones = { ville: { open: true, N: B.zones.ville.N }, region: { open: false, N: 0 } }; B.dec.order = 300; delete B.dec.pch; delete B.dec.ch; delete B.dec.shops; delete o.fits;
+    check(T.restore(JSON.stringify(o)) && T.ST.v === 4 && T.ST.biz.lines.vet.lots.length === L.lots.length && T.ST.biz.dec.order.vet === 300, 'migration v3 → v4');
+    for (let k = 0; k < 6 && T.ST.biz; k++) { if (T.ST.q > 4) { yearEnd(); continue; } T.playQuarter(T.keepDec(T.ST.biz)); invariants('migrée'); }
+    check(T.ST.biz ? T.bizLaunch('acc', false) > 0 : true, 'lancement après migration');
   });
   console.log(`\n${pass} réussi(s), ${fail} échec(s) · graine ${seed}`);
   process.exit(fail ? 1 : 0);

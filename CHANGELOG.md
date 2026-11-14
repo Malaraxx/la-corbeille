@@ -1,5 +1,15 @@
 # Journal des versions
 
+## Saison 4 · étape B : la stratégie commerciale (14 novembre 2026, dossier `saison4/`)
+- **Retour de test de Flo** : l'accueil du produit est affiché en clair après deux trimestres (« ton produit plaît moins que prévu : −16 % de demande ») dans « Pourquoi ? », les nouvelles et le tableau de bord ; étude de marché payante (2 000 €) à la création ou à un lancement ; changer de produit ou de positionnement avec coût et perte de notoriété affichés ; écart-type de l'accueil ramené de 35 à 20 % ; 1re année allégée (local en pépinière à demi-tarif, ACRE, capacité du dirigeant relevée).
+- **Salaire** : « Garder mes réglages » et le pilote automatique suivent le salaire nécessaire tant que la trésorerie le permet, sinon une alerte claire ; ta boîte te verse une prime exceptionnelle plutôt que de te laisser « serrer la ceinture » quand elle a plus de 6 mois de charges en trésorerie (testé).
+- **Interactions** : plus aucun « Maintenir pour… » ; un simple appui partout, une feuille « Tu es sûr·e ? » pour l'irréversible (créer la boîte, emprunter, ouvrir une zone, fermer ou déposer le bilan, changer, lancer ou arrêter un produit). Prévisionnel replié sur mobile (moins d'un quart de l'écran), dépliable. Les messages ne recouvrent plus le « Pourquoi ? ».
+- **Zones** France, Europe, International : taille, prix, concurrence, transport par unité, coût d'entrée et frais fixes, TVA du pays client (seuil de 10 000 €, guichet unique : impots.gouv.fr) et douane ; accueil de la marque incertain dans chaque zone lointaine.
+- **Canaux** : site, places de marché (commission), revendeurs (moitié prix, payés à 60 jours : créances dans le BFR), boutiques (bail, vendeur·se, vitrine). **Promotion** par zone et par canal : réseaux sociaux, influence, salons, référencement, presse locale, avec des effets plus ou moins durables.
+- **Concurrence qui réagit** : guerre des prix quand tu casses les tiens, nouvel entrant annoncé un trimestre avant. **Gamme** : jusqu'à 4 produits (accessoires et objets de déco en plus), produit phare, remises sur volume, droits de douane à l'import d'Asie.
+- **Sauvegarde** v3 → v4 migrée (testée). 22 tests du moteur, e2e mobile et desktop complets.
+- **Équilibrage** (graine 11, 6 bots × 300) : raisonnable 405 k€ médians, 22 % de faillites, 1re année en perte 44,7 %, faillite avant 5 ans 9 % ; agressif 74 % ; auto ×0,67 ; meilleure partie 15,2 M€. Toutes les cibles OK (graine 4242 : auto ×0,49, à la limite).
+
 ## Saison 4 · étape A : le moteur trimestriel (14 novembre 2026, dossier `saison4/`)
 - **Cahier des charges v3** (`saison4/CAHIER_DES_CHARGES_SAISON4_V3.md`) : la gestion d'entreprise au trimestre remplace la v2 là où elles diffèrent.
 - **Départ à 22 ans**, sans études : profil de départ (école de commerce avec prêt étudiant de 15 000 €, alternance, école d'ingénieurs, autodidacte), sept villes (Toulouse et Nantes en plus), secteur (Commerce ouvert, les trois autres annoncés), produit (vêtements, cosmétiques, café), nom et financement (épargne, prêt d'honneur à 0 % jusqu'à 10 000 €, prêt bancaire). Format Standard : 20 ans, 80 trimestres.

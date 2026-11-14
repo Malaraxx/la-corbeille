@@ -42,15 +42,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 
 /* boutons */
 .btn{border:0;border-radius:12px;min-height:50px;padding:0 18px;font:700 16px 'Public Sans',sans-serif;cursor:pointer;background:var(--navy);color:#fff;transition:transform .08s,filter .15s;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.btn.hold{touch-action:none}
 .btn:active{transform:scale(.98)}
 .btn.green{background:var(--green)}.btn.red{background:var(--red)}.btn.gold{background:var(--gold);color:var(--navy)}
 .btn.ghost{background:transparent;color:var(--navy);border:1.5px solid var(--line)}
 .dark .btn.ghost,.end .btn.ghost{color:#fff;border-color:var(--line-d)}
 .btn.sm{min-height:44px;font-size:14px;padding:0 12px}
 .btn[disabled]{opacity:.4;cursor:default}
-.btn .fill{position:absolute;inset:0;background:rgba(255,255,255,.3);transform:scaleX(0);transform-origin:left;pointer-events:none}
-.btn.on .fill{transform:scaleX(1);transition:transform .5s linear}
 .btn span{position:relative}
 .link{background:none;border:0;color:var(--navy);font:600 14px 'Public Sans',sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
 .dark .link{color:#fff}
@@ -140,8 +137,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .vs button .chips{justify-content:center}
 .vs button .chip{white-space:normal;text-align:center;line-height:1.25}
 .vs button.on{background:var(--gold-l)}
-.vs button .fill{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--gold);transform:scaleX(0);transform-origin:left}
-.vs button.on .fill{transform:scaleX(1);transition:transform .5s linear}
 .vs .x{position:absolute;left:50%;top:38px;transform:translateX(-50%);width:34px;height:34px;border-radius:17px;background:var(--navy);color:var(--gold);font:800 12px 'Archivo',sans-serif;display:flex;align-items:center;justify-content:center;border:3px solid #fff;pointer-events:none}
 .ev-foot{padding:8px 16px 12px;font-size:12.5px;color:var(--muted);text-align:center;border-top:1px solid var(--line)}
 .done{display:flex;gap:10px;align-items:flex-start}
@@ -283,6 +278,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:14px;ba
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .toast{position:absolute;left:16px;right:16px;max-width:520px;margin:0 auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:30;background:var(--navy);color:#fff;border-radius:12px;padding:12px 14px;font-weight:600;font-size:14.5px;line-height:1.4;box-shadow:0 8px 24px rgba(11,30,59,.3);animation:pop .3s;border-left:4px solid var(--gold)}
 .toast.bad{border-left-color:var(--red)}.toast.good{border-left-color:var(--up-d)}
+/* dans une feuille ou sur l’écran de résultat, le message prend sa place dans le texte au lieu de le recouvrir */
+.toast.inl{position:relative;left:auto;right:auto;bottom:auto;max-width:none;margin:0;pointer-events:auto;box-shadow:none;animation:fade .3s;flex:none}
 .tip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:10;width:50px;height:50px;border-radius:25px;background:var(--red);color:#fff;border:0;font:800 25px 'Archivo',sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(200,16,46,.35);animation:pulse 2s ease-in-out infinite}
 .tip[data-seen="1"]{animation:none}
 .tip .n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:var(--navy);font:700 12px 'Public Sans',sans-serif;display:flex;align-items:center;justify-content:center}
@@ -340,8 +337,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:14px;ba
 .step{display:flex;align-items:center;gap:6px;flex:none}
 .step button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font:700 20px 'Public Sans',sans-serif;cursor:pointer;color:var(--ink)}
 .step b{min-width:24px;text-align:center;font-family:'IBM Plex Mono',monospace}
-.fcast{position:sticky;bottom:0;z-index:5}
-.fcast .card{box-shadow:0 -6px 20px rgba(11,30,59,.25);gap:6px;display:flex;flex-direction:column;padding:10px 12px}
+.fcast{position:sticky;bottom:-90px;z-index:5}
+.fcast .card{box-shadow:0 -6px 20px rgba(11,30,59,.25);gap:6px;display:flex;flex-direction:column;padding:8px 12px}
+.fc-top{display:flex;align-items:center;gap:8px}.fc-top .fc-r{flex:1;min-width:0;display:flex;flex-direction:column}.fc-top small{font-size:11px;color:var(--muted-d);text-transform:uppercase;letter-spacing:.05em;font-weight:700}.fc-top b{font-family:'IBM Plex Mono',monospace;font-size:13px;overflow-wrap:anywhere}
+.fc-more{flex:none;min-height:44px;min-width:44px;border-radius:10px;border:1.5px solid var(--line-d);background:transparent;color:#fff;font:600 13px 'Public Sans',sans-serif;cursor:pointer;padding:0 10px}
+.fcast:not(.open) .fc-det{display:none}
+@media (min-width:900px){.fcast{bottom:-40px}.fcast .fc-det{display:flex!important;flex-direction:column;gap:6px}.fc-more{display:none}}
 .fc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .fc3 div{display:flex;flex-direction:column;min-width:0}.fc3 small{font-size:11px;color:var(--muted-d);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
 .fc3 b{font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere}
@@ -478,6 +479,7 @@ var PARTN={h:['Julie','Camille','Sarah','Léa','Manon','Inès','Chloé'],f:['Tho
 /* ===== MOTEUR : secteurs (tous les paramètres d'entreprise, cahier des charges v3, §10) ===== */
 // Un seul objet pour tous les paramètres. Montants en euros de 2026, indexés par ST.cpi. Ajouter un secteur = une entrée ici + sa mécanique.
 // Paramètres de jeu (élasticités, tailles de marché, concurrence) : calibrés par balance:s4, ce ne sont pas des chiffres officiels.
+// Les prix du jeu sont hors taxes : la TVA française est neutre pour la société (elle la collecte et la reverse).
 var SECTORS={
  commerce:{n:'Marque et commerce',e:'🛍️',tag:'le stratège',on:true,
   d:'Tu crées une marque, tu choisis tes fournisseurs et tu gères ton stock : on commande avant de connaître la demande.',
@@ -490,42 +492,90 @@ var SECTORS={
    milieu:{n:'Milieu de gamme',eps:1.9,pm:1,qx:1,alpha:1,mat:1,vol:1,cy:1},
    premium:{n:'Premium',eps:1.4,pm:1.63,qx:1.25,alpha:1.7,mat:1.48,vol:.3,cy:2.2}},
   // cy : sensibilité à la conjoncture (demande × conjoncture^cy). En crise, les clients descendent en gamme : l'entrée de gamme en profite.
-  // Produits de départ (§5.1) : p = prix de marché du milieu de gamme ; c = coût unitaire chez un fournisseur européen ;
+  // Produits (§5.1) : p = prix de marché du milieu de gamme ; c = coût unitaire chez un fournisseur européen ;
   // mkt = marché de ta ville en unités par trimestre (milieu de gamme) ; hk = unités traitées par heure de travail (× le café) ;
-  // pv = taille des segments premium et entrée de gamme propre au produit (les soins premium sont un grand marché, le café premium une niche).
+  // pv = taille des segments premium et entrée de gamme propre au produit ; start = proposé à la création (les autres se lancent ensuite).
+  // duty = droits de douane à l'import depuis l'Asie (tarif extérieur commun de l'UE). TODO : taux à vérifier dans la base TARIC
+  // (Commission européenne) ; valeurs prudentes : t-shirts et sweats en maille ≈ 12 %, café torréfié ≈ 7,5 %, soins de beauté 0 %,
+  // accessoires et objets de déco ≈ 4 %.
   prods:{
-   vet:{n:'Vêtements',e:'👕',u:'pièce',us:'pièces',p:45,c:18,mkt:6400,hk:.3,pv:{premium:1,entree:1},d:'Sweats et t-shirts à ton nom. Gros ticket, stock encombrant.'},
-   cosm:{n:'Cosmétiques',e:'🧴',u:'flacon',us:'flacons',p:24,c:7.5,mkt:12000,hk:.55,pv:{premium:1.7,entree:.8},d:'Des soins naturels. Forte marge, clients exigeants sur la qualité.'},
-   cafe:{n:'Café de spécialité',e:'☕',u:'paquet',us:'paquets',p:12,c:5.4,mkt:24000,hk:1,pv:{premium:.6,entree:1.2},d:'Un café torréfié pour les particuliers. Petit prix, gros volumes.'}},
+   vet:{n:'Vêtements',e:'👕',u:'pièce',us:'pièces',p:45,c:18,mkt:6400,hk:.3,pv:{premium:1,entree:1},duty:.12,start:true,d:'Sweats et t-shirts à ton nom. Gros ticket, stock encombrant.'},
+   cosm:{n:'Cosmétiques',e:'🧴',u:'flacon',us:'flacons',p:24,c:7.5,mkt:12000,hk:.55,pv:{premium:1.7,entree:.8},duty:0,start:true,d:'Des soins naturels. Forte marge, clients exigeants sur la qualité.'},
+   cafe:{n:'Café de spécialité',e:'☕',u:'paquet',us:'paquets',p:12,c:5.4,mkt:24000,hk:1,pv:{premium:.6,entree:1.2},duty:.075,start:true,d:'Un café torréfié pour les particuliers. Petit prix, gros volumes.'},
+   acc:{n:'Accessoires',e:'👜',u:'pièce',us:'pièces',p:32,c:11,mkt:5200,hk:.45,pv:{premium:1.5,entree:.9},duty:.04,fsd:.45,d:'Sacs, bonnets et ceintures à ton nom. Profite de la notoriété de ta marque.'},
+   deco:{n:'Objets de déco',e:'🕯️',u:'objet',us:'objets',p:26,c:8.5,mkt:7000,hk:.5,pv:{premium:1.2,entree:1},duty:.04,fsd:.45,d:'Bougies et petits objets. Un cadeau facile, porté par les fêtes.'}},
   // Fournisseurs (§5.1) : cost = coût × (fret jusqu'à ton entrepôt compris) ; q = qualité ; moq = minimum de commande (× hk) ;
   // lead = délai en trimestres ; late = risque de retard d'un trimestre ; pay = délai de paiement en jours (0 = à la commande).
-  // TODO : droits de douane à l'import d'Asie (tarif douanier de l'UE, selon le produit) à vérifier avant l'étape B ; non comptés.
   sup:{
    fr:{n:'France',e:'🇫🇷',cost:1.2,q:1.12,moq:150,lead:0,late:.03,pay:30,d:'Cher, très bonne qualité, livré dans le trimestre.'},
    eu:{n:'Europe',e:'🇪🇺',cost:1,q:1,moq:400,lead:0,late:.08,pay:45,d:'Le bon compromis. Livré dans le trimestre.'},
-   as:{n:'Asie',e:'🌏',cost:.68,q:.8,moq:1500,lead:1,late:.15,pay:0,d:'Le moins cher, mais payé à la commande et livré le trimestre suivant. Qualité moindre.'}},
-  // Zones (§4.6, étape A : Ville et Région) : size = taille du marché (× la ville) ; comp = concurrence (attractivité cumulée des
-  // concurrents) ; trans = livraison et frais de paiement par unité (× le prix de marché) ; entry = coût d'ouverture ; adq = adéquation du positionnement.
+   as:{n:'Asie',e:'🌏',cost:.68,q:.8,moq:1500,lead:1,late:.15,pay:0,d:'Le moins cher, mais payé à la commande, livré le trimestre suivant et soumis aux droits de douane. Qualité moindre.'}},
+  // Zones (§4.6) : size = taille du marché (× ta ville) ; pm = prix de marché (× ta ville) ; comp = concurrence (attractivité cumulée
+  // des concurrents) ; trans = transport et frais de paiement par unité (× le prix de marché du produit) ; entry = coût d'ouverture
+  // (dépôt, référencement, traduction, normes), amorti sur 8 trimestres ; shops = boutiques pour couvrir la zone ; local = presse locale possible.
+  // vat : ventes à distance dans l'UE au-delà de 10 000 € par an (seuil unique UE) : TVA du pays de l'acheteur, déclarée au guichet
+  // unique (OSS). Source : impots.gouv.fr, « Suis-je concerné ? » (guichet de TVA UE), vérifié le 14 novembre 2026. TODO : taux moyen
+  // des pays clients à vérifier (≈ 21,5 % contre 20 %, valeur prudente) : à prix égal pour le client, tu touches ≈ 1,2 % de moins.
+  // duty : hors UE, l'export est exonéré de TVA française, mais tu livres droits acquittés : droits et taxes d'import du pays de destination.
+  // TODO : moyenne prudente de 10 % du prix, à vérifier selon les pays visés.
   zones:{
-   ville:{n:'Ta ville',size:1,comp:11,trans:.08,entry:0,adq:{entree:.95,milieu:1,premium:1.12}},
-   region:{n:'Ta région',size:4,comp:22,trans:.12,entry:15000,adq:{entree:1.05,milieu:1,premium:.8}}},
-  zoneOrder:['ville','region'],
-  // Notoriété (§4.3) : N ← N × (1 − usure) + k × √(promo / marché en €) + bouche-à-oreille × part de marché × qualité.
-  N:{wear:.15,k:1.2,wom:.4,max:4},
+   ville:{n:'Ta ville',e:'🏙️',in:'dans ta ville',size:1,pm:1,comp:11,trans:.08,entry:0,vat:1,duty:0,shops:1,local:true,adq:{entree:.95,milieu:1,premium:1.12}},
+   region:{n:'Ta région',e:'🗺️',in:'dans ta région',size:4,pm:1,comp:22,trans:.12,entry:15000,vat:1,duty:0,shops:3,local:true,adq:{entree:1.05,milieu:1,premium:.8}},
+   france:{n:'La France',e:'🇫🇷',in:'en France',size:22,pm:1,comp:250,fit:.25,trans:.14,entry:60000,fix:4000,vat:1,duty:0,shops:20,adq:{entree:1.05,milieu:1,premium:.95}},
+   europe:{n:'L’Europe',e:'🇪🇺',in:'en Europe',size:120,pm:1.06,comp:450,fit:.45,trans:.2,entry:150000,fix:10000,vat:.988,duty:0,shops:0,adq:{entree:.95,milieu:1,premium:1.05}},
+   inter:{n:'L’international',e:'🌍',in:'à l’international',size:600,pm:1.2,comp:1400,fit:.7,trans:.3,entry:300000,fix:20000,vat:1,duty:.1,shops:0,adq:{entree:.85,milieu:1,premium:1.2}}},
+  // fix : frais fixes par mois d'une zone lointaine (prestataire logistique, service client, conformité). TODO : valeurs prudentes à vérifier.
+  // fit : accueil de ta marque dans la zone (écart-type en log), tiré à l'ouverture et révélé après deux trimestres : s'exporter est un pari.
+  zoneOrder:['ville','region','france','europe','inter'],
+  // Canaux de vente (§4.6, §5.1) : r = part du marché d'une zone que le canal touche (accès = 1 − Π(1 − r), ramené au site seul) ;
+  // take = ce que le canal garde sur le prix. Places de marché : commission de 15 % (TODO : barème des places de marché à vérifier par
+  // catégorie et par prix, de 5 à 15 % selon des relevés privés ; valeur prudente : le haut de la fourchette) et abonnement de 39 € HT
+  // par mois (relevés privés concordants, à vérifier). Revendeurs : on leur vend environ 50 % sous le prix public (cahier des charges v3,
+  // §5.1), payés à 60 jours (plafond légal, Code de commerce L441-10) ; livrés en gros, le transport par unité coûte moitié moins.
+  // Boutiques : un bail commercial (TODO : loyer de 2,5 fois un T2 de ta ville, valeur prudente), un·e vendeur·se, 20 000 € d'agencement
+  // amortis sur 5 ans (TODO : valeur prudente) ; une vitrine rend la marque plus attirante dans la zone couverte.
+  ch:{
+   site:{n:'Ton site',e:'🛒',r:.5,take:0,d:'Toujours ouvert. Tu gardes tout le prix.'},
+   mp:{n:'Places de marché',e:'🏬',r:.35,take:.15,sub:39,d:'Beaucoup plus de clients, mais 15 % de commission et 39 € d’abonnement par mois.'},
+   rev:{n:'Revendeurs',e:'🤝',r:.35,take:.5,pay:60,transF:.5,d:'Des boutiques vendent ta marque : du volume, mais tu leur vends à moitié prix et ils paient à 60 jours.'},
+   shop:{n:'Boutiques',e:'🏪',r:.3,d:'Un bail, un·e vendeur·se, une vitrine qui attire : 1 boutique couvre ta ville, 3 de plus ta région, 20 de plus la France.'}},
+  shop:{rentK:2.5,fitout:20000,amortQ:20,vit:.15},
+  // Promotion par canal (§4.3) : k = efficacité (× √(budget / marché en €)) ; to = où va l'effet : notoriété durable (N, s'use de 15 %
+  // par trimestre), buzz (s'use de 55 %), référencement (s'use de 4 %), réseau professionnel (pro : les revendeurs te connaissent, 12 %).
+  promo:{
+   reseaux:{n:'Réseaux sociaux',e:'📱',k:1.2,to:{N:.5,buzz:.5},d:'Rapides, mais l’effet s’use vite.'},
+   influence:{n:'Influence',e:'🤳',k:1.5,to:{buzz:1},d:'Un pic de ventes à court terme, presque rien qui reste.'},
+   salons:{n:'Salons pro',e:'🎪',k:.9,to:{N:.5,pro:.5},d:'Lents mais durables. Les revendeurs te découvrent.'},
+   seo:{n:'Référencement',e:'🔎',k:.28,to:{seo:1},d:'Très lent au début, mais il dure des années.'},
+   presse:{n:'Presse locale',e:'📰',k:1.3,to:{N:1},local:true,d:'Bon marché et durable, seulement dans ta ville et ta région.'}},
+  // reach : se faire connaître d'un marché 22 fois plus grand ne coûte pas 22 fois plus cher (une campagne en ligne touche tout le pays) :
+  // le budget se compare au marché de ta ville × taille^0,6.
+  N:{wear:{N:.15,buzz:.55,seo:.04,pro:.12},wom:.4,max:4,reach:.6},
   noise:.14,                        // aléa de la demande, par zone et par trimestre (écart-type en log)
-  fit:.35,                          // accueil du produit par le marché, tiré à la création et caché (écart-type en log) : certains produits ne prennent pas
+  // Accueil de chaque produit par le marché, tiré à la création et révélé après 2 trimestres de ventes (écart-type en log).
+  // Une étude de marché (TODO : coût d'une étude pour une TPE à vérifier ; valeur prudente 2 000 €) l'annonce dès le départ, à ±7 % près.
+  fit:.2, study:{cost:2000,err:.07},
   ret:{base:.02,slope:.3,max:.25},  // retours et réclamations : base + pente × manque de qualité
   shrink:.025,                      // démarque (casse, vol, erreurs) par trimestre sur le stock, sans temps de gestion
   decote:{age:4,f:.5},              // un invendu de plus de 4 trimestres perd la moitié de sa valeur (§4.4)
-  // Capacité : unités traitées par trimestre (café ; × hk pour les autres produits). Le dirigeant à plein temps sur la production : 5 000.
-  capF:5000, capEmp:3000,
+  // Capacité : unités de café traitées par trimestre (un produit compte 1 / hk). Le dirigeant à plein temps sur la production : 6 500 (≈ 100 paquets par jour ouvré), un·e employé·e 4 000.
+  capF:6500, capEmp:4000,
   // Frais fixes par mois : local (loyer d'un T2 de ta ville, +15 % par salarié) ; assurance, expert-comptable, logiciels, site.
   // TODO : coût d'un expert-comptable et d'une assurance RC pro pour une SAS à vérifier ; valeur prudente 700 € par mois en tout.
-  rentK:1, rentStaff:.15, frais:700, launch:1200,
+  // pep : la première année, un local en pépinière d'entreprises à demi-tarif (TODO : loyers de pépinière à vérifier ; valeur prudente).
+  // lineCost : chaque produit en plus du premier (photos, fiches, gestion de la gamme et du stock), par mois ; launchP : lancer un produit
+  // (conception, prototypes, emballages, évaluation de sécurité des cosmétiques…). TODO : valeurs prudentes à vérifier.
+  // stretch : une marque est d’abord connue pour son produit phare ; sa notoriété ne compte qu’à 60 % pour les autres produits de la gamme.
+  stretch:.6, rentK:1, rentStaff:.15, frais:700, launch:1200, pep:{q:4,f:.5}, lineCost:800, launchP:15000, maxLines:4,
+  // Concurrence qui réagit (§4.1). Nouvel entrant : quand ta marge (EBE) dépasse 12 % et que ta part d'une zone dépasse 12 %, 15 % de
+  // risque par trimestre qu'un concurrent s'annonce ; il arrive le trimestre suivant (concurrence × 1,25, puis 2 % de moins par trimestre).
+  // Guerre des prix : si ton prix passe plus de 4 % sous le marché, les concurrents s'alignent sur 60 % de ta baisse (35 % du chemin par
+  // trimestre, jusqu'à −30 %) ; ils remontent quand tu remontes.
+  rival:{p:.15,minSh:.12,minMg:.12,hit:1.25,max:2.5,relax:.02,gap:.04,match:.6,follow:.35,back:.2,floor:.7},
   // Valorisation (§4.7) : base = multiple de l'EBE retraité. TODO : multiples de transactions de PME du commerce à vérifier
-  // (indices de transactions non cotées) ; valeur prudente 4. rec = récurrence du CA (clients qui ne reviennent pas forcément) ;
+  // (indices de transactions non cotées) ; valeur prudente 3,5. Une marque forte se vend plus cher (facteur « Marque »). rec = récurrence du CA (clients qui ne reviennent pas forcément) ;
   // dirNorm = coût normal d'un dirigeant remplaçant, par an (euros de 2026).
-  val:{base:4,rec:.95,dirNorm:54000}
+  val:{base:3.5,rec:.95,dirNorm:54000}
  },
  resto:{n:'Restauration',e:'🍽️',tag:'l’accessible',on:false,d:'Étape C.'},
  btp:{n:'BTP',e:'🏗️',tag:'le tendu',on:false,d:'Étape D.'},
@@ -536,7 +586,7 @@ var SECTORS={
 // TODO : vérifier sur le simulateur de l'URSSAF ; les autres rôles (salaires bruts usuels × 1,3 à 1,45) sont des valeurs prudentes à vérifier
 // sur les conventions collectives du commerce. Recruter coûte 1 mois de salaire, se séparer de quelqu'un 2 mois.
 var ROLES={
-  emp:{n:'Employé·e logistique',e:'📦',c:1970,d:'Prépare et expédie : +3 000 unités par trimestre (café).'},
+  emp:{n:'Employé·e logistique',e:'📦',c:1970,d:'Prépare et expédie : +4 000 unités par trimestre (café).'},
   com:{n:'Commercial·e',e:'🤝',c:3300,d:'Fait connaître la marque : attractivité en hausse dans tes zones.'},
   man:{n:'Chef·fe d’équipe',e:'🧑‍💼',c:4300,d:'Encadre 8 personnes : sans lui ou elle, une grosse équipe perd en efficacité.'},
   cad:{n:'Directeur·rice des opérations',e:'🎓',c:7200,d:'Indispensable au-delà de 25 personnes. Rend la boîte moins dépendante de toi.'}
@@ -545,6 +595,11 @@ var ROLE_K=['emp','com','man','cad'];
 // Rémunération du président de SAS (assimilé salarié) : environ 80 % de charges sur le net, soit un coût de 1,8 × le net.
 // Ordre de grandeur utilisé depuis la v2 ; TODO : à vérifier sur le simulateur de l'URSSAF.
 var DIR_COST=1.8;
+// ACRE (aide aux créateurs) : 12 mois d’exonération partielle des cotisations du président de SAS ; depuis 2026, 25 % des cotisations
+// Urssaf éligibles (hors retraite complémentaire) sous 75 % du plafond de la Sécurité sociale. Sources : relevés de cabinets (Clementine,
+// Hayot Expertise, Weblex), 14 novembre 2026. TODO : à vérifier sur urssaf.fr ; valeur prudente : coût de 1,7 × le net la première année.
+var ACRE_COST=1.7;
+function dirCost(B){ return B&&iqOf(B)<4?ACRE_COST:DIR_COST; }
 /* ===== MOTEUR : placements ===== */
 var ENV={
   livret:{n:'Livret A',e:'🐷'},
@@ -589,13 +644,13 @@ function badYear(a,x){ if (a.fixed) return 0; var r=a.mu+a.b*(-.25-.07)-1.3*a.i;
 
 
 /* ===== MOTEUR : état ===== */
-var SAVE_V=3;
+var SAVE_V=4;
 function fresh(){ return {v:SAVE_V,seed:1,rs:1,sexe:'h',pseudo:'',city:'lille',start:'auto',prof:'',home:'coloc',fmt:'standard',endY:Y0+STD_YEARS-1,
   year:Y0,q:1,age:A0,cpi:1,eco:{infl:.015,rate:.02,livA:.015,mort:.033,m:0,crash:false},ecoY:null,
   cash:0,livret:0,env:{pea:{open:0,hold:{},dep:0},cto:{open:0,hold:{}},av:{open:0,hold:{}},pee:{open:0,hold:{},lots:[]}},
   props:[],owned:{},subs:0,hum:65,couple:null,partner:'',pInc:0,married:false,kids:0,rep:50,
   job:null,biz:null,cho:null,surend:null,debts:[],doss:[],ev:null,evDone:'',evY:{},flags:{},bizPast:[],
-  xp:0,ach:{},hist:[],log:[],seenTips:{},yr:null,last:{r:{}},une:null,over:false,konami:false,flow:{},humH:[]}; }
+  fits:null,xp:0,ach:{},hist:[],log:[],seenTips:{},yr:null,last:{r:{}},une:null,over:false,konami:false,flow:{},humH:[]}; }
 function yrFresh(){ return {inv:0,out:0,shop:0,casino:0,tax:0,ev:'',div:0,divTax:0,prime:0,primeTax:0,start:0}; }
 function g(m,f){ return ST&&ST.sexe==='f'?f:m; }
 // Accords : « Chargé·e », « Infirmier·ère », « Développeur·se », « Directeur·rice », « patron·ne », « sportif·ve ».
@@ -708,7 +763,7 @@ function newGame(o){ ST=fresh(); ST.seed=(o.seed>>>0)||1; ST.rs=ST.seed; ST.sexe
   if (P.stu){ ST.debts.push({k:'stu',t:'Prêt étudiant (école de commerce)',left:P.stu,mens:Math.round(mensu(P.stu,STU_RATE,120)*100)/100,rate:STU_RATE}); }
   ST.prof='';
   ST.hum=clamp(66+(ST.home==='coloc'?5:ST.home==='parents'?-6:2),0,100);
-  ST.ecoY=drawEco();
+  ST.ecoY=drawEco(); ST.fits=drawFits();
   ST.hist=[{y:Y0-1,n:Math.round(net()),r:Math.round(net())}];
   logL('Début à '+city().n+' · '+P.n);
   ST.une=yearNews(); ST.ev=pickEvent(); ST.yr.start=net();
@@ -716,240 +771,377 @@ function newGame(o){ ST=fresh(); ST.seed=(o.seed>>>0)||1; ST.rs=ST.seed; ST.sexe
 
 /* ===== MOTEUR : entreprise, outils ===== */
 function SEC(B){ return SECTORS[(B||ST.biz).sector]; }
+function PRODK(B,p){ return SEC(B).prods[p]; }
 function PROD(B){ B=B||ST.biz; return SEC(B).prods[B.prod]; }
+function lineKeys(B){ return Object.keys(B.lines); }
+function startProds(){ var S=SECTORS.commerce; return Object.keys(S.prods).filter(function(p){ return S.prods[p].start; }); }
 // Argent de la société : tout mouvement passe par bizCash(montant, catégorie). Invariant : B.cash = Σ B.flow.
 // La trésorerie de la société et l'argent perso sont strictement séparés : seuls le salaire, la prime, les dividendes,
 // l'apport (capital ou compte courant d'associé) et son remboursement passent de l'un à l'autre.
 function bizCash(d,cat,B){ B=B||ST.biz; if (!d) return; d=Math.round(d*100)/100; B.cash=Math.round((B.cash+d)*100)/100; cat=cat||'autre'; B.flow[cat]=Math.round(((B.flow[cat]||0)+d)*100)/100; }
 function staffOf(T){ return T.emp+T.com+T.man+T.cad; }
 function teamCost(T){ var t=0; ROLE_K.forEach(function(r){ t+=T[r]*ROLES[r].c; }); return t*ST.cpi; } // par mois
-function pmOf(B,pos){ return PROD(B).p*SEC(B).pos[pos||B.pos].pm*ST.cpi; }                 // prix de marché, euros courants
-function unitCost(B,sup,pos){ var S=SEC(B); return PROD(B).c*S.sup[sup].cost*S.pos[pos].mat*ST.cpi; }
-function moqOf(B,sup){ return Math.max(10,Math.round(SEC(B).sup[sup].moq*PROD(B).hk/10)*10); }
-function stockN(B){ return sum(B.lots,function(l){return l.n;}); }
-function stockV(B){ return sum(B.lots,function(l){return l.n*l.uc;}); }
-function pipeN(B){ return sum(B.pipe,function(l){return l.n;}); }
+function pmOf(B,pos,p){ return SEC(B).prods[p||B.prod].p*SEC(B).pos[pos||B.pos].pm*ST.cpi; }                 // prix de marché (ta ville), euros courants
+// Coût unitaire : produit × fournisseur × positionnement ; depuis l'Asie, droits de douane à l'import en plus.
+function unitCost(B,sup,pos,p){ var S=SEC(B), P=S.prods[p||B.prod]; return P.c*S.sup[sup].cost*S.pos[pos].mat*(S.sup[sup].lead?1+(P.duty||0):1)*ST.cpi; }
+// Remises sur volume : au-delà de 10 fois le minimum de commande, le coût unitaire baisse (−7 % à chaque fois que la quantité est multipliée
+// par 2,7), jusqu'à −30 %. Économies d'échelle : la croissance rend plus rentable. TODO : barèmes de remises à vérifier ; valeur du jeu.
+function volDisc(B,sup,p,n){ var r=n/(10*moqOf(B,sup,p)); return r>1?Math.max(.7,Math.pow(r,-.07)):1; }
+function moqOf(B,sup,p){ return Math.max(10,Math.round(SEC(B).sup[sup].moq*SEC(B).prods[p||B.prod].hk/10)*10); }
+function stockN(B,p){ if (p) return B.lines[p]?sum(B.lines[p].lots,function(l){return l.n;}):0; return sum(lineKeys(B),function(k){ return stockN(B,k); }); }
+function stockV(B,p){ if (p) return sum(B.lines[p].lots,function(l){return l.n*l.uc;}); return sum(lineKeys(B),function(k){ return stockV(B,k); }); }
+function pipeN(B,p){ if (p) return B.lines[p]?sum(B.lines[p].pipe,function(l){return l.n;}):0; return sum(lineKeys(B),function(k){ return pipeN(B,k); }); }
+function pipeV(B,p){ if (p) return sum(B.lines[p].pipe,function(l){return l.n*l.uc;}); return sum(lineKeys(B),function(k){ return pipeV(B,k); }); }
 function payablesV(B){ return sum(B.payables,function(p){return p.a;}); }
+function recvV(B){ return sum(B.recv,function(r){return r.a;}); }
 function bankLeft(B){ return B.bank?B.bank.left:0; }
-function odLimit(B){ var H=B.hist.slice(-4); return Math.max(5000*ST.cpi,.15*sum(H,function(h){return h.ca;})); }
+// En crise (krach de l'année), les banques resserrent le crédit : découvert autorisé divisé par deux.
+function odLimit(B){ var H=B.hist.slice(-4), E=ST.q>1?ST.ecoY:null, f=E&&E.crash?.5:1; return Math.max(5000*ST.cpi,.15*f*sum(H,function(h){return h.ca;})); }
 function isCalc(base){ return base>0?Math.min(base,IS_CAP)*IS_LOW+Math.max(0,base-IS_CAP)*IS_HIGH:0; }
 function qpay(L,ra,n){ var r=ra/4; return r?L*r/(1-Math.pow(1+r,-n)):L/n; }
 // Conjoncture (§4.1) : le cycle lent partagé avec la Bourse du jeu (le marché actions de l'année).
 function conjOf(E){ if (!E) return 1; if (E.crash) return .86; if (E.m<0) return .94; return clamp(1+.25*(E.m-.07),.97,1.05); }
 function conjName(E){ return !E?'normale':E.crash?'crise':E.m<0?'ralentissement':E.m>.18?'euphorie':'normale'; }
 function knownE(){ return ST.q>1&&ST.ecoY?ST.ecoY:ST.eco; } // ce que le joueur sait : l'an dernier, ou cette année après le T1
+// « La France » → « la France » (seule la première lettre change).
+function lc(n){ return n.charAt(0).toLowerCase()+n.slice(1); }
+function zoneIn(z){ return SECTORS.commerce.zones[z].in; }
+function zoneFresh(open){ return {open:!!open,N:0,buzz:0,seo:0,pro:0,cx:1,pw:1,fit:1,fitEst:1,n:0}; }
+function notOf(Zs){ return 1+Zs.N+Zs.buzz+Zs.seo; }
+function zoneFix(B){ return sum(openZones(B),function(z){ return SEC(B).zones[z].fix||0; }); }
+function openZones(B){ return SEC(B).zoneOrder.filter(function(z){ return B.zones[z].open; }); }
+// Boutiques : elles couvrent les zones dans l'ordre (ville, puis région, puis France). Renvoie la couverture de chaque zone (0 à 1).
+function shopCov(B,n){ var S=SEC(B), left=n===undefined?B.shops:n, c={}; S.zoneOrder.forEach(function(z){ var need=S.zones[z].shops||0; if (!B.zones[z].open||!need){ c[z]=0; return; } var t=Math.min(left,need); c[z]=t/need; left-=t; }); return c; }
+function maxShops(B){ return sum(openZones(B),function(z){ return SEC(B).zones[z].shops||0; }); }
+function shopMonthly(B){ return (city().rent.t2*SEC(B).shop.rentK+ROLES.emp.c)*ST.cpi; }
+// Canaux (§4.6) : accès au marché d'une zone et répartition des ventes entre canaux.
+function chanMix(B,d,z,cov){ var C=SEC(B).ch, Zs=B.zones[z], r={site:C.site.r};
+  if (d.ch&&d.ch.mp) r.mp=C.mp.r;
+  if (d.ch&&d.ch.rev) r.rev=C.rev.r*clamp(.6+Zs.pro,0,1.4);
+  if (cov[z]>0) r.shop=C.shop.r*cov[z];
+  var pr=1, tot=0, f={}, c; for (c in r){ pr*=1-r[c]; tot+=r[c]; } for (c in r) f[c]=r[c]/tot;
+  return {A:(1-pr)/C.site.r,f:f}; }
 
 /* ===== MOTEUR : création de l'entreprise ===== */
 function bankMax(fp){ return Math.min(BANK_MAX*ST.cpi,BANK_LEV*Math.max(0,fp)); }
+// Accueil de chaque produit (tiré en début de partie et à chaque nouveau projet) et ce qu'en dirait une étude de marché.
+function drawFits(){ var S=SECTORS.commerce, F={}, E={}; Object.keys(S.prods).forEach(function(p){ F[p]=Math.round(Math.exp((S.prods[p].fsd||S.fit)*gauss())*1000)/1000; E[p]=Math.round(F[p]*Math.exp(S.study.err*gauss())*1000)/1000; }); return {f:F,e:E}; }
+function decFresh(B,sup){ var k=ST.cpi, o={}; o[B.prod]=0; return {pos:B.pos,px:1,sup:sup,order:o,promo:{ville:Math.round(1500*k/100)*100},pch:{ville:'reseaux'},ch:{mp:false,rev:false},shops:0,soldes:0,team:{emp:0,com:0,man:0,cad:0},time:{c:40,p:40,g:20},pay:0}; }
+function addLine(B,p){ B.lines[p]={lots:[],pipe:[],fit:ST.fits.f[p],fitEst:B.studied[p]||1,since:qi(),n:0,known:false}; if (B.dec) B.dec.order[p]=0; }
 // Stock de lancement conseillé : ce qui couvre la demande estimée jusqu'à la première livraison, au moins le minimum de commande.
-function launchStock(B,sup){ var S=SEC(B), D=forecastQ(B,B.dec||{pos:B.pos,px:1,sup:sup,order:0,promo:{ville:1500*ST.cpi,region:0},soldes:0,team:B.team,time:{c:40,p:40,g:20},pay:0},1,true).D, lead=S.sup[sup].lead;
-  return Math.max(moqOf(B,sup),Math.round(D*(1+lead)*1.05/10)*10); }
+function launchStock(B,sup,p){ p=p||B.prod; var S=SEC(B), D=forecastQ(B,B.dec||decFresh(B,sup),1,true).Dp[p], lead=S.sup[sup].lead;
+  return Math.max(moqOf(B,sup,p),Math.round(D*(1+lead)*1.05/10)*10); }
 function canCreate(){ return !ST.over&&!ST.biz&&(ST.prof===''||ST.prof==='chomage'||ST.prof==='salarie')&&ST.age<58; }
-// o = {name, prod, pos, sup, put (ton épargne), honor (prêt d'honneur), bank (prêt bancaire)}
+// o = {name, prod, pos, sup, put (ton épargne), honor (prêt d'honneur), bank (prêt bancaire), study (étude de marché)}
 function createBiz(o){ if (!canCreate()) return null; var S=SECTORS.commerce, k=ST.cpi; o=o||{};
-  var prod=S.prods[o.prod]?o.prod:'cafe', pos=S.pos[o.pos]?o.pos:'milieu', sup=S.sup[o.sup]?o.sup:'eu';
+  var prod=S.prods[o.prod]&&S.prods[o.prod].start?o.prod:'cafe', pos=S.pos[o.pos]?o.pos:'milieu', sup=S.sup[o.sup]?o.sup:'eu';
   var put=Math.floor(clamp(o.put===undefined?ST.cash:o.put,0,Math.max(0,ST.cash))), honor=Math.round(clamp(o.honor||0,0,HONOR_MAX*k));
   if (put+honor<1000*k) return null;
   var bank=Math.round(clamp(o.bank||0,0,bankMax(put+honor)));
+  if (ST.flags.bizN||!ST.fits) ST.fits=drawFits();  // un nouveau projet : un nouveau marché à découvrir
   if (ST.prof==='salarie') ST.job=null;
   if (honor){ cash(honor,'honneur'); ST.debts.push({k:'honneur',t:'Prêt d’honneur (à 0 %)',left:honor,mens:Math.round(honor/HONOR_N*100)/100,rate:0}); }
   cash(-(put+honor),'apport');
   var B={sector:'commerce',name:String(o.name||BIZN[ST.seed%BIZN.length]).slice(0,28),prod:prod,pos:pos,born:ST.year,bornQ:qi(),cash:0,flow:{},share:1,capIn:put+honor,cca:0,
-    zones:{ville:{open:true,N:0},region:{open:false,N:0}},lots:[],pipe:[],payables:[],bank:null,team:{emp:0,com:0,man:0,cad:0},
-    hist:[],years:[],amort:[],lossCarry:0,ran:0,divs:0,mk:STARTS[ST.start].mk||0,dead:false,last:null};
+    zones:{},lines:{},ch:{mp:false,rev:false},shops:0,recv:[],payables:[],bank:null,team:{emp:0,com:0,man:0,cad:0},
+    hist:[],years:[],amort:[],lossCarry:0,ran:0,divs:0,mk:STARTS[ST.start].mk||0,dead:false,last:null,threat:null,studied:{},adj:null};
+  S.zoneOrder.forEach(function(z){ B.zones[z]=zoneFresh(z==='ville'); });
   bizCash(put+honor,'apport',B);
   if (bank){ bizCash(bank,'emprunt',B); B.bank={left:bank,rate:BANK_RATE,pmt:Math.round(qpay(bank,BANK_RATE,BANK_NQ)*100)/100}; }
   bizCash(-S.launch*k,'lancement',B);
+  // Étude de marché (payée par la société avant l'ouverture) : l'accueil de chaque produit de départ, à ±7 % près.
+  if (o.study){ bizCash(-S.study.cost*k,'etude',B); startProds().forEach(function(p){ B.studied[p]=ST.fits.e[p]; }); }
   var pay=r10(Math.min(1000*k,Math.max(0,(put+honor)/6)));
-  B.dec={pos:pos,px:1,sup:sup,order:0,promo:{ville:Math.round(1500*k/100)*100,region:0},soldes:0,team:{emp:0,com:0,man:0,cad:0},time:{c:40,p:40,g:20},pay:pay};
-  // L'accueil du marché est caché : le prévisionnel part de 1 et l'apprend trimestre après trimestre (B.fitEst).
-  B.fit=Math.round(Math.exp(S.fit*gauss())*1000)/1000; B.fitEst=1;
+  B.dec=decFresh(B,sup); B.dec.pay=pay; addLine(B,prod);
   ST.biz=B; ST.prof='chef'; ST.cho=null; B.pay=pay;
   // Commande de lancement : passée avant l'ouverture, elle est en stock au premier trimestre quel que soit le fournisseur.
-  var o0=Math.round(clamp(o.stock===undefined?launchStock(B,sup):o.stock,0,4*zoneMkt(B,'ville',pos))), uc0=unitCost(B,sup,pos);
-  if (o0>0){ B.lots.push({n:o0,uc:uc0,q:S.sup[sup].q*S.pos[pos].qx,age:0}); bizCash(-o0*uc0,'achats',B); }
-  B.dec.order=0; B.dec.order=suggestOrder(B,B.dec);
+  var o0=Math.round(clamp(o.stock===undefined?launchStock(B,sup):o.stock,0,4*zoneMkt(B,'ville',pos,prod))), uc0=unitCost(B,sup,pos,prod);
+  if (o0>0){ B.lines[prod].lots.push({n:o0,uc:uc0,q:S.sup[sup].q*S.pos[pos].qx,age:0}); bizCash(-o0*uc0,'achats',B); }
+  B.dec.order[prod]=suggestOrder(B,B.dec,prod);
   B.pay=B.dec.pay=r10(Math.max(pay,Math.min(2500*k,payNeeded())));
   ST.flags.bizN=(ST.flags.bizN||0)+1; (ST.achQ=ST.achQ||[]).push('boss');
-  logL('Création de '+B.name+' ('+S.prods[prod].n.toLowerCase()+')'+(bank?' · prêt bancaire de '+eur(bank):'')+(honor?' · prêt d’honneur de '+eur(honor):''));
+  logL('Création de '+B.name+' ('+S.prods[prod].n.toLowerCase()+')'+(o.study?' · étude de marché':'')+(bank?' · prêt bancaire de '+eur(bank):'')+(honor?' · prêt d’honneur de '+eur(honor):''));
   return B; }
 
 /* ===== MOTEUR : entreprise, le trimestre ===== */
-// Demande d'une zone (§4.1) : Marché × Saison × Conjoncture × Part de marché ; Part = Attractivité / (Attractivité + Concurrence).
-// Attractivité = (Prix / PrixMarché)^(−ε) × (Qualité / attendue)^α × (1 + Notoriété) × Adéquation × effet commercial.
-function attrParts(B,d,z,Qrel){ var S=SEC(B), Ps=S.pos[d.pos], Z=S.zones[z], T=B.team, n=staffOf(T);
+// Demande d'une zone et d'un produit (§4.1) : Marché × Saison × Conjoncture × Part de marché × Accès des canaux ;
+// Part = Attractivité / (Attractivité + Concurrence) ; Attractivité = (Prix / Prix des concurrents)^(−ε) × (Qualité / attendue)^α
+// × (1 + Notoriété) × Adéquation × effet commercial × accueil du produit × vitrine des boutiques.
+function attrParts(B,d,z,Qrel,fit,cov,zf,tr){ var S=SEC(B), Ps=S.pos[d.pos], Z=S.zones[z], Zs=B.zones[z], T=B.team, n=staffOf(T);
   var com=1+.25*(d.time.c/100)/(1+n/4)+.1*Math.sqrt(T.com);
-  return {price:Math.pow(d.px,-Ps.eps),qual:Math.pow(Math.max(.2,Qrel),Ps.alpha),not:1+B.zones[z].N,adq:Z.adq[d.pos],com:com}; }
+  return {price:Math.pow(d.px/Zs.pw,-Ps.eps),qual:Math.pow(Math.max(.2,Qrel),Ps.alpha),not:1+(notOf(Zs)-1)*(tr===undefined?1:tr),adq:Z.adq[d.pos],com:com,fit:fit*(zf===undefined?1:zf),vit:1+S.shop.vit*(cov[z]||0)}; }
+function attOf(a){ return a.price*a.qual*a.not*a.adq*a.com*a.fit*a.vit; }
 function shareOf(a,c){ return a/(a+c); }
-function stockQ(B){ var n=stockN(B); if (!n) return SEC(B).sup[B.dec?B.dec.sup:'eu'].q*SEC(B).pos[B.pos].qx; return sum(B.lots,function(l){return l.n*l.q;})/n; }
+function stockQ(B,p,sup){ var L=B.lines[p], n=stockN(B,p), S=SEC(B); if (!n) return S.sup[sup||'eu'].q*S.pos[B.pos].qx; return sum(L.lots,function(l){return l.n*l.q;})/n; }
+// Capacité en « unités de café » par trimestre : un produit en demande 1 / hk.
 function capacityOf(B,d){ var S=SEC(B), T=B.team, n=staffOf(T), over=Math.max(0,n-8*(1+T.man)), f=1/(1+.05*over); if (n>25&&!T.cad) f/=1+.03*(n-25);
-  return Math.round((S.capF*d.time.p/100+S.capEmp*T.emp*f)*PROD(B).hk); }
-function zoneMkt(B,z,pos){ var S=SEC(B), P=PROD(B); return P.mkt*S.zones[z].size*S.pos[pos].vol*((P.pv&&P.pv[pos])||1); } // unités par trimestre, hors saison
-// Retire n unités du stock, les plus anciennes d'abord ; renvoie leur coût.
-function takeStock(B,n){ var c=0; while (n>1e-9&&B.lots.length){ var l=B.lots[0], t=Math.min(n,l.n); c+=t*l.uc; l.n-=t; n-=t; if (l.n<1e-9) B.lots.shift(); } return c; }
-// Cœur du trimestre. Ne tire aucun hasard : les aléas arrivent dans X (noise par zone, late, conj). Sert au jeu et au prévisionnel (sur une copie).
-function runQuarter(B,d,X){ var S=SEC(B), P=PROD(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.year,q:q,why:[],al:[]};
+  return Math.round(S.capF*d.time.p/100+S.capEmp*T.emp*f); }
+function zoneMkt(B,z,pos,p){ var S=SEC(B), P=S.prods[p||B.prod]; return P.mkt*S.zones[z].size*S.pos[pos].vol*((P.pv&&P.pv[pos])||1); } // unités par trimestre, hors saison
+// Retire n unités du stock d'un produit, les plus anciennes d'abord ; renvoie leur coût.
+function takeStock(B,p,n){ var c=0, L=B.lines[p].lots; while (n>1e-9&&L.length){ var l=L[0], t=Math.min(n,l.n); c+=t*l.uc; l.n-=t; n-=t; if (l.n<1e-9) L.shift(); } return c; }
+// Cœur du trimestre. Ne tire aucun hasard : les aléas arrivent dans X (noise par zone, late, conj, fit par produit).
+// Sert au jeu et au prévisionnel (sur une copie).
+function runQuarter(B,d,X){ var S=SEC(B), k=ST.cpi, q=ST.q, iq=qi(), R={y:ST.year,q:q,why:[],al:[]}, keys=lineKeys(B), RV=S.rival;
   R.cash0=B.cash; R.bfr0=bfrOf(B);
   // 0. positionnement : en changer brouille ton image
-  if (d.pos!==B.pos){ S.zoneOrder.forEach(function(z){ B.zones[z].N*=.7; }); R.why.push({k:'v',t:'Tu passes en '+S.pos[d.pos].n.toLowerCase()+' : ton image se brouille, −30 % de notoriété.'}); B.pos=d.pos; }
+  if (d.pos!==B.pos){ S.zoneOrder.forEach(function(z){ var Zs=B.zones[z]; Zs.N*=.7; Zs.buzz*=.7; Zs.seo*=.7; }); R.why.push({k:'v',t:'Tu passes en '+S.pos[d.pos].n.toLowerCase()+' : ton image se brouille, −30 % de notoriété partout.'}); B.pos=d.pos; }
   var Ps=S.pos[B.pos];
-  // 1. équipe : embauches (1 mois de salaire) et départs (2 mois)
+  // 1. équipe (recruter : 1 mois de salaire ; se séparer : 2 mois) et boutiques (agencement amorti ; fermer : 3 mois de loyer)
   var hire=0; ROLE_K.forEach(function(r){ var dn=d.team[r]-B.team[r]; if (dn>0) hire+=dn*ROLES[r].c*k; if (dn<0) hire+=-dn*ROLES[r].c*k*2; B.team[r]=d.team[r]; });
+  var dS=d.shops-B.shops; if (dS>0){ var fo=dS*S.shop.fitout*k; bizCash(-fo,'boutiques',B); B.amort.push({a:fo/S.shop.amortQ,n:S.shop.amortQ}); R.shopIn=fo; } if (dS<0) hire+=-dS*city().rent.t2*S.shop.rentK*k*3;
   if (hire) bizCash(-hire,'recrutement',B);
-  B.pay=d.pay;
+  B.shops=d.shops; B.ch={mp:!!d.ch.mp,rev:!!d.ch.rev}; B.pay=d.pay;
   // 2. découvert du trimestre précédent : agios
   var odInt=B.cash<0?-B.cash*OD_RATE/4:0;
-  // 3. fournisseurs : ce qui est dû ce trimestre, livraisons attendues, nouvelle commande
+  // 3. concurrents : l'entrant annoncé arrive ; guerre des prix si tu casses les tiens
+  S.zoneOrder.forEach(function(z){ var Zs=B.zones[z]; Zs.cx=Math.round((1+(Zs.cx-1)*(1-RV.relax))*1000)/1000; });
+  if (B.threat&&B.threat.at<=iq){ var tz=B.threat.z; B.zones[tz].cx=Math.min(RV.max,Math.round(B.zones[tz].cx*RV.hit*1000)/1000); R.entrant=tz; B.threat=null; }
+  R.war=[]; openZones(B).forEach(function(z){ var Zs=B.zones[z], p0=Zs.pw; var tg=d.px<1-RV.gap?Math.max(RV.floor,1-RV.match*(1-d.px)):1; Zs.pw=tg<Zs.pw?Zs.pw+RV.follow*(tg-Zs.pw):Math.min(1,Zs.pw+RV.back*(tg-Zs.pw)); Zs.pw=Math.round(Zs.pw*1000)/1000; if (Zs.pw<p0-.004) R.war.push(z); });
+  // 4. clients et fournisseurs : ce qui est dû ce trimestre, livraisons attendues, nouvelles commandes
   var due=0; B.payables=B.payables.filter(function(p){ if (p.at<=iq){ due+=p.a; return false; } return true; }); if (due) bizCash(-due,'fournisseurs',B);
-  var arr=0; B.pipe=B.pipe.filter(function(l){ if (l.at<=iq){ B.lots.push({n:l.n,uc:l.uc,q:l.q,age:0}); arr+=l.n; return false; } return true; });
-  R.arrived=arr; R.ordered=0;
-  if (d.order>0){ var sp=S.sup[d.sup], uc=unitCost(B,d.sup,B.pos), lq=sp.q*Ps.qx, lead=sp.lead+(X.late?1:0), amt=d.order*uc;
+  var rin=0; B.recv=B.recv.filter(function(r){ if (r.at<=iq){ rin+=r.a; return false; } return true; }); if (rin) bizCash(rin,'clients',B); R.rin=rin;
+  R.arrived=0; R.ordered=0; R.orderAmt=0; R.late=!!X.late;
+  keys.forEach(function(p){ var L=B.lines[p]; L.pipe=L.pipe.filter(function(l){ if (l.at<=iq){ L.lots.push({n:l.n,uc:l.uc,q:l.q,age:0}); R.arrived+=l.n; return false; } return true; }); });
+  var sp=S.sup[d.sup], lead=sp.lead+(X.late?1:0); R.lead=lead;
+  keys.forEach(function(p){ var n=(d.order&&d.order[p])||0; if (n<=0) return; var L=B.lines[p], uc=unitCost(B,d.sup,B.pos,p)*volDisc(B,d.sup,p,n), lq=sp.q*Ps.qx, amt=n*uc;
     // Retard : chez un fournisseur qui livre dans le trimestre, la moitié de la commande glisse au trimestre suivant ; d'Asie, tout glisse.
-    if (sp.lead===0){ var now=X.late?Math.round(d.order/2):d.order; B.lots.push({n:now,uc:uc,q:lq,age:0}); R.arrived+=now; if (d.order>now) B.pipe.push({n:d.order-now,uc:uc,q:lq,at:iq+1}); }
-    else B.pipe.push({n:d.order,uc:uc,q:lq,at:iq+lead});
+    if (sp.lead===0){ var now=X.late?Math.round(n/2):n; L.lots.push({n:now,uc:uc,q:lq,age:0}); R.arrived+=now; if (n>now) L.pipe.push({n:n-now,uc:uc,q:lq,at:iq+1}); }
+    else L.pipe.push({n:n,uc:uc,q:lq,at:iq+lead});
     var f0=sp.pay===0?1:Math.max(0,1-sp.pay/90); bizCash(-amt*f0,'achats',B); if (f0<1) B.payables.push({a:Math.round(amt*(1-f0)*100)/100,at:iq+1});
-    R.ordered=d.order; R.orderAmt=amt; R.late=!!X.late; R.lead=lead; }
-  // 4. demande par zone
-  var Q=stockQ(B), Qrel=Q/Ps.qx, Dz={}, D=0, F={};
-  S.zoneOrder.forEach(function(z){ if (!B.zones[z].open) return; var a=attrParts(B,d,z,Qrel), att=a.price*a.qual*a.not*a.adq*a.com, c=S.zones[z].comp;
-    att*=X.fit; var M=zoneMkt(B,z,B.pos)*S.season[q-1]*Math.pow(X.conj,Ps.cy), sh=shareOf(att,c), dz=M*sh*(X.noise[z]||1);
-    Dz[z]=dz; D+=dz; F[z]={a:a,att:att,c:c,sh:sh,M:M,dz:dz}; });
-  // 5. capacité et ventes
-  var cap=capacityOf(B,d), stock=stockN(B), sold=Math.min(D,cap,stock), lostStock=Math.max(0,Math.min(D,cap)-stock), lostCap=Math.max(0,D-cap);
-  var price=pmOf(B)*d.px, retRate=clamp(S.ret.base+S.ret.slope*Math.max(0,1-Qrel),S.ret.base,S.ret.max);
-  var cogs=takeStock(B,sold), ca=sold*price*(1-retRate), retE=sold*price*retRate, trans=0;
-  S.zoneOrder.forEach(function(z){ if (Dz[z]) trans+=sold*Dz[z]/D*PROD(B).p*S.pos[B.pos].pm*k*S.zones[z].trans; });
-  // 6. soldes (T1 et T3) : on écoule le stock restant à prix cassé
+    R.ordered+=n; R.orderAmt+=amt; });
+  // 5. demande par produit, par zone et par canal
+  var cov=shopCov(B), mix={}, F={}, Dp={}, Q={}, D=0;
+  openZones(B).forEach(function(z){ mix[z]=chanMix(B,d,z,cov); });
+  keys.forEach(function(p){ var Qp=stockQ(B,p,d.sup)/Ps.qx; Q[p]=Qp; Dp[p]=0; F[p]={};
+    for (var z in mix){ var Z=S.zones[z], a=attrParts(B,d,z,Qp,X.fit[p]||1,cov,X.zf?X.zf[z]:B.zones[z].fitEst,p===B.prod?1:S.stretch), att=attOf(a), c=Z.comp*B.zones[z].cx;
+      var M=zoneMkt(B,z,B.pos,p)*S.season[q-1]*Math.pow(X.conj,Ps.cy), sh=shareOf(att,c), dz=M*sh*mix[z].A*(X.noise[z]||1);
+      F[p][z]={a:a,att:att,c:c,sh:sh,M:M,dz:dz}; Dp[p]+=dz; } D+=Dp[p]; });
+  // 6. capacité et ventes : l'équipe prépare ce qui est demandé et en stock, au prorata si elle sature
+  var cap=capacityOf(B,d), W=0, av={}; keys.forEach(function(p){ av[p]=Math.min(Dp[p],stockN(B,p)); W+=av[p]/S.prods[p].hk; });
+  var scl=W>cap?cap/Math.max(1e-9,W):1, sold={}, soldT=0, workS=0, lostStock=0, lostCap=0, lostStockE=0, lostCapE=0, Lp={};
+  keys.forEach(function(p){ var px=pmOf(B,B.pos,p)*d.px; sold[p]=av[p]*scl; soldT+=sold[p]; workS+=sold[p]/S.prods[p].hk;
+    var ls=Math.max(0,Dp[p]-stockN(B,p)), lc=av[p]-sold[p]; lostStock+=ls; lostCap+=lc; lostStockE+=ls*px; lostCapE+=lc*px; Lp[p]={ls:ls,lc:lc}; });
+  var ca=0, cogs=0, trans=0, duty=0, retE=0, comm=0, deferred=0, caZ={}, caC={}, retW=0;
+  keys.forEach(function(p){ var P=S.prods[p], s=sold[p]; if (s<=0) return; var retRate=clamp(S.ret.base+S.ret.slope*Math.max(0,1-Q[p]),S.ret.base,S.ret.max); retW+=retRate*s;
+    cogs+=takeStock(B,p,s);
+    for (var z in F[p]){ var o=F[p][z], sz=Dp[p]>0?s*o.dz/Dp[p]:0, Z=S.zones[z], pz=pmOf(B,B.pos,p)*Z.pm*d.px, mz=mix[z];
+      for (var c in mz.f){ var n=sz*mz.f[c], C=S.ch[c], gross=n*pz*Z.vat, rv=gross*(1-retRate), cm=rv*(C.take||0), nt=rv-cm;
+        ca+=nt; retE+=gross*retRate; comm+=cm; caZ[z]=(caZ[z]||0)+nt; caC[c]=(caC[c]||0)+nt;
+        trans+=n*P.p*Ps.pm*k*Z.trans*(C.transF||1); duty+=n*pz*Z.duty; if (C.pay) deferred+=nt*Math.min(1,C.pay/90); } } });
+  // 7. soldes (T1 et T3) : on écoule le stock en trop à prix cassé
   var sol={n:0,ca:0};
-  if (S.soldes[q-1]&&d.soldes>0&&stockN(B)>0){ var rr=d.soldes, sn=Math.min(stockN(B),D*1.8*rr, Math.max(0,cap-sold)+D*.5); sn=Math.max(0,Math.floor(sn));
-    if (sn>0){ cogs+=takeStock(B,sn); sol.n=sn; sol.ca=sn*price*(1-rr)*(1-retRate); ca+=sol.ca; trans+=sn*PROD(B).p*Ps.pm*k*S.zones.ville.trans;
-      if (B.pos==='premium') S.zoneOrder.forEach(function(z){ B.zones[z].N*=1-rr*.3; }); } }
-  // 7. démarque et décote du stock dormant
-  var shr=stockN(B)*S.shrink*clamp(1-d.time.g/40,.1,1.2), dem=0; if (shr>0) dem=takeStock(B,shr);
-  var dep=0; B.lots.forEach(function(l){ l.age++; if (l.age>=S.decote.age&&!l.dep){ dep+=l.n*l.uc*S.decote.f; l.uc*=1-S.decote.f; l.dep=1; } });
-  // 8. charges
-  var n=staffOf(B.team), rent=city().rent.t2*k*S.rentK*(1+S.rentStaff*n)*3, frais=S.frais*k*3, staffC=teamCost(B.team)*3, dir=B.pay*DIR_COST*3;
-  var promo=0; S.zoneOrder.forEach(function(z){ if (B.zones[z].open) promo+=d.promo[z]||0; });
+  if (S.soldes[q-1]&&d.soldes>0){ var rr=d.soldes, spare=Math.max(0,cap-workS);
+    keys.forEach(function(p){ var P=S.prods[p], st=stockN(B,p); if (st<=0) return; var sn=Math.floor(Math.max(0,Math.min(st,Dp[p]*1.8*rr,spare*P.hk*(D>0?Dp[p]/D:1)+Dp[p]*.5))); if (sn<=0) return;
+      cogs+=takeStock(B,p,sn); var sc=sn*pmOf(B,B.pos,p)*d.px*(1-rr)*(1-S.ret.base); sol.n+=sn; sol.ca+=sc; ca+=sc; caZ.ville=(caZ.ville||0)+sc; caC.site=(caC.site||0)+sc; trans+=sn*P.p*Ps.pm*k*S.zones.ville.trans; workS+=sn/P.hk; });
+    if (sol.n&&B.pos==='premium') S.zoneOrder.forEach(function(z){ B.zones[z].N*=1-rr*.3; }); }
+  // 8. démarque et décote du stock dormant
+  var dem=0, dep=0; keys.forEach(function(p){ var shr=stockN(B,p)*S.shrink*clamp(1-d.time.g/40,.1,1.2); if (shr>0) dem+=takeStock(B,p,shr);
+    B.lines[p].lots.forEach(function(l){ l.age++; if (l.age>=S.decote.age&&!l.dep){ dep+=l.n*l.uc*S.decote.f; l.uc*=1-S.decote.f; l.dep=1; } }); });
+  // 9. charges
+  var n=staffOf(B.team), pep=iqOf(B)<S.pep.q?S.pep.f:1, rent=city().rent.t2*k*S.rentK*(1+S.rentStaff*n)*3*pep;
+  var frais=(S.frais+S.lineCost*(keys.length-1)+(B.ch.mp?S.ch.mp.sub:0)+zoneFix(B))*k*3, staffC=teamCost(B.team)*3, shopC=B.shops*shopMonthly(B)*3, dir=B.pay*dirCost(B)*3;
+  var promo=0; openZones(B).forEach(function(z){ promo+=d.promo[z]||0; });
   var bankInt=0, bankPr=0; if (B.bank&&B.bank.left>0){ bankInt=B.bank.left*B.bank.rate/4; bankPr=Math.min(B.bank.left,B.bank.pmt-bankInt); B.bank.left=Math.max(0,Math.round((B.bank.left-bankPr)*100)/100); if (!B.bank.left) B.bank=null; }
   var amort=0; B.amort.forEach(function(a){ if (a.n>0){ amort+=a.a; a.n--; } }); B.amort=B.amort.filter(function(a){return a.n>0;});
-  bizCash(ca,'ventes',B); bizCash(-trans,'transport',B); bizCash(-rent,'loyer',B); bizCash(-frais,'frais',B); bizCash(-staffC,'salaires',B); bizCash(-dir,'dirigeant',B);
+  var adj=B.adj||{c:0,l:0}; B.adj=null;  // lancements de produits (déjà payés) et pertes de déstockage depuis le trimestre dernier
+  bizCash(ca-deferred,'ventes',B); if (deferred>.005) B.recv.push({a:Math.round(deferred*100)/100,at:iq+1});
+  bizCash(-trans,'transport',B); bizCash(-duty,'douane',B); bizCash(-rent,'loyer',B); bizCash(-frais,'frais',B); bizCash(-staffC,'salaires',B); bizCash(-shopC,'boutiques',B); bizCash(-dir,'dirigeant',B);
   bizCash(-promo,'promotion',B); bizCash(-(bankInt+odInt),'interets',B); bizCash(-bankPr,'emprunt',B);
-  var mb=ca-cogs-trans-dem, ebe=mb-rent-frais-staffC-dir-promo-hire, res=ebe-amort-dep-bankInt-odInt;
-  // 9. notoriété (§4.3) : usure de 15 %, promotion en racine carrée, bouche-à-oreille ; ruptures et attente l'abîment
-  var NN=S.N, mk=(iq-B.bornQ<4)?1+B.mk:1, Nb={};
-  S.zoneOrder.forEach(function(z){ var Zs=B.zones[z]; Nb[z]=Zs.N; if (!Zs.open) return; var Meur=zoneMkt(B,z,B.pos)*pmOf(B), pr=d.promo[z]||0, sh=F[z]?F[z].sh:0;
-    var up=NN.k*Math.sqrt(pr/Math.max(1,Meur))*mk, wom=NN.wom*sh*Math.min(1.3,Qrel)*(D>0?(sold/D):1);
-    Zs.N=clamp(Zs.N*(1-NN.wear)+up+wom-(D>0?.25*lostStock/D:0)-(D>0?.1*lostCap/D:0),0,NN.max); F[z].up=up; F[z].wom=wom; });
-  // 10. ce qu'on garde
-  R.ca=ca; R.cogs=cogs; R.trans=trans; R.ret=retE; R.dem=dem; R.dep=dep; R.mb=mb; R.rent=rent; R.frais=frais; R.staff=staffC; R.dir=dir; R.hire=hire; R.promo=promo;
-  R.ebe=ebe; R.amort=amort; R.int=bankInt+odInt; R.bankPr=bankPr; R.res=res; R.cash1=B.cash; R.D=D; R.Dz=Dz; R.sold=sold; R.cap=cap; R.util=cap?Math.min(1,(sold+sol.n)/cap):0;
-  R.lostStock=lostStock; R.lostCap=lostCap; R.price=price; R.retRate=retRate; R.sol=sol; R.F=F; R.Qrel=Qrel; R.conj=X.conj; R.Nb=Nb; R.bfr1=bfrOf(B); R.stockEnd=stockN(B);
-  B.hist.push({y:ST.year,q:q,ca:Math.round(ca),mb:Math.round(mb),ebe:Math.round(ebe),res:Math.round(res),cash:Math.round(B.cash),D:Math.round(D),sold:Math.round(sold+sol.n),dir:Math.round(dir),
-    N:Math.round(avgN(B)*100)/100,util:Math.round(R.util*100)/100});
+  var mb=ca-cogs-trans-duty-dem, ebe=mb-rent-frais-staffC-shopC-dir-promo-hire-adj.c, res=ebe-amort-dep-bankInt-odInt-adj.l;
+  // 10. notoriété (§4.3) : chaque canal de promotion nourrit un « stock » différent, en racine carrée ; bouche-à-oreille ; ruptures et attente l'abîment
+  var NN=S.N, mk=(iqOf(B)<4)?1+B.mk:1, Nb={}, Fz={}, Qa=soldT>0?sum(keys,function(p){return Q[p]*sold[p];})/soldT:1;
+  S.zoneOrder.forEach(function(z){ var Zs=B.zones[z]; Nb[z]=notOf(Zs)-1; if (!Zs.open) return;
+    var Meur=zoneMkt(B,'ville',B.pos,B.prod)*pmOf(B,B.pos,B.prod)*S.zones[z].pm*Math.pow(S.zones[z].size,S.N.reach), pr=d.promo[z]||0, ch=S.promo[d.pch[z]]||S.promo.reseaux, up=ch.k*Math.sqrt(pr/Math.max(1,Meur))*mk;
+    var dz=0, shz=0; keys.forEach(function(p){ var o=F[p][z]; if (o){ dz+=o.dz; shz+=o.dz*o.sh; } }); shz=dz>0?shz/dz:0;
+    var wom=NN.wom*shz*Math.min(1.3,Qa)*(D>0?soldT/D:1), pen=(D>0?.25*lostStock/D:0)+(D>0?.1*lostCap/D:0), w=NN.wear, to=ch.to;
+    Zs.N=clamp(Zs.N*(1-w.N)+up*(to.N||0)+wom-pen,0,NN.max); Zs.buzz=clamp(Zs.buzz*(1-w.buzz)+up*(to.buzz||0),0,NN.max);
+    Zs.seo=clamp(Zs.seo*(1-w.seo)+up*(to.seo||0),0,NN.max); Zs.pro=clamp(Zs.pro*(1-w.pro)+up*(to.pro||0),0,1);
+    Fz[z]={up:up,wom:wom,sh:shz,ch:d.pch[z]}; });
+  // 11. ce qu'on garde
+  R.ca=ca; R.cogs=cogs; R.trans=trans; R.duty=duty; R.comm=comm; R.ret=retE; R.dem=dem; R.dep=dep; R.mb=mb; R.rent=rent; R.pep=pep<1; R.frais=frais; R.staff=staffC; R.shopC=shopC; R.dir=dir; R.hire=hire; R.promo=promo;
+  R.adj=adj; R.ebe=ebe; R.amort=amort; R.int=bankInt+odInt; R.bankPr=bankPr; R.res=res; R.cash1=B.cash; R.D=D; R.Dp=Dp; R.sold=soldT; R.soldP=sold; R.Lp=Lp; R.cap=cap; R.util=cap?Math.min(1,workS/cap):0;
+  R.lostStock=lostStock; R.lostCap=lostCap; R.lostStockE=lostStockE; R.lostCapE=lostCapE; R.retRate=soldT>0?retW/soldT:0; R.sol=sol; R.F=F; R.Fz=Fz; R.Q=Q; R.conj=X.conj; R.Nb=Nb; R.caZ=caZ; R.caC=caC; R.deferred=deferred; R.bfr1=bfrOf(B); R.stockEnd=stockN(B);
+  var rD={}; keys.forEach(function(p){ rD[p]=Math.round(Dp[p]); });
+  // Le produit phare est celui qui fait le plus de chiffre d'affaires : c'est pour lui que la marque est connue (stretch).
+  if (keys.length>1){ var bp=B.prod, bv=-1; keys.forEach(function(p){ var v=sold[p]*pmOf(B,B.pos,p); if (v>bv+1e-6){ bv=v; bp=p; } }); if (bv>0) B.prod=bp; }
+  B.hist.push({y:ST.year,q:q,i:iq,ca:Math.round(ca),mb:Math.round(mb),ebe:Math.round(ebe),res:Math.round(res),cash:Math.round(B.cash),D:Math.round(D),Dp:rD,sold:Math.round(soldT+sol.n),dir:Math.round(dir),
+    N:Math.round(avgN(B)*100)/100,util:Math.round(R.util*100)/100,rev:Math.round(caC.rev||0)});
   if (B.hist.length>120) B.hist.splice(0,B.hist.length-120);
-  B.last=R.lastSlim=slim(R);
   explain(B,d,R,X);
+  B.last=slim(R);
   return R; }
 function iqOf(B){ return qi()-B.bornQ; }
-function avgN(B){ var t=0,w=0; SEC(B).zoneOrder.forEach(function(z){ if (B.zones[z].open){ var m=SEC(B).zones[z].size; t+=B.zones[z].N*m; w+=m; } }); return w?t/w:0; }
-// BFR (§4.4) : stock + clients − fournisseurs. Le commerce aux particuliers est payé comptant : pas de créances clients.
-function bfrOf(B){ return stockV(B)+sum(B.pipe,function(l){return l.n*l.uc;})-payablesV(B); }
-function slim(R){ return {y:R.y,q:R.q,ca:Math.round(R.ca),mb:Math.round(R.mb),ebe:Math.round(R.ebe),res:Math.round(R.res),D:Math.round(R.D),sold:Math.round(R.sold),cap:R.cap,util:R.util,
-  lostStock:Math.round(R.lostStock),lostCap:Math.round(R.lostCap),price:R.price,stockEnd:Math.round(R.stockEnd),why:R.why}; }
+function avgN(B){ var t=0,w=0; SEC(B).zoneOrder.forEach(function(z){ if (B.zones[z].open){ var m=SEC(B).zones[z].size; t+=(notOf(B.zones[z])-1)*m; w+=m; } }); return w?t/w:0; }
+// BFR (§4.4) : stock + clients − fournisseurs. Les particuliers paient comptant ; les revendeurs à 60 jours.
+function bfrOf(B){ return stockV(B)+pipeV(B)+recvV(B)-payablesV(B); }
+function slim(R){ var sh={}, cz={}; for (var z in R.Fz) sh[z]=Math.round(R.Fz[z].sh*1000)/1000; for (var z2 in R.caZ) cz[z2]=Math.round(R.caZ[z2]);
+  return {y:R.y,q:R.q,ca:Math.round(R.ca),mb:Math.round(R.mb),ebe:Math.round(R.ebe),res:Math.round(R.res),D:Math.round(R.D),sold:Math.round(R.sold),cap:R.cap,util:R.util,
+  lostStock:Math.round(R.lostStock),lostCap:Math.round(R.lostCap),lostStockE:Math.round(R.lostStockE),lostCapE:Math.round(R.lostCapE),stockEnd:Math.round(R.stockEnd),sh:sh,caZ:cz,war:R.war,why:R.why,fitEff:R.fitEff}; }
 
 /* ===== MOTEUR : « Pourquoi ? » (§3.1, §6) ===== */
 // Décompose les écarts en français. Chaque effet de demande compare la part de marché avec et sans ce facteur.
-function explain(B,d,R,X){ var S=SEC(B), P=PROD(B), W=R.why, k=ST.cpi, Dn=Math.max(1e-9,R.D);
-  function eff(f){ var t=0; for (var z in R.F){ var o=R.F[z], a0=o.att/f(o.a); t+=o.dz*(1-shareOf(a0,o.c)/o.sh); } return t/Dn; } // part de la demande due au facteur
+function explain(B,d,R,X){ var S=SEC(B), W=R.why, k=ST.cpi, Dn=Math.max(1e-9,R.D);
+  function effP(f,only){ var t=0, dn=0; for (var p in R.F){ if (only&&p!==only) continue; for (var z in R.F[p]){ var o=R.F[p][z], a0=o.att/f(o.a); t+=o.dz*(1-shareOf(a0,o.c)/o.sh); dn+=o.dz; } } return t/Math.max(1e-9,only?dn:Dn); }
   function pc2(x){ return (x>=0?'+':'−')+Math.round(Math.abs(x)*100)+' %'; }
+  function nm(p){ return S.prods[p].n.toLowerCase(); }
+  var keys=lineKeys(B), multi=keys.length>1; R.fitEff={};
   if (R.D>0){
-    var ep=eff(function(a){return a.price;}), gap=d.px-1;
+    var ep=effP(function(a){return a.price;}), gap=d.px-1;
     if (Math.abs(gap)>=.02) W.push({k:'v',t:'Ton prix est '+Math.round(Math.abs(gap)*100)+' % '+(gap>0?'au-dessus':'au-dessous')+' du marché : '+pc2(ep)+' de demande.',v:ep});
-    var en=eff(function(a){return a.not;}); if (en>.005) W.push({k:'v',t:'Ta notoriété (moyenne '+String(Math.round(avgN(B)*100)/100).replace('.',',')+') t’apporte '+pc2(en)+' de demande.',v:en});
-    var eq=eff(function(a){return a.qual;}); if (Math.abs(eq)>.01) W.push({k:'v',t:(eq<0?'Ta qualité est sous ce qu’attendent tes clients ':'Ta qualité dépasse ce qu’attendent tes clients ')+'('+S.pos[B.pos].n.toLowerCase()+') : '+pc2(eq)+' de demande.',v:eq});
-    var ec=eff(function(a){return a.com;}); if (ec>.01) W.push({k:'v',t:'Ton temps commercial'+(B.team.com?' et tes commerciaux':'')+' : '+pc2(ec)+' de demande.',v:ec});
+    var en=effP(function(a){return a.not;}); if (en>.005) W.push({k:'v',t:'Ta notoriété (moyenne '+String(Math.round(avgN(B)*100)/100).replace('.',',')+') t’apporte '+pc2(en)+' de demande.',v:en});
+    var eq=effP(function(a){return a.qual;}); if (Math.abs(eq)>.01) W.push({k:'v',t:(eq<0?'Ta qualité est sous ce qu’attendent tes clients ':'Ta qualité dépasse ce qu’attendent tes clients ')+'('+S.pos[B.pos].n.toLowerCase()+') : '+pc2(eq)+' de demande.',v:eq});
+    var ec=effP(function(a){return a.com;}); if (ec>.01) W.push({k:'v',t:'Ton temps commercial'+(B.team.com?' et tes commerciaux':'')+' : '+pc2(ec)+' de demande.',v:ec});
+    var ev=effP(function(a){return a.vit;}); if (ev>.01) W.push({k:'v',t:'La vitrine de tes boutiques : '+pc2(ev)+' de demande.',v:ev});
     var sz=S.season[R.q-1]-1; if (Math.abs(sz)>.01) W.push({k:'v',t:(R.q===4?'Les fêtes de fin d’année : ':R.q===3?'Le creux de l’été : ':'La saison : ')+pc2(sz)+' de demande.',v:sz});
     var cj=Math.pow(X.conj,S.pos[B.pos].cy)-1; if (Math.abs(cj)>.01) W.push({k:'v',t:'La conjoncture ('+conjName(ST.ecoY)+')'+(B.pos==='entree'&&cj>0?', les clients descendent en gamme':B.pos==='premium'?', le premium y est très sensible':'')+' : '+pc2(cj)+' de demande.',v:cj});
-    if (X.fit&&Math.abs(X.fit-1)>.05&&iqOf(B)<8) W.push({k:'v',t:X.fit<1?'Ton produit prend moins que prévu auprès des clients : ton prévisionnel l’apprend peu à peu.':'Ton produit plaît plus que prévu : ton prévisionnel s’ajuste.',v:X.fit-1});
-    var nz=0; for (var z in R.F) nz+=R.F[z].dz/(X.noise[z]||1); var al=R.D/Math.max(1e-9,nz)-1; if (Math.abs(al)>.03) W.push({k:'v',t:'Le hasard du trimestre : '+pc2(al)+' de demande.',v:al});
+    // L'accueil du produit : caché les deux premiers trimestres, puis affiché en clair (§ retour de Flo du 14 novembre 2026).
+    keys.forEach(function(p){ var L=B.lines[p], fe=effP(function(a){return a.fit;},p); R.fitEff[p]=fe;
+      if (L.known||L.n>=1){ if (Math.abs(fe)>=.02) W.push({k:'v',t:'Ton produit ('+nm(p)+') '+(fe<0?'plaît moins que prévu':'plaît plus que prévu')+' : '+pc2(fe)+' de demande.'+(fe<-.12?' Change de produit, de positionnement, ou lance-en un autre.':''),v:fe,al:fe<-.12?'accueil':undefined}); }
+      else if (!B.studied[p]) W.push({k:'v',t:'L’accueil de ton produit ('+nm(p)+') est encore incertain : tu le connaîtras après deux trimestres de ventes.'}); });
+    openZones(B).forEach(function(z){ var Zs=B.zones[z]; if (Zs.n>=1&&Math.abs(Zs.fit-1)>=.03&&SEC(B).zones[z].fit){ var fz=0, dz=0; for (var p in R.F){ var o=R.F[p][z]; if (o){ fz+=o.dz*(1-shareOf(o.att/Zs.fit,o.c)/o.sh); dz+=o.dz; } } if (dz>0) W.push({k:'v',t:'L’accueil de ta marque '+zoneIn(z)+' : '+pc2(fz/dz)+' de demande dans cette zone.',v:fz/dz}); } });
+    var nz=0; for (var p in R.F) for (var z in R.F[p]) nz+=R.F[p][z].dz/(X.noise[z]||1); var al=R.D/Math.max(1e-9,nz)-1; if (Math.abs(al)>.03) W.push({k:'v',t:'Le hasard du trimestre : '+pc2(al)+' de demande.',v:al});
+    var ca=R.ca-R.sol.ca; if (ca>0&&Object.keys(R.caZ).length>1) W.push({k:'v',t:'Tes ventes par zone : '+Object.keys(R.caZ).map(function(z){ return lc(S.zones[z].n)+' '+Math.round(R.caZ[z]/R.ca*100)+' %'; }).join(', ')+'.'});
+    if (ca>0&&Object.keys(R.caC).length>1) W.push({k:'v',t:'Tes ventes par canal : '+Object.keys(R.caC).map(function(c){ return S.ch[c].n.toLowerCase()+' '+Math.round(R.caC[c]/R.ca*100)+' %'; }).join(', ')+'.'});
   }
-  for (var z2 in R.F){ var o2=R.F[z2]; if (o2.up>.01) W.push({k:'v',t:'Ta promotion '+(z2==='ville'?'dans ta ville':'dans ta région')+' ('+eur(d.promo[z2])+') a fait '+pc2(o2.up)+' de notoriété (effet en racine carrée : doubler la promo ne double pas l’effet).',v:o2.up}); }
-  if (R.lostStock>.5) W.push({k:'v',t:'Rupture de stock : '+eur(R.lostStock*R.price)+' de ventes perdues ('+Math.round(R.lostStock)+' '+P.us+'). Ton image en prend un coup.',v:-R.lostStock*R.price,al:'rupture'});
-  if (R.lostCap>.5) W.push({k:'v',t:'Ton équipe est saturée : '+eur(R.lostCap*R.price)+' de ventes perdues. Embauche ou prends plus de temps sur la production.',v:-R.lostCap*R.price,al:'capacite'});
+  if (R.entrant) W.push({k:'v',t:'Un nouveau concurrent est arrivé '+zoneIn(R.entrant)+' : la concurrence y est '+pc2(B.zones[R.entrant].cx-1)+' plus forte.',al:'entrant'});
+  R.war.forEach(function(z){ W.push({k:'v',t:'Guerre des prix '+zoneIn(z)+' : tes concurrents suivent ta baisse, leurs prix sont à '+pc2(B.zones[z].pw-1)+'. Ton avantage fond.',al:'guerre'}); });
+  for (var z2 in R.Fz){ var o2=R.Fz[z2]; if (o2.up>.01) W.push({k:'v',t:'Ta promotion '+zoneIn(z2)+' ('+S.promo[o2.ch].n.toLowerCase()+', '+eur(d.promo[z2])+') : '+pc2(o2.up)+' d’attractivité, '+(o2.ch==='influence'||o2.ch==='reseaux'?'qui s’use vite':o2.ch==='seo'?'qui dure des années':'durable')+' (effet en racine carrée : doubler le budget ne double pas l’effet).',v:o2.up}); }
+  if (R.lostStock>.5) W.push({k:'v',t:'Rupture de stock : '+eur(R.lostStockE)+' de ventes perdues'+(multi?'':' ('+Math.round(R.lostStock)+' '+PROD(B).us+')')+'. Ton image en prend un coup.',v:-R.lostStockE,al:'rupture'});
+  if (R.lostCap>.5) W.push({k:'v',t:'Ton équipe est saturée : '+eur(R.lostCapE)+' de ventes perdues. Embauche ou prends plus de temps sur la production.',v:-R.lostCapE,al:'capacite'});
   else if (R.cap>0&&R.util<.55&&R.sold>0) W.push({k:'v',t:'Ton équipe est occupée à '+Math.round(R.util*100)+' % : des salaires qui tournent à vide.',al:'vide'});
-  if (R.sol.n) W.push({k:'v',t:'Soldes à −'+Math.round(d.soldes*100)+' % : '+Math.round(R.sol.n)+' '+P.us+' écoulés pour '+eur(R.sol.ca)+'.',v:R.sol.ca});
+  if (R.sol.n) W.push({k:'v',t:'Soldes à −'+Math.round(d.soldes*100)+' % : '+Math.round(R.sol.n)+' unités écoulées pour '+eur(R.sol.ca)+'.',v:R.sol.ca});
   if (R.ret>1) W.push({k:'m',t:'Retours et réclamations ('+Math.round(R.retRate*100)+' % des ventes) : −'+eur(R.ret).replace('−','')+'.',v:-R.ret});
-  if (R.ca>0) W.push({k:'m',t:'Marge brute de '+Math.round(R.mb/R.ca*100)+' % : coût des '+P.us+' vendus '+eur(R.cogs)+', transport '+eur(R.trans)+'.',v:R.mb});
+  if (R.comm>1) W.push({k:'m',t:'Ce que gardent tes canaux (commissions des places de marché, marge des revendeurs) : −'+eur(R.comm).replace('−','')+'.',v:-R.comm});
+  if (R.ca>0) W.push({k:'m',t:'Marge brute de '+Math.round(R.mb/R.ca*100)+' % : coût des produits vendus '+eur(R.cogs)+', transport '+eur(R.trans)+(R.duty>1?', droits de douane '+eur(R.duty):'')+'.',v:R.mb});
   if (R.dem>1) W.push({k:'m',t:'Démarque (casse, vol, erreurs) : −'+eur(R.dem).replace('−','')+'. Plus de temps de gestion la réduit.',v:-R.dem});
   if (R.dep>1) W.push({k:'m',t:'Stock dormant depuis un an : décoté de moitié, −'+eur(R.dep).replace('−','')+'. Pense aux soldes.',v:-R.dep,al:'dormant'});
-  var fx=R.rent+R.frais+R.staff+R.dir+R.hire; W.push({k:'m',t:'Charges fixes : '+eur(fx)+' (local '+eur(R.rent)+', ta rémunération '+eur(R.dir)+(R.staff?', équipe '+eur(R.staff):'')+(R.hire?', recrutements et départs '+eur(R.hire):'')+', assurance et comptable '+eur(R.frais)+').',v:-fx});
+  var fx=R.rent+R.frais+R.staff+R.shopC+R.dir+R.hire; W.push({k:'m',t:'Charges fixes : '+eur(fx)+' (local '+eur(R.rent)+(R.pep?' à demi-tarif en pépinière la 1re année':'')+', ta rémunération '+eur(R.dir)+(R.staff?', équipe '+eur(R.staff):'')+(R.shopC?', boutiques '+eur(R.shopC):'')+(R.hire?', recrutements, départs et fermetures '+eur(R.hire):'')+', assurance, comptable et outils '+eur(R.frais)+').',v:-fx});
   if (R.promo) W.push({k:'m',t:'Promotion : −'+eur(R.promo).replace('−','')+'.',v:-R.promo});
+  if (R.adj.c>1) W.push({k:'m',t:'Lancement de produit et étude de marché : −'+eur(R.adj.c).replace('−','')+'.',v:-R.adj.c});
+  if (R.adj.l>1) W.push({k:'m',t:'Stock d’un produit arrêté, vendu à un soldeur à moitié prix : −'+eur(R.adj.l).replace('−','')+'.',v:-R.adj.l});
   if (R.int>1) W.push({k:'m',t:'Intérêts du prêt et du découvert : −'+eur(R.int).replace('−','')+'.',v:-R.int});
   var dc=R.cash1-R.cash0; W.push({k:'t',t:'Résultat du trimestre : '+sgn(R.res)+'.',v:R.res});
-  var dB=R.bfr1-R.bfr0; if (Math.abs(dB)>1) W.push({k:'t',t:dB>0?'Ton activité immobilise '+eur(dB)+' de plus (stock acheté et pas encore vendu, moins les fournisseurs pas encore payés).':'Ton stock a fondu : '+eur(-dB)+' reviennent en trésorerie.',v:-dB});
+  var dB=R.bfr1-R.bfr0; if (Math.abs(dB)>1) W.push({k:'t',t:dB>0?'Ton activité immobilise '+eur(dB)+' de plus (stock pas encore vendu'+(R.deferred>1?', revendeurs pas encore payés':'')+', moins les fournisseurs pas encore payés).':'Ton BFR a fondu : '+eur(-dB)+' reviennent en trésorerie.',v:-dB});
+  if (R.deferred>1) W.push({k:'t',t:'Tes revendeurs paient à 60 jours : '+eur(R.deferred)+' de ce trimestre arriveront au prochain.',v:-R.deferred});
   if (R.dep+R.amort+R.dem>1) W.push({k:'t',t:'Décote, démarque et amortissements : '+eur(R.dep+R.amort+R.dem)+' de charges sans sortie d’argent ce trimestre.',v:R.dep+R.amort+R.dem});
   if (R.bankPr>1) W.push({k:'t',t:'Remboursement du prêt : −'+eur(R.bankPr).replace('−','')+'.',v:-R.bankPr});
   if (R.late) W.push({k:'t',t:R.lead>1?'Ta commande d’Asie est en retard : elle arrivera un trimestre plus tard que prévu.':'Ta commande est en retard : la moitié arrivera le trimestre prochain.',al:'retard'});
-  var other=dc-(R.res-dB+R.dep+R.amort+R.dem-R.bankPr); if (Math.abs(other)>2) W.push({k:'t',t:'Autres mouvements (ouverture de zone, emprunt, apport) : '+sgn(other)+'.',v:other});
+  var other=dc-(R.res-dB+R.dep+R.amort+R.dem-R.bankPr+R.adj.c+R.adj.l); if (Math.abs(other)>2) W.push({k:'t',t:'Autres mouvements (ouverture de zone, agencement de boutique, lancement, emprunt, apport) : '+sgn(other)+'.',v:other});
   W.push({k:'t',t:'Trésorerie : '+eur(R.cash0)+' → '+eur(R.cash1)+'.',v:dc}); }
 
 /* ===== MOTEUR : entreprise, décisions et prévisionnel ===== */
 function cloneDec(d){ return JSON.parse(JSON.stringify(d)); }
-// Décisions valides : bornes, minimum de commande, soldes seulement en janvier et en juillet.
+// Décisions valides : bornes, minimum de commande par produit, soldes seulement en janvier et en juillet, presse locale seulement en ville et en région.
 function cleanDec(B,d){ var S=SEC(B), o=cloneDec(d||B.dec), k=ST.cpi;
   if (!S.pos[o.pos]) o.pos=B.pos; if (!S.sup[o.sup]) o.sup='eu';
   o.px=clamp(Math.round((+o.px||1)*100)/100,.6,1.5);
-  var mq=moqOf(B,o.sup), mx=Math.round(4*sum(S.zoneOrder,function(z){return B.zones[z].open?zoneMkt(B,z,o.pos)*1.3:0;})); o.order=Math.round(+o.order||0); if (o.order>0&&o.order<mq) o.order=mq; o.order=clamp(o.order,0,Math.max(mq,mx));
-  o.promo=o.promo||{}; S.zoneOrder.forEach(function(z){ o.promo[z]=B.zones[z].open?clamp(Math.round(+o.promo[z]||0),0,2e6*k):0; });
+  var ord=typeof o.order==='object'&&o.order?o.order:{}; if (typeof o.order==='number') ord[B.prod]=o.order; o.order={};
+  lineKeys(B).forEach(function(p){ var mq=moqOf(B,o.sup,p), mx=Math.round(4*sum(openZones(B),function(z){return zoneMkt(B,z,o.pos,p)*1.3;})), n=Math.round(+ord[p]||0); if (n>0&&n<mq) n=mq; o.order[p]=clamp(n,0,Math.max(mq,mx)); });
+  o.promo=o.promo||{}; o.pch=o.pch||{}; S.zoneOrder.forEach(function(z){ var op=B.zones[z].open; o.promo[z]=op?clamp(Math.round(+o.promo[z]||0),0,5e6*k):0;
+    var c=S.promo[o.pch[z]]?o.pch[z]:'reseaux'; if (S.promo[c].local&&!S.zones[z].local) c='reseaux'; o.pch[z]=c; });
+  o.ch={mp:!!(o.ch&&o.ch.mp),rev:!!(o.ch&&o.ch.rev)}; o.shops=clamp(Math.round(+o.shops||0),0,maxShops(B));
   o.soldes=S.soldes[ST.q-1]?([0,.2,.3,.5].indexOf(+o.soldes)>=0?+o.soldes:0):0;
   o.team=o.team||{}; ROLE_K.forEach(function(r){ o.team[r]=clamp(Math.round(+o.team[r]||0),0,300); });
   var t=o.time||{c:40,p:40,g:20}; t.c=clamp(Math.round(+t.c||0),0,100); t.p=clamp(Math.round(+t.p||0),0,100-t.c); t.g=100-t.c-t.p; o.time=t;
-  o.pay=r10(clamp(+o.pay||0,0,20000*k)); return o; }
-// Commande suggérée : la demande attendue (selon le passé), jusqu'à l'arrivée de la commande suivante, moins le stock et ce qui arrive.
-function suggestOrder(B,d){ var S=SEC(B), sp=S.sup[d.sup], q=ST.q, lead=sp.lead, H=B.hist.slice(-2), base;
-  if (H.length) base=sum(H,function(h){return h.D/S.season[h.q-1];})/H.length; else base=forecastQ(B,d,1,true).D/S.season[q-1];
+  o.pay=r10(clamp(+o.pay||0,0,20000*k)); delete o.payShort; return o; }
+// Commande suggérée d'un produit : la demande attendue (selon le passé), jusqu'à l'arrivée de la commande suivante, moins le stock et ce qui arrive.
+function suggestOrder(B,d,p){ p=p||B.prod; var S=SEC(B), L=B.lines[p], lead=S.sup[d.sup].lead, q=ST.q, base;
+  var dOf=function(h){ return h.Dp?h.Dp[p]:(p===B.prod?h.D:undefined); };
+  var H=B.hist.filter(function(h){ return dOf(h)!==undefined&&(h.i===undefined||h.i>=L.since); }).slice(-2);
+  if (H.length) base=sum(H,function(h){return dOf(h)/S.season[h.q-1];})/H.length; else base=forecastQ(B,d,1,true).Dp[p]/S.season[q-1];
   var need=0; for (var i=0;i<=lead;i++) need+=base*S.season[(q-1+i)%4];
-  var o=Math.max(0,need*1.05-stockN(B)-pipeN(B)), mq=moqOf(B,d.sup); if (o<mq*.5) return 0; return Math.max(mq,Math.round(o/10)*10); }
+  var o=Math.max(0,need*1.05-stockN(B,p)-pipeN(B,p)), mq=moqOf(B,d.sup,p); if (o<mq*.5) return 0; return Math.max(mq,Math.round(o/10)*10); }
+function suggestAll(B,d){ var o={}; lineKeys(B).forEach(function(p){ o[p]=suggestOrder(B,d,p); }); return o; }
 // Prévisionnel en fourchette (§3.1) : simulé sur une copie, sans hasard, avec la conjoncture connue ; jamais une valeur exacte.
-function forecastQ(B,d,f,noOrder){ var C=JSON.parse(JSON.stringify(B)), dd=cleanDec(C,d); if (noOrder) dd.order=0;
-  var X={noise:{},late:false,conj:conjOf(knownE()),fit:C.fitEst}; SEC(C).zoneOrder.forEach(function(z){ X.noise[z]=f; }); var R=runQuarter(C,dd,X); return R; }
-function forecast(d){ var B=ST.biz; if (!B) return null; var lo=forecastQ(B,d,.86), mid=forecastQ(B,d,1), hi=forecastQ(B,d,1.15);
+function forecastQ(B,d,f,noOrder){ var C=JSON.parse(JSON.stringify(B)), dd=cleanDec(C,d); if (noOrder) for (var p in dd.order) dd.order[p]=0;
+  var X={noise:{},late:false,conj:conjOf(knownE()),fit:{}}; lineKeys(C).forEach(function(p){ X.fit[p]=C.lines[p].fitEst; }); SEC(C).zoneOrder.forEach(function(z){ X.noise[z]=f; }); return runQuarter(C,dd,X); }
+function forecast(d){ var B=ST.biz; if (!B) return null; var lo=forecastQ(B,d,.86), mid=forecastQ(B,d,1), hi=forecastQ(B,d,1.15), st={};
+  lineKeys(B).forEach(function(p){ st[p]=stockN(B,p)+sum(B.lines[p].pipe,function(l){ return l.at<=qi()?l.n:0; })+((d.order&&d.order[p]&&!SEC(B).sup[d.sup].lead)?d.order[p]:0); });
   // capped : même dans le bas de la fourchette, le stock ou l'équipe limitent les ventes (le prévisionnel donne alors un plafond)
-  return {caLo:lo.ca,caHi:hi.ca,resLo:lo.res,resHi:hi.res,cashLo:lo.cash1,cashHi:hi.cash1,D:mid.D,cap:mid.cap,stock:stockN(B)+(mid.arrived||0),sold:mid.sold,lost:mid.lostStock+mid.lostCap,mid:mid,capped:hi.ca-lo.ca<1,lim:lo.cap<lo.D&&lo.cap<=lo.stockEnd+lo.sold?'équipe':'stock'}; }
+  return {caLo:lo.ca,caHi:hi.ca,resLo:lo.res,resHi:hi.res,cashLo:lo.cash1,cashHi:hi.cash1,D:mid.D,Dp:mid.Dp,cap:mid.cap,stock:st,util:mid.util,sold:mid.sold,lost:mid.lostStock+mid.lostCap,mid:mid,capped:hi.ca-lo.ca<1,lim:lo.lostCap>lo.lostStock?'équipe':'stock'}; }
+// Ton salaire suit ce qu'il te faut pour ton budget perso, tant que la trésorerie le permet (2 mois de charges fixes après la hausse).
+// Sinon il reste où il est et d.payShort garde le salaire qu'il te faudrait (alerte).
+function payFollow(B,d){ var need=payNeeded(); if (need<=d.pay) return d; var extra=(need-d.pay)*DIR_COST*3;
+  if (B.cash-extra>=2*monthlyFixed(B)) d.pay=need; else d.payShort=need; return d; }
 // « Garder mes réglages » : les réglages du trimestre dernier, avec la commande préremplie au réassort suggéré
-// (rejouer la même quantité quel que soit le stock remplirait l'entrepôt ou viderait les rayons).
-function keepDec(B){ var d=cleanDec(B,B.dec); d.order=suggestOrder(B,d); if (!SEC(B).soldes[ST.q-1]) d.soldes=0; return d; }
+// (rejouer la même quantité quel que soit le stock remplirait l'entrepôt ou viderait les rayons) et le salaire qu'il te faut.
+function keepDec(B){ var d=cleanDec(B,B.dec); d.order=suggestAll(B,d); if (!SEC(B).soldes[ST.q-1]) d.soldes=0; return payFollow(B,d); }
 // Pilote automatique (§4.5) : garde les prix et la promotion, recommande selon la demande passée, ne prend aucun risque.
 function autoDec(B){ var d=cleanDec(B,B.dec), H=B.hist.slice(-2), H4=B.hist.slice(-4); d.soldes=0;
   // une seule prise de risque : ouvrir la zone suivante quand la trésorerie couvre cinq fois son coût et six mois de charges et que l'année a été bénéficiaire
-  SEC(B).zoneOrder.forEach(function(z){ if (canOpen(B,z)&&H4.length===4&&sum(H4,function(h){return h.ebe;})>0&&B.cash>5*zoneCost(B,z)+6*monthlyFixed(B)) bizOpen(z); }); d=cleanDec(B,d);
+  var nz=nextZone(B); if (nz&&H4.length===4&&sum(H4,function(h){return h.ebe;})>0&&B.cash>3*zoneCost(B,nz)+6*monthlyFixed(B)) bizOpen(nz); d=cleanDec(B,d);
   if (H.length===2&&H.every(function(h){return h.util>=.95;})&&B.last&&B.last.lostCap>.1*B.last.D&&B.cash>3*monthlyFixed(B)) d.team.emp++;
   else if (H.length===2&&H.every(function(h){return h.util<.4;})&&d.team.emp>0) d.team.emp--;
-  d.order=suggestOrder(B,d); return d; }
+  d.order=suggestAll(B,d); return payFollow(B,d); }
 
 /* ===== MOTEUR : entreprise, actions hors trimestre ===== */
-function canOpen(B,z){ return B&&!B.dead&&SEC(B).zones[z]&&!B.zones[z].open; }
+function nextZone(B){ var O=SEC(B).zoneOrder; for (var i=0;i<O.length;i++) if (!B.zones[O[i]].open) return O[i]; return null; }
+// Une zone s'ouvre après la précédente (Ville → Région → France → Europe → International).
+function canOpen(B,z){ return !!(B&&!B.dead&&SEC(B).zones[z]&&!B.zones[z].open&&nextZone(B)===z); }
 function zoneCost(B,z){ return SEC(B).zones[z].entry*ST.cpi; }
-// Ouvrir une zone : un coût d'entrée payé tout de suite (dépôt, référencement), amorti sur 8 trimestres.
-function bizOpen(z){ var B=ST.biz; if (!canOpen(B,z)) return null; var c=zoneCost(B,z); bizCash(-c,'ouverture',B); B.amort.push({a:c/8,n:8}); B.zones[z].open=true; B.dec.promo[z]=Math.round(1500*ST.cpi/100)*100; logL('Ouverture : '+SEC(B).zones[z].n,-c); return c; }
+// Ouvrir une zone : un coût d'entrée payé tout de suite (dépôt, référencement, traduction, normes), amorti sur 8 trimestres.
+function bizOpen(z){ var B=ST.biz; if (!canOpen(B,z)) return null; var c=zoneCost(B,z), sd=SEC(B).zones[z].fit||0; bizCash(-c,'ouverture',B); B.amort.push({a:c/8,n:8}); B.zones[z].open=true; if (sd) B.zones[z].fit=Math.round(Math.exp(sd*gauss())*1000)/1000;
+  B.dec.promo[z]=Math.round(1500*ST.cpi*Math.sqrt(SEC(B).zones[z].size)/100)*100; B.dec.pch[z]='reseaux'; logL('Ouverture : '+SEC(B).zones[z].n,-c); return c; }
+// Lancer un produit (§5.1, gamme élargie) : développement, photos et emballages ; étude de marché en option. Coût passé en charge au trimestre suivant.
+function launchCost(study){ var S=SECTORS.commerce; return (S.launchP+(study?S.study.cost:0))*ST.cpi; }
+function canLaunch(B,p){ return !!(B&&!B.dead&&SEC(B).prods[p]&&!B.lines[p]&&lineKeys(B).length<SEC(B).maxLines); }
+function bizLaunch(p,study){ var B=ST.biz; if (!canLaunch(B,p)) return null; if (!ST.fits) ST.fits=drawFits(); var c=launchCost(study);
+  bizCash(-c,'lancement',B); B.adj=B.adj||{c:0,l:0}; B.adj.c+=c; if (study) B.studied[p]=ST.fits.e[p]; addLine(B,p);
+  logL('Lancement : '+SEC(B).prods[p].n+(study?' (avec étude de marché)':''),-c); return c; }
+// Arrêter un produit : son stock et ses commandes en route partent chez un soldeur à moitié prix.
+function stopLine(B,p){ var v=stockV(B,p)+pipeV(B,p), back=Math.round(v*.5*100)/100; if (back) bizCash(back,'destockage',B); B.adj=B.adj||{c:0,l:0}; B.adj.l+=v-back; delete B.lines[p]; if (B.dec&&B.dec.order) delete B.dec.order[p]; return back; }
+function canStop(B,p){ return !!(B&&!B.dead&&B.lines[p]&&lineKeys(B).length>1); }
+function bizStop(p){ var B=ST.biz; if (!canStop(B,p)) return null; var back=stopLine(B,p); if (B.prod===p) B.prod=lineKeys(B)[0]; logL('Arrêt : '+SEC(B).prods[p].n,back); return back; }
+// Changer de produit (§ retour de Flo) : le nouveau remplace l'ancien ; si c'était ton seul produit, tes clients te connaissaient pour lui : −30 % de notoriété.
+function replaceInfo(B,p0,p,study){ var only=lineKeys(B).length===1; return {cost:launchCost(study),back:Math.round((stockV(B,p0)+pipeV(B,p0))*.5),loss:only?.3:0}; }
+function bizReplace(p0,p,study){ var B=ST.biz; if (!B||B.dead||!B.lines[p0]||B.lines[p]||!SEC(B).prods[p]) return null; var I=replaceInfo(B,p0,p,study);
+  var c=launchCost(study); if (!ST.fits) ST.fits=drawFits(); bizCash(-c,'lancement',B); B.adj=B.adj||{c:0,l:0}; B.adj.c+=c; if (study) B.studied[p]=ST.fits.e[p];
+  addLine(B,p); stopLine(B,p0); if (B.prod===p0) B.prod=p;
+  if (I.loss) SEC(B).zoneOrder.forEach(function(z){ var Zs=B.zones[z]; Zs.N*=1-I.loss; Zs.buzz*=1-I.loss; Zs.seo*=1-I.loss; });
+  logL('Changement de produit : '+SEC(B).prods[p0].n+' → '+SEC(B).prods[p].n,-c); return I; }
 // Emprunter (au plus 3 années d'EBE, dette comprise, après 4 trimestres d'activité bénéficiaires).
 function borrowMax(B){ B=B||ST.biz; if (!B||B.hist.length<4) return 0; var e=sum(B.hist.slice(-4),function(h){return h.ebe;}); return Math.max(0,Math.floor((Math.min(BANK_MAX*2*ST.cpi,3*e)-bankLeft(B))/1000)*1000); }
 function bizBorrow(x){ var B=ST.biz; x=Math.floor(Math.min(x,borrowMax(B))); if (x<1000) return null; var L=bankLeft(B)+x; bizCash(x,'emprunt',B); B.bank={left:L,rate:BANK_RATE,pmt:Math.round(qpay(L,BANK_RATE,BANK_NQ)*100)/100}; logL('Emprunt de '+B.name,x); return x; }
 // Apport en compte courant d'associé : ton argent perso prêté à ta société (rendu quand elle a de la trésorerie).
 function bizCca(x){ var B=ST.biz; x=Math.floor(Math.min(x,Math.max(0,ST.cash))); if (!B||x<=0) return null; cash(-x,'compte courant'); bizCash(x,'compte courant',B); B.cca+=x; logL('Apport en compte courant',-x); return x; }
+// Fermer sa boîte : si l'actif couvre les dettes (stock vendu à moitié prix), liquidation amiable : ton compte courant te revient,
+// puis le boni (flat tax 31,4 % au-delà de ton apport). Sinon, dépôt de bilan : liquidation judiciaire.
+function closeInfo(B){ var v=B.cash+.5*(stockV(B)+pipeV(B))+recvV(B)-payablesV(B)-bankLeft(B), cc=Math.max(0,Math.min(B.cca,v)), boni=Math.max(0,v-cc), tax=Math.max(0,boni-B.capIn)*(PFU_IR+PS);
+  return {ok:v>=0,v:v,cca:cc,boni:boni,tax:tax,pocket:cc+boni-tax}; }
+function bizClose(){ var B=ST.biz; if (!B||B.dead) return null; var I=closeInfo(B), N=[];
+  if (!I.ok){ bizFail(N,'Tu as déposé le bilan : ta société ne pouvait plus payer ses dettes, c’est la cessation de paiements (découvert de '+eur(Math.min(0,B.cash))+').'); return {fail:true,N:N}; }
+  if (I.cca) cash(I.cca,'compte courant'); if (I.boni-I.tax>0) cash(I.boni-I.tax,'liquidation'); ST.yr.divTax+=I.tax;
+  ST.bizPast.push({name:B.name,born:B.born,end:ST.year,q:ST.q,why:'Liquidation amiable',cca:0});
+  logL('Liquidation amiable de '+B.name,I.pocket); ST.prof='chomage'; ST.cho={are:0,left:0,ref:Math.max(1600*ST.cpi,B.pay||0),title:'Chargé·e de développement',emp2:'Nord Distribution'}; ST.biz=null;
+  return I; }
 
 /* ===== MOTEUR : le trimestre complet (entreprise + perso) ===== */
 function playQuarter(dec){ if (ST.over||ST.q>4) return null; var N=[], R=null, B=ST.biz;
-  if (B){ var d=cleanDec(B,dec), sp=SEC(B).sup[d.sup], X={noise:{},late:d.order>0&&rnd()<sp.late,conj:conjOf(ST.ecoY),fit:B.fit};
+  if (B){ var d=cleanDec(B,dec), sp=SEC(B).sup[d.sup], ordered=sum(Object.keys(d.order),function(p){return d.order[p];})>0;
+    var X={noise:{},late:ordered&&rnd()<sp.late,conj:conjOf(ST.ecoY),fit:{}};
+    lineKeys(B).forEach(function(p){ X.fit[p]=B.lines[p].fit; }); X.zf={}; openZones(B).forEach(function(z){ X.zf[z]=B.zones[z].fit; });
     SEC(B).zoneOrder.forEach(function(z){ X.noise[z]=Math.exp(SEC(B).noise*gauss()); });
-    B.dec=d; R=runQuarter(B,d,X); B.fitEst=Math.round((B.fitEst+.5*(B.fit-B.fitEst))*1000)/1000; bizTreasury(B,R,N); }
+    var need=payNeeded(); B.dec=d; R=runQuarter(B,d,X);
+    if (d.pay<need-5) N.push('⚠️ Ton salaire ('+eur(d.pay)+') ne couvre pas ton budget perso : il te faudrait '+eur(need)+' net par mois. '+(B.cash<2*monthlyFixed(B)?'Ta boîte n’a pas la trésorerie pour te le verser.':'Monte ton salaire dans tes décisions.'));
+    // L'accueil de chaque produit est révélé après deux trimestres de ventes.
+    lineKeys(B).forEach(function(p){ var L=B.lines[p]; L.n=(L.n||0)+1; if (!L.known&&L.n>=2){ L.known=true; L.fitEst=L.fit; var fe=(R.fitEff&&R.fitEff[p])||0;
+      N.push('🔎 '+PRODK(B,p).n+' : '+(Math.abs(fe)<.02?'ton produit plaît comme prévu.':(fe<0?'ton produit plaît moins que prévu : ':'ton produit plaît plus que prévu : ')+(fe>=0?'+':'−')+Math.round(Math.abs(fe)*100)+' % de demande.')+(fe<-.12?' Tu peux changer de produit ou de positionnement, ou en lancer un autre.':'')); } });
+    openZones(B).forEach(function(z){ var Zs=B.zones[z]; Zs.n=(Zs.n||0)+1; if (Zs.fitEst!==Zs.fit&&Zs.n>=2){ Zs.fitEst=Zs.fit; var g=Zs.fit-1; N.push('🔎 '+SEC(B).zones[z].n+' : '+(Math.abs(g)<.03?'ta marque y est accueillie comme prévu.':'ta marque y est '+(g<0?'moins':'mieux')+' accueillie que prévu ('+(g<0?'−':'+')+Math.round(Math.abs(g)*100)+' % d’attractivité).')); } });
+    rivals(B,R,N); bizTreasury(B,R,N); }
   // l'argent perso du trimestre : trois mois de budget
   var bud=budget(); cash(bud.rest*3,'epargne'); if (ST.cash<0) cover(-ST.cash,N);
   var out={y:ST.year,q:ST.q,R:R,N:N,rest:bud.rest*3}; ST.lastQ=out.R?slim(out.R):null; ST.lastQN=N; ST.q++;
   return out; }
+// La concurrence réagit (§4.1) : guerre des prix, et un nouvel entrant annoncé un trimestre à l'avance quand ta marge et ta part sont fortes.
+function rivals(B,R,N){ var RV=SEC(B).rival;
+  if (R.war.length) N.push('⚔️ Guerre des prix '+zoneIn(R.war[0])+' : tes concurrents suivent ta baisse.');
+  if (R.entrant) N.push('🏪 Le concurrent annoncé est arrivé '+zoneIn(R.entrant)+' : la concurrence y est plus forte.');
+  if (B.threat) return; var H=B.hist.slice(-4), ca=sum(H,function(h){return h.ca;}), mg=ca>0?sum(H,function(h){return h.ebe;})/ca:0; if (H.length<4||mg<RV.minMg) return;
+  var Z=openZones(B).filter(function(z){ return (B.last.sh[z]||0)>RV.minSh; }); if (!Z.length) return;
+  if (rnd()<RV.p){ var z=Z[Math.floor(rnd()*Z.length)]; B.threat={z:z,at:qi()+1}; N.push('📢 Un concurrent annonce son arrivée '+zoneIn(z)+' le trimestre prochain : la concurrence y grimpera de 25 %. Soigne ta notoriété et tes prix.'); } }
 // Trésorerie dans le rouge au-delà du découvert autorisé : apport automatique en compte courant si tu peux sans te mettre en danger
 // (moins de la moitié de ton argent disponible), sinon cessation de paiements et liquidation (v2 §5). Le message dit toujours pourquoi.
-function bizTreasury(B,R,N){ var lim=odLimit(B); if (B.cash>=-lim) { B.red=0; if (B.cash<0) N.push('⚠️ '+B.name+' est à découvert : '+eur(B.cash)+' (autorisé jusqu’à '+eur(-lim)+'). Agios à 9 % par an.'); return; }
+function bizTreasury(B,R,N){ var lim=B.odL=Math.round(odLimit(B)); if (B.cash>=-lim) { B.red=0; if (B.cash<0) N.push('⚠️ '+B.name+' est à découvert : '+eur(B.cash)+' (autorisé jusqu’à '+eur(-lim)+'). Agios à 9 % par an.'); return; }
   var need=Math.ceil(-B.cash), liq=Math.max(0,ST.cash)+ST.livret;
   if (need<=liq*.5){ var t=Math.min(need,Math.max(0,ST.cash)); if (t) cash(-t,'compte courant'); var l2=need-t; if (l2>0){ ST.livret-=l2; } bizCash(need,'compte courant',B); B.cca+=need;
     N.push('💸 Trésorerie de '+B.name+' au-delà du découvert autorisé : tu apportes '+eur(need)+' en compte courant d’associé.'); logL('Apport en compte courant',-need); return; }
@@ -978,7 +1170,7 @@ function bizAffect(prime,div){ var B=ST.biz; if (!B||B.affY===ST.year) return nu
   B.ran+=A.net;
   if (A.div){ bizCash(-A.div,'dividendes',B); B.ran-=A.div; B.divs+=A.div; cash(A.divNet,'dividendes'); ST.yr.div+=A.divNet; ST.yr.divTax+=A.divTax; }
   // compte courant d'associé rendu quand la trésorerie dépasse 3 mois de charges fixes
-  var fx=(city().rent.t2*ST.cpi+SEC(B).frais*ST.cpi+teamCost(B.team)+B.pay*DIR_COST)*3, back=Math.max(0,Math.min(B.cca,B.cash-fx));
+  var fx=monthlyFixed(B)*3, back=Math.max(0,Math.min(B.cca,B.cash-fx));
   if (back>=1){ back=Math.floor(back); bizCash(-back,'compte courant',B); cash(back,'compte courant'); B.cca-=back; }
   B.years.push({y:ST.year,ca:Math.round(A.Y.ca),ebe:Math.round(A.Y.ebe),res:Math.round(A.res),is:Math.round(A.is),net:Math.round(A.net),div:A.div,prime:A.prime,cash:Math.round(B.cash),val:Math.round(bizValue(B).v)});
   B.affY=ST.year; logL('Clôture des comptes de '+B.name+' : résultat net '+sgn(A.net)+(A.div?' · dividende '+eur(A.div):'')+(A.prime?' · prime '+eur(A.prime):''));
@@ -991,20 +1183,21 @@ function bizValue(B){ var S=SEC(B), V=S.val, k=ST.cpi, H=B.hist, L4=H.slice(-4),
   var ca4=sum(L4,function(h){return h.ca;}), ebe4=sum(L4,function(h){return h.ebe;}), dir4=sum(L4,function(h){return h.dir||0;}), sc=L4.length?4/L4.length:0;
   ca4*=sc; ebe4*=sc; dir4*=sc;
   var ebeR=ebe4+dir4-V.dirNorm*k, debt=bankLeft(B)+B.cca+Math.max(0,-B.cash)+payablesV(B), tn=Math.max(0,B.cash);
-  var floor=Math.max(0,tn+stockV(B)+sum(B.pipe,function(l){return l.n*l.uc;})-debt); // actif net : trésorerie + stock au coût − dettes
+  var floor=Math.max(0,tn+stockV(B)+pipeV(B)+recvV(B)-debt); // actif net : trésorerie + stock au coût − dettes
   var old=H.length>=16?H.slice(-16,-12):H.length>=8?H.slice(0,4):null, g3=0, span=H.length>=16?3:1;
   if (old&&old.length===4){ var c0=sum(old,function(h){return h.ca;}); g3=c0>0?Math.pow(Math.max(.01,ca4/c0),1/span)-1:0; }
   var fg=clamp(1+2*(g3-.05),.6,2); f.push(['Croissance',fg,old?'CA '+(g3>=0?'+':'−')+Math.round(Math.abs(g3)*100)+' % par an sur '+(span===3?'3 ans':'1 an'):'trop jeune pour juger']);
   f.push(['Récurrence du chiffre d’affaires',V.rec,'des clients qui ne reviennent pas forcément']);
   var mg=ca4>0?ebeR/ca4:0, fm=clamp(1+3*(mg-.08),.6,1.6); f.push(['Marge',fm,'EBE retraité '+Math.round(mg*100)+' % du CA']);
+  var an=Math.max.apply(null,openZones(B).map(function(z){ return notOf(B.zones[z])-1; })), fb=clamp(1+.1*an,1,1.4); f.push(['Marque',fb,'notoriété '+String(Math.round(an*10)/10).replace('.',',')+' là où on te connaît le mieux']);
   var T=B.team, n=staffOf(T), fd=T.cad?1.1:T.man?1:n>=3?.85:.75; f.push(['Dépendance au dirigeant',fd,T.cad?'une direction en place':T.man?'un·e chef·fe d’équipe':'tout repose sur toi']);
-  f.push(['Concentration des clients',1,'des particuliers, aucun client ne pèse lourd']);
+  var rv4=sum(L4,function(h){return h.rev||0;}), rs=ca4>0?rv4*sc/ca4:0, fk=rs>.4?Math.max(.8,1-.5*(rs-.4)):1; f.push(['Concentration des clients',fk,rs>.4?'les revendeurs font '+Math.round(rs*100)+' % de ton CA':'des particuliers, aucun client ne pèse lourd']);
   var fc=ST.ecoY&&ST.q>1?conjOf(ST.ecoY):conjOf(ST.eco); fc=clamp(fc+(fc<1?-.05:0),.75,1.05); f.push(['Conjoncture',fc,conjName(ST.q>1?ST.ecoY:ST.eco)]);
   var mult=V.base; f.forEach(function(x){ mult*=x[1]; });
   var v=ebeR>0?Math.max(floor,ebeR*mult+tn-debt):floor;
   return {v:Math.max(0,v),ebeR:ebeR,mult:mult,base:V.base,f:f,tn:tn,debt:debt,floor:floor,ca4:ca4}; }
 // Charges fixes d'un mois (local, frais, équipe, toi) : sert aux « mois de trésorerie restants ».
-function monthlyFixed(B){ B=B||ST.biz; var S=SEC(B), n=staffOf(B.team); return city().rent.t2*ST.cpi*S.rentK*(1+S.rentStaff*n)+S.frais*ST.cpi+teamCost(B.team)+B.pay*DIR_COST; }
+function monthlyFixed(B){ B=B||ST.biz; var S=SEC(B), n=staffOf(B.team), pep=iqOf(B)<S.pep.q?S.pep.f:1; return city().rent.t2*ST.cpi*S.rentK*(1+S.rentStaff*n)*pep+(S.frais+S.lineCost*(lineKeys(B).length-1)+(B.ch.mp?S.ch.mp.sub:0)+zoneFix(B))*ST.cpi+teamCost(B.team)+B.shops*shopMonthly(B)+B.pay*DIR_COST; }
 // Le salaire net qu'il te faut pour que ton budget perso du mois ne soit pas dans le rouge (fonction pure).
 function payNeeded(){ var B=ST.biz; if (!B) return 0; var p0=B.pay, lo=0, hi=20000*ST.cpi; B.pay=0; if (monthRest()>=0){ B.pay=p0; return 0; }
   for (var i=0;i<22;i++){ var m=(lo+hi)/2; B.pay=m; if (monthRest()>=0) hi=m; else lo=m; } B.pay=p0; return Math.ceil(hi/10)*10; }
@@ -1082,12 +1275,15 @@ function closeYear(){ if (ST.q<=4) return null; if (ST.biz&&ST.biz.affY!==ST.yea
   return {S0:S0,S1:snap(),y:y,delta:delta,inv:inv,biz:biz,other:delta-inv-biz,news:N.concat(DN.map(function(x){return x.txt;})),yr:ST.yr0,infl:E.infl,m:E.m,crash:E.crash}; }
 // Trou sur le compte courant : Livret A, puis ventes forcées des placements, puis crédit plafonné, puis surendettement.
 function cover(need,N){ var t=Math.min(need,ST.livret); if (t>0){ ST.livret-=t; cash(t,'livret'); need-=t; if (need<=0){ N.push('⚠️ Compte à sec : ton Livret A a comblé le trou.'); return; } }
+  // Ta boîte, si elle a plus de 6 mois de charges fixes en trésorerie, te verse d'abord une prime exceptionnelle (charge de la société).
+  var B=ST.biz; if (B&&!B.dead){ var mf=monthlyFixed(B), mo=B.cash/Math.max(1,mf); if (mo>6){ var pn=Math.floor(Math.min(need,.9*B.cash/DIR_COST)*100)/100+.01; pn=Math.min(pn,Math.ceil(need*100)/100);
+    if (pn>0){ bizCash(-pn*DIR_COST,'prime',B); B.adj=B.adj||{c:0,l:0}; B.adj.c+=pn*DIR_COST; cash(pn,'prime'); need-=pn; N.push('💼 '+B.name+' te verse une prime exceptionnelle de '+eur(pn)+' pour combler ton compte (elle lui coûte '+eur(pn*DIR_COST)+').'); if (need<=0.005) return; } } }
   var got=forceSell(need); if (got>0){ need-=got; N.push('🔻 Ventes forcées de tes placements : '+eur(got)+' après impôt.'); } if (need<=0.005) return;
   need=Math.round(need*100)/100;
   var cap=creditCap(); ST.flags.capUsed=cap;
   var room=ST.surend?0:Math.max(0,cap-debtOf('conso')), lend=Math.min(need,room);
   if (lend>0){ cash(lend,'credit'); need-=lend; var cd=debtOf('conso',true); cd.left+=lend; cd.mens=Math.round(mensu(cd.left,.065,60)); N.push('🚨 Découvert perso : la banque t’accorde '+eur(lend)+' de plus à 6,5 % sur 5 ans (plafond : '+eur(cap)+').'); }
-  if (need>0.005){ if (!ST.surend) startSurend(N);
+  if (need>0.005){ if (!ST.surend) startSurend(N); ST.flags.beltMo=ST.biz&&!ST.biz.dead?ST.biz.cash/Math.max(1,monthlyFixed(ST.biz)):-1;
     cash(need,'restrictions'); bump('hum',-6); N.push('🥖 La banque ne prête plus : tu te serres la ceinture, '+eur(need)+' de dépenses en moins.'); logL('Restrictions',need); } }
 // Crédit de trésorerie perso : la banque prête au plus 6 mois de revenus du travail (3 000 € au minimum, indexés).
 function creditCap(){ return Math.round(Math.max(3000*ST.cpi,6*Math.max(0,workMonthly()))); }
@@ -1158,7 +1354,14 @@ function checkAch(){ var n=real(net()); if (n>=10000) unlock('k10'); if (n>=1000
 /* ===== MOTEUR : sauvegarde ===== */
 var KEY='la-corbeille-s4';
 // v1 et v2 (études, ancien moteur annuel) ne se convertissent pas en v3 (entreprise au trimestre) : la partie d'essai est close.
-function migrate(o){ if (!o||typeof o!=='object'||!o.v) return null; if (o.v<3) return {legacy:true,net:o.hist&&o.hist.length?o.hist[o.hist.length-1].n:0}; return o; }
+// v3 → v4 (étape B) : une gamme de produits (lines), cinq zones, canaux, boutiques, créances des revendeurs, concurrence.
+function migrate(o){ if (!o||typeof o!=='object'||!o.v) return null; if (o.v<3) return {legacy:true,net:o.hist&&o.hist.length?o.hist[o.hist.length-1].n:0};
+  if (o.v<4){ if (o.biz) migBiz(o.biz); o.fits=null; o.v=4; } return o; }
+function migBiz(B){ var S=SECTORS.commerce, n=B.hist?B.hist.length:0; B.lines={}; B.lines[B.prod]={lots:B.lots||[],pipe:B.pipe||[],fit:B.fit||1,fitEst:n>=2?(B.fit||1):(B.fitEst||1),since:B.bornQ||0,n:n,known:n>=2};
+  delete B.lots; delete B.pipe; delete B.fit; delete B.fitEst;
+  S.zoneOrder.forEach(function(z){ var o=B.zones[z]||{}; B.zones[z]=zoneFresh(!!o.open); B.zones[z].N=o.N||0; });
+  B.ch={mp:false,rev:false}; B.shops=0; B.recv=[]; B.threat=null; B.studied={}; B.adj=null;
+  if (B.dec){ var n0=+B.dec.order||0; B.dec.order={}; B.dec.order[B.prod]=n0; B.dec.pch={}; B.dec.ch={mp:false,rev:false}; B.dec.shops=0; } }
 function serialize(){ return JSON.stringify(ST); }
 function restore(s){ var o=null; try{ o=JSON.parse(s); }catch(e){ return null; } o=migrate(o); if (!o||o.legacy) return o&&o.legacy?o:null; ST=o; return ST; }
 
@@ -1197,15 +1400,18 @@ function meet(){ var L=PARTN[ST.sexe]; ST.partner=pick(L); ST.couple=70; var bas
 
 /* ===== MOTEUR : conseils (purs, sans hasard) ===== */
 function bizTips(){ var B=ST.biz, L=[]; if (!B) return L; var r=B.last, F=bizValue(B);
-  var fx=(city().rent.t2*ST.cpi+SEC(B).frais*ST.cpi+teamCost(B.team)+B.pay*DIR_COST), mo=B.cash>0?B.cash/fx:0;
+  var fx=monthlyFixed(B), mo=B.cash>0?B.cash/fx:0, nz=nextZone(B);
   if (mo<2) L.push(['Ta trésorerie est courte','Il te reste '+String(Math.round(mo*10)/10).replace('.',',')+' mois de charges fixes. Une grosse commande ou un mauvais trimestre, et c’est le découvert. Commande moins à la fois ou baisse ton salaire le temps de te refaire.']);
   if (r&&r.lostStock>0) L.push(['Tu as manqué de stock','Une rupture, ce sont des ventes perdues et des clients déçus. Commande un peu plus, ou chez un fournisseur qui livre dans le trimestre.']);
   if (r&&r.lostCap>0) L.push(['Ton équipe ne suit plus','Ta demande dépasse ce que vous pouvez préparer. Embauche un·e employé·e logistique, ou passe plus de ton temps sur la production.']);
-  if (B.lots.some(function(l){return l.age>=3;})) L.push(['Du stock qui dort','Un invendu de plus d’un an perd la moitié de sa valeur. Les soldes de janvier et de juillet servent à ça.']);
+  if (lineKeys(B).some(function(p){ return B.lines[p].lots.some(function(l){return l.age>=3;}); })) L.push(['Du stock qui dort','Un invendu de plus d’un an perd la moitié de sa valeur. Les soldes de janvier et de juillet servent à ça.']);
   var hb=B.hist.slice(-8); if (hb.length>=8){ var b0=bfrOf(B), ca=sum(hb.slice(-4),function(h){return h.ca;}), ca0=sum(hb.slice(0,4),function(h){return h.ca;}); if (ca0>0&&b0>ca*.35) L.push(['Ton BFR grossit','Ton activité immobilise '+eur(b0)+', plus d’un tiers de ton chiffre d’affaires annuel. Regarde tes commandes : de l’argent dort dans les cartons.']); }
   if (r&&r.ca>0&&r.ebe/r.ca<.08&&r.ebe>0) L.push(['Une marge fragile','Un EBE à '+Math.round(r.ebe/r.ca*100)+' % du chiffre d’affaires ne laisse aucune place à un imprévu.']);
   if (staffOf(B.team)>8*(1+B.team.man)) L.push(['Trop de monde sans encadrement','Au-delà de 8 personnes par chef·fe d’équipe, chacun perd en efficacité.']);
-  if (B.zones.ville.N>1.2&&!B.zones.region.open) L.push(['Ta ville te connaît','Ta notoriété locale est forte. La croissance viendra maintenant d’une nouvelle zone : ta région.']);
+  var lz=openZones(B).pop(); if (nz&&notOf(B.zones[lz])>2.2) L.push(['On te connaît '+zoneIn(lz).replace(/^dans |^en |^à /,'là : '),'Ta notoriété y est forte. La croissance viendra maintenant d’une nouvelle zone ('+lc(SEC(B).zones[nz].n)+'), d’un nouveau canal ou d’un nouveau produit.']);
+  if (B.last&&B.last.fitEff){ for (var p in B.last.fitEff) if (B.lines[p]&&B.lines[p].known&&B.last.fitEff[p]<-.12){ L.push(['Ton produit plaît moins que prévu',PRODK(B,p).n+' : −'+Math.round(-B.last.fitEff[p]*100)+' % de demande. Tu peux le remplacer par un autre produit (onglet Entreprise, « Ta gamme »), changer de positionnement, ou lancer un deuxième produit.']); break; } }
+  if (B.last&&B.last.war&&B.last.war.length) L.push(['Guerre des prix','Tes concurrents suivent tes baisses de prix. Plus tu casses, plus ils cassent : ton avantage fond et ta marge avec.']);
+  if (B.threat) L.push(['Un concurrent arrive','Il s’installe '+zoneIn(B.threat.z)+' le trimestre prochain. Ta notoriété et la qualité t’aideront à garder tes clients.']);
   return L; }
 function tipsFor(tab){ var L=[], B=budget();
   if (tab==='biz') L=bizTips().concat([['Le prévisionnel','Il donne une fourchette, jamais un chiffre exact : la demande a sa part de hasard.'],['« Pourquoi ? »','Après chaque trimestre, il décompose ce qui a fait bouger tes ventes, ta marge et ta trésorerie.']]);
@@ -1235,16 +1441,16 @@ function burst(el,chars,n,toEl){ if (RM||!el||!el.isConnected) return; var a=pos
 function bills(el,n,to){ burst(el,['💵','💵','💶'],n,to); }
 function floatT(el,txt,color){ if (!el||!el.isConnected) return; var a=pos(el), s=document.createElement('span'); s.className='flt'; s.textContent=txt; s.style.color=color; s.style.left=clamp(a.x-70,8,app.clientWidth-160)+'px'; s.style.top=(a.y-24)+'px'; app.appendChild(s); setTimeout(function(){s.remove();},1400); }
 function countTo(el,from,to,ms,fmt){ fmt=fmt||eur; if (RM){ el.textContent=fmt(to); return; } var t0=performance.now(); (function tick(t){ var k=Math.min(1,Math.max(0,(t-t0)/ms)); k=1-Math.pow(1-k,3); el.textContent=fmt(from+(to-from)*k); if (k<1) requestAnimationFrame(tick); })(t0); }
-function toast(html,kind){ var o=document.querySelector('.toast'); if (o) o.remove(); var t=document.createElement('div'); t.className='toast '+(kind||''); t.setAttribute('role','status'); t.innerHTML=html; app.appendChild(t); setTimeout(function(){t.remove();},3200); }
+// Un message ne recouvre jamais le texte : dans une feuille ou sur l’écran de résultat, il prend sa place en tête, dans le flux.
+function toast(html,kind){ var o=document.querySelector('.toast'); if (o) o.remove(); var t=document.createElement('div'); t.setAttribute('role','status'); t.innerHTML=html;
+  var sh=$('sheet'), end=$('scr-end'), host=sh?sh:(end&&!end.hidden?$('end'):null);
+  if (host){ t.className='toast inl '+(kind||''); var g=host.querySelector('.grab'); host.insertBefore(t,g?g.nextSibling:host.firstChild); setTimeout(function(){t.remove();},6000); return; }
+  t.className='toast '+(kind||''); app.appendChild(t); setTimeout(function(){t.remove();},3200); }
+// Un message arrivé juste avant l'écran de résultat y prend sa place dans le texte.
+function pinToast(){ var t=document.querySelector('.toast:not(.inl)'), e=$('end'); if (t&&e){ t.classList.add('inl'); e.insertBefore(t,e.firstChild); } }
 function shake(el){ if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); setTimeout(function(){el.classList.remove('shake');},500); }
-// Maintenir pour valider : le bouton se remplit pendant ≈ 0,5 s.
-function hold(btn,fn){ if (!btn) return; btn.classList.add('hold');
-  if (!btn.querySelector('.fill')){ var f=document.createElement('span'); f.className='fill'; btn.insertBefore(f,btn.firstChild); }
-  var tm=0; function go(e){ if (btn.disabled) return; if (e&&e.cancelable) e.preventDefault(); btn.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){ btn.classList.remove('on'); if (!btn.disabled) fn(btn); },RM?120:520); }
-  function stop(){ clearTimeout(tm); btn.classList.remove('on'); }
-  btn.addEventListener('pointerdown',go); ['pointerup','pointerleave','pointercancel'].forEach(function(v){ btn.addEventListener(v,stop); });
-  btn.addEventListener('keydown',function(e){ if ((e.key==='Enter'||e.key===' ')&&!e.repeat) go(e); }); btn.addEventListener('keyup',function(e){ if (e.key==='Enter'||e.key===' ') stop(); });
-  btn.addEventListener('contextmenu',function(e){ e.preventDefault(); }); }
+// Un simple appui valide (cahier v2 §1). Seules les actions irréversibles passent par une feuille « Tu es sûr·e ? » (confirmSheet).
+function tap(btn,fn){ if (!btn) return; var busy=false; btn.addEventListener('click',function(){ if (btn.disabled||busy) return; busy=true; setTimeout(function(){ busy=false; },400); fn(btn); }); }
 function rangeFill(r){ r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min||1)*100)+'%'); }
 // Curseur progressif : fin au début, large à la fin ; part de 0 ; boutons rapides.
 var CURVE=2.6;
@@ -1287,7 +1493,9 @@ $('t-cont').addEventListener('click',function(){ var s=store(KEY), r=s?restore(s
 function seedFromHash(){ var m=/graine-(\d{1,9})/.exec(location.hash||''); return m?(+m[1]>>>0):0; }
 var D=null, mk=0;
 var FLOW=['qui','ville','profil','maison','secteur','produit','argent','recap'];
-function trial(fn){ var o=ST; try{ newGame(D); var b=createBiz({name:D.name,prod:D.prod||'cafe',put:D.put===null?undefined:D.put,honor:D.honor,bank:D.bank}); return fn(b); } finally { ST=o; } }
+function trial(fn){ var o=ST; try{ newGame(D); var b=createBiz({name:D.name,prod:D.prod||'cafe',put:D.put===null?undefined:D.put,honor:D.honor,bank:D.bank,study:D.study}); return fn(b); } finally { ST=o; } }
+// Ce que dirait l’étude de marché : l’accueil de chaque produit de départ, tiré par la graine de la partie (à ±7 % du vrai).
+function studyEst(){ var o=ST; try{ newGame(D); return ST.fits.e; } finally { ST=o; } }
 function renderMake(){
   var id=FLOW[mk], cy=CITIES[D.city], h='<div class="steps">'+(mk>0?'<button class="back" id="mk-back" aria-label="Étape précédente">←</button>':'<button class="back" id="mk-home" aria-label="Écran titre">✕</button>');
   for (var i=0;i<FLOW.length-1;i++) h+='<i class="'+(i<=mk?'on':'')+'"></i>'; h+='</div>';
@@ -1305,7 +1513,9 @@ function renderMake(){
   } else if (id==='secteur'){
     h+='<span class="lab">Étape 5 · Ton secteur</span><h1>Quelle boîte ?</h1><p class="sub">Quatre secteurs très différents. Le premier est ouvert, les autres arrivent.</p><div class="sec">'+Object.keys(SECTORS).map(function(k){ var s=SECTORS[k]; return '<button class="opt" data-sector="'+k+'"'+(s.on?'':' disabled style="opacity:.55;cursor:default"')+'><span class="e">'+s.e+'</span><span><b>'+s.n+'</b><small>'+(s.on?s.d:'Bientôt ('+s.d.replace('.','')+').')+'</small>'+chipsH([[s.tag,s.on?'g':'']])+'</span></button>'; }).join('')+'</div>';
   } else if (id==='produit'){ var S=SECTORS[D.sector];
-    h+='<span class="lab">Étape 6 · Ton produit</span><h1>Que vends-tu ?</h1><p class="sub">Tu choisiras ensuite ton positionnement, tes fournisseurs et ton prix, chaque trimestre.</p><div class="sec">'+Object.keys(S.prods).map(function(k){ var p=S.prods[k]; return '<button class="opt" data-prod="'+k+'"><span class="e">'+p.e+'</span><span><b>'+p.n+'</b><small>'+p.d+'</small>'+chipsH([['Prix de marché '+eur(p.p).replace(' €','')+' € le '+p.u,''],['Coût ≈ '+String(p.c).replace('.',',')+' €','o']])+'</span></button>'; }).join('')+'</div>';
+    h+='<span class="lab">Étape 6 · Ton produit</span><h1>Que vends-tu ?</h1><p class="sub">Tu choisiras ensuite ton positionnement, tes fournisseurs et ton prix, chaque trimestre. Certains produits prennent moins bien que d’autres : tu le sauras après deux trimestres de ventes, ou tout de suite avec une étude de marché.</p>'+
+      '<button class="btn ghost sm" id="study" aria-pressed="'+!!D.study+'"><span>'+(D.study?'✓ Étude de marché commandée · 2 000 € payés par ta boîte':'🔎 Commander une étude de marché · 2 000 €')+'</span></button><div class="sec">'+(function(){ var E=D.study?studyEst():null; return startProds().map(function(k){ var p=S.prods[k], ch=[['Prix de marché '+eur(p.p)+' / '+p.u,''],['Coût ≈ '+String(p.c).replace('.',',')+' €','o']];
+        if (E) ch.push(['Étude : accueil '+(E[k]>=1?'+':'−')+Math.round(Math.abs(E[k]-1)*100)+' % (±7 %)',E[k]>=1?'g':'r']); return '<button class="opt" data-prod="'+k+'"><span class="e">'+p.e+'</span><span><b>'+p.n+'</b><small>'+p.d+'</small>'+chipsH(ch)+'</span></button>'; }).join(''); })()+'</div>';
   } else if (id==='argent'){ var P=STARTS[D.start];
     if (!D.name) D.name=BIZN[D.seed%BIZN.length]; if (D.put===null) D.put=P.sav; if (D.honor===undefined) D.honor=0;
     h+='<span class="lab">Étape 7 · Financement</span><h1>Ton apport</h1><p class="sub">Jamais tes parents : ton épargne, un prêt d’honneur et la banque.</p>'+
@@ -1316,9 +1526,9 @@ function renderMake(){
       '<div id="f-sum"></div><p class="note">Le prêt d’honneur est à toi (remboursé sur 5 ans par ton budget perso), tu l’apportes au capital. Le prêt bancaire est à ta société.</p></div>'+
       '<button class="btn" id="mk-next" style="margin-top:auto"><span>Continuer</span></button>';
   } else {
-    h+='<span class="lab">Récapitulatif</span><div style="display:flex;gap:14px;align-items:center"><span style="width:72px;height:72px;border-radius:16px;overflow:hidden;flex:none">'+avatar(D.sexe,72)+'</span><div style="min-width:0"><h1 style="overflow-wrap:anywhere">'+esc(D.name)+'</h1><p class="sub">'+esc(D.pseudo)+' · 22 ans · '+cy.n+' · janvier 2026</p></div></div><div class="card pad">'+trial(function(B){ var P=SECTORS.commerce.prods[B.prod]; return kv('Produit',P.e+' '+P.n)+kv('Positionnement','Milieu de gamme (tu pourras changer)')+kv('Trésorerie de départ',eur(B.cash))+kv('Stock de lancement',Math.round(stockN(B))+' '+P.us+' · '+eur(stockV(B)))+(B.bank?kv('Prêt bancaire',eur(B.bank.left)+' · '+eur(B.bank.pmt)+' par trimestre'):'')+kv('Ton salaire de départ',eur(B.pay)+' net par mois')+kv('Ton budget perso',sgn(monthRest())+' par mois',monthRest()>=0?'up':'dn'); })+'</div>'+
+    h+='<span class="lab">Récapitulatif</span><div style="display:flex;gap:14px;align-items:center"><span style="width:72px;height:72px;border-radius:16px;overflow:hidden;flex:none">'+avatar(D.sexe,72)+'</span><div style="min-width:0"><h1 style="overflow-wrap:anywhere">'+esc(D.name)+'</h1><p class="sub">'+esc(D.pseudo)+' · 22 ans · '+cy.n+' · janvier 2026</p></div></div><div class="card pad">'+trial(function(B){ var P=SECTORS.commerce.prods[B.prod]; return kv('Produit',P.e+' '+P.n)+kv('Positionnement','Milieu de gamme (tu pourras changer)')+(D.study?kv('Étude de marché','accueil '+pct(B.lines[B.prod].fitEst-1,0)+' (±7 %)'):'')+kv('Trésorerie de départ',eur(B.cash))+kv('Stock de lancement',Math.round(stockN(B))+' '+P.us+' · '+eur(stockV(B)))+(B.bank?kv('Prêt bancaire',eur(B.bank.left)+' · '+eur(B.bank.pmt)+' par trimestre'):'')+kv('Ton salaire de départ',eur(B.pay)+' net par mois')+kv('Ton budget perso',sgn(monthRest())+' par mois',monthRest()>=0?'up':'dn'); })+'</div>'+
       '<p class="note">Format Standard : 20 ans, 80 trimestres. Chaque trimestre : tableau de bord, décisions, résultat. Chaque fin d’année : tes comptes et ta vie perso.</p>'+
-      '<button class="btn gold" id="go" style="margin-top:auto"><span>Maintenir pour créer ma boîte</span></button>';
+      '<button class="btn gold" id="go" style="margin-top:auto"><span>Créer ma boîte</span></button>';
   }
   $('make').innerHTML=h; $('make').scrollTop=0; bindMake(id); }
 function bankMaxD(){ var P=STARTS[D.start]; return Math.floor(BANK_LEV*((D.put===null?P.sav:D.put)+(D.honor||0))/500)*500; }
@@ -1335,18 +1545,20 @@ function bindMake(id){
   if (id==='profil') document.querySelectorAll('[data-start]').forEach(function(x){ x.addEventListener('click',function(){ D.start=x.dataset.start; D.put=null; D.bank=0; mk++; renderMake(); }); });
   if (id==='maison') document.querySelectorAll('[data-home]').forEach(function(x){ x.addEventListener('click',function(){ D.home=x.dataset.home; mk++; renderMake(); }); });
   if (id==='secteur') document.querySelectorAll('[data-sector]').forEach(function(x){ x.addEventListener('click',function(){ if (!SECTORS[x.dataset.sector].on) return; D.sector=x.dataset.sector; mk++; renderMake(); }); });
+  if (id==='produit') $('study').addEventListener('click',function(){ D.study=!D.study; renderMake(); });
   if (id==='produit') document.querySelectorAll('[data-prod]').forEach(function(x){ x.addEventListener('click',function(){ D.prod=x.dataset.prod; mk++; renderMake(); }); });
   if (id==='argent'){ var rp=$('f-put'), rh=$('f-hon'), rb=$('f-bank');
     var upd=function(){ D.put=+rp.value; D.honor=+rh.value; rb.max=bankMaxD(); D.bank=Math.min(+rb.value,bankMaxD()); [rp,rh,rb].forEach(rangeFill);
       $('f-put-v').textContent=eur(D.put); $('f-hon-v').textContent=D.honor?eur(D.honor)+' · '+eur(D.honor/HONOR_N)+' par mois':'Aucun'; $('f-bank-v').textContent=D.bank?eur(D.bank)+' · '+eur(qpay(D.bank,BANK_RATE,BANK_NQ))+' par trimestre':'Aucun';
       var ok=D.put+D.honor>=1000;
-      $('f-sum').innerHTML=ok?trial(function(B){ var P=SECTORS.commerce.prods[B.prod]; return kv('Stock de lancement',Math.round(stockN(B))+' '+P.us+' · '+eur(-stockV(B)))+kv('Frais de création (statuts, site)',eur(-SECTORS.commerce.launch))+'<div class="kv tot"><span>Trésorerie de départ</span><b class="'+(B.cash>=0?'up':'dn')+'">'+eur(B.cash)+'</b></div>'+kv('Ton budget perso du mois',sgn(monthRest()),monthRest()>=0?'up':'dn'); }):'<p class="note" style="color:var(--red)">Il faut au moins 1 000 € d’apport (épargne et prêt d’honneur).</p>';
+      $('f-sum').innerHTML=ok?trial(function(B){ var P=SECTORS.commerce.prods[B.prod]; return kv('Stock de lancement',Math.round(stockN(B))+' '+P.us+' · '+eur(-stockV(B)))+kv('Frais de création (statuts, site)',eur(-SECTORS.commerce.launch))+(D.study?kv('Étude de marché',eur(-SECTORS.commerce.study.cost)):'')+'<div class="kv tot"><span>Trésorerie de départ</span><b class="'+(B.cash>=0?'up':'dn')+'">'+eur(B.cash)+'</b></div>'+kv('Ton budget perso du mois',sgn(monthRest()),monthRest()>=0?'up':'dn'); }):'<p class="note" style="color:var(--red)">Il faut au moins 1 000 € d’apport (épargne et prêt d’honneur).</p>';
       nx.disabled=!ok; };
     [rp,rh,rb].forEach(function(r){ r.addEventListener('input',upd); }); upd();
     $('bname').addEventListener('input',function(e){ D.name=e.target.value; });
     $('bdice').addEventListener('click',function(){ D.name=BIZN[(BIZN.indexOf(D.name)+1)%BIZN.length]; $('bname').value=D.name; });
     nx.addEventListener('click',function(){ D.name=(D.name||'').trim(); if (!D.name){ shake($('bname')); return; } mk++; renderMake(); }); }
-  if (id==='recap') hold($('go'),function(btn){ newGame(D); createBiz({name:D.name,prod:D.prod,put:D.put,honor:D.honor,bank:D.bank}); save(); bills(btn,10); setTimeout(function(){ go('biz'); },RM?0:350); });
+  if (id==='recap') tap($('go'),function(){ confirmSheet('Créer '+D.name,trial(function(B){ return kv('Ton épargne apportée',eur(D.put===null?STARTS[D.start].sav:D.put))+(D.honor?kv('Prêt d’honneur',eur(D.honor)+' · '+eur(D.honor/HONOR_N)+' par mois sur 5 ans'):'')+(B.bank?kv('Prêt bancaire de ta société',eur(B.bank.left)+' · '+eur(B.bank.pmt)+' par trimestre'):'')+(D.study?kv('Étude de marché',eur(-SECTORS.commerce.study.cost)):'')+kv('Trésorerie de départ',eur(B.cash))+kv('Ton salaire de départ',eur(B.pay)+' net par mois'); })+
+      '<p class="note">Ton argent est engagé : en cas de faillite, ton apport est perdu et les prêts restent à rembourser.</p>','Confirmer la création',function(){ newGame(D); createBiz({name:D.name,prod:D.prod,put:D.put,honor:D.honor,bank:D.bank,study:D.study}); save(); bills($('make'),10); setTimeout(function(){ go('biz'); },RM?0:350); },'gold'); });
 }
 
 /* ===== UI : hub ===== */
@@ -1379,17 +1591,12 @@ $('next').addEventListener('click',function(){ if (!ST||ST.over) return;
 function evCard(){ var e=evById(ST.ev); if (!e) return '';
   if (e.bet){ return '<article class="card ev"><div class="ev-top"><span class="kick">'+e.kick+'</span><h3>'+evText(e.t)+'</h3><p>'+evText(e.p)+'</p></div><div class="pad sec" id="bet-box"></div><div class="ev-foot">Pris sur ton compte perso ('+eur(ST.cash)+'). L’argent misé devient un dossier en cours.</div></article>'; }
   return '<article class="card ev"><div class="ev-top"><span class="kick">'+e.kick+'</span><h3>'+evText(e.t)+'</h3><p>'+evText(e.p)+'</p></div><div class="vs">'+
-    ['a','b'].map(function(k){ var o=e[k]; return '<button data-vs="'+k+'"><span class="fill"></span><span class="e">'+o.e+'</span><b>'+evText(o.t)+'</b>'+chipsH(evText(o.fx).split(' · ').map(function(s){ return [s,/−/.test(s)?'r':/\+/.test(s)?'g':'']; }))+'</button>'; }).join('')+'<span class="x">VS</span></div><div class="ev-foot">Maintiens ton choix pour valider</div></article>'; }
+    ['a','b'].map(function(k){ var o=e[k]; return '<button data-vs="'+k+'"><span class="e">'+o.e+'</span><b>'+evText(o.t)+'</b>'+chipsH(evText(o.fx).split(' · ').map(function(s){ return [s,/−/.test(s)?'r':/\+/.test(s)?'g':'']; }))+'</button>'; }).join('')+'<span class="x">VS</span></div><div class="ev-foot">Touche ton choix</div></article>'; }
 function bindEv(){ var e=evById(ST.ev); if (!e) return;
-  if (e.bet){ var A=amountCtl('bet',ST.cash,function(x){ A.zone(prudence(x)); var b=$('bet-ok'); if (b) b.lastChild.textContent=x>0?'Maintenir pour miser '+eur(x):'Maintenir pour ne rien miser'; });
-    $('bet-box').innerHTML=A.html+'<button class="btn green" id="bet-ok"><span>Maintenir pour ne rien miser</span></button>'; A.bind();
-    hold($('bet-ok'),function(btn){ var x=A.get(), old=ST.cash; var msg=chooseEvent(null,x); if (x>0) bills($('hn-cash'),6,btn); save(); hud(old); toast(esc(msg)); setTimeout(VIEWS.home,RM?0:500); }); return; }
-  document.querySelectorAll('[data-vs]').forEach(function(btn){
-    var tm=0; function go2(ev){ if (ev.cancelable) ev.preventDefault(); btn.classList.add('on'); clearTimeout(tm); tm=setTimeout(function(){ btn.classList.remove('on'); pick2(btn); },RM?120:520); }
-    function stop(){ clearTimeout(tm); btn.classList.remove('on'); }
-    btn.addEventListener('pointerdown',go2); ['pointerup','pointerleave','pointercancel'].forEach(function(v){ btn.addEventListener(v,stop); });
-    btn.addEventListener('keydown',function(ev){ if ((ev.key==='Enter'||ev.key===' ')&&!ev.repeat) go2(ev); }); btn.addEventListener('keyup',function(ev){ if (ev.key==='Enter'||ev.key===' ') stop(); });
-    btn.addEventListener('contextmenu',function(ev){ ev.preventDefault(); }); });
+  if (e.bet){ var A=amountCtl('bet',ST.cash,function(x){ A.zone(prudence(x)); var b=$('bet-ok'); if (b) b.lastChild.textContent=x>0?'Miser '+eur(x):'Ne rien miser'; });
+    $('bet-box').innerHTML=A.html+'<button class="btn green" id="bet-ok"><span>Ne rien miser</span></button>'; A.bind();
+    tap($('bet-ok'),function(btn){ var x=A.get(), old=ST.cash; var msg=chooseEvent(null,x); if (x>0) bills($('hn-cash'),6,btn); save(); hud(old); toast(esc(msg)); setTimeout(VIEWS.home,RM?0:500); }); return; }
+  document.querySelectorAll('[data-vs]').forEach(function(btn){ tap(btn,pick2); });
   function pick2(btn){ if (!ST.ev) return; var old=ST.cash, msg=chooseEvent(btn.dataset.vs); burst(btn,['✨','⭐'],8); if (ST.cash>old) bills(btn,6,$('hn-cash')); toast(esc(msg),'good'); save(); hud(old); setTimeout(VIEWS.home,RM?0:700); } }
 function quarterCard(){ var B=ST.biz;
   if (ST.q>4) return '<div class="card pad done"><span class="e">📒</span><span style="font-size:14.5px;line-height:1.45">Les quatre trimestres de '+ST.year+' sont joués.<br><span class="muted">'+(ST.ev?'Prends la décision de l’année, puis clôture tes comptes.':'Clôture tes comptes et ta vie perso de l’année.')+'</span></span></div><button class="btn gold" id="h-close"><span>Clôturer '+ST.year+'</span></button>';
@@ -1413,13 +1620,17 @@ VIEWS.home=function(){ var u=ST.une||yearNews(), h='';
 function n1(x){ return String(Math.round(x*10)/10).replace('.',','); }
 function moLeft(B){ var m=monthlyFixed(B); return B.cash>0?B.cash/m:0; }
 function kpi(lab,val,sub,cls){ return '<div class="kpi"><span class="lab">'+lab+'</span><b class="M '+(cls||'')+'">'+val+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'; }
-function bizAlerts(B){ var L=[], r=B.last, mo=moLeft(B);
+function bizAlerts(B){ var L=[], r=B.last, mo=moLeft(B), S=SEC(B);
   if (B.cash<0) L.push(['r','🚨','Découvert : '+eur(B.cash)+' (autorisé jusqu’à '+eur(-odLimit(B))+')'+(B.red?'. Dernier trimestre de tolérance de la banque !':'.')]);
   else if (mo<2) L.push(['o','⏳','Trésorerie basse : '+n1(mo)+' mois de charges fixes.']);
-  if (r&&r.lostStock>0) L.push(['r','📦','Rupture de stock au dernier trimestre : '+eur(r.lostStock*r.price)+' de ventes perdues.']);
-  if (r&&r.lostCap>0) L.push(['o','🧑‍🏭','Équipe saturée : '+eur(r.lostCap*r.price)+' de ventes perdues.']);
-  var old=B.lots.filter(function(l){return l.age>=3;}); if (old.length) L.push(['o','🕸️',Math.round(sum(old,function(l){return l.n;}))+' '+PROD(B).us+' dorment depuis plus de 9 mois : décote de moitié à un an.']);
-  if (B.pipe.length) L.push(['b','🚚',Math.round(pipeN(B))+' '+PROD(B).us+' en route (commande du trimestre précédent).']);
+  var pn=payNeeded(); if (pn>B.pay+5) L.push(['r','💳','Ton salaire ('+eur(B.pay)+') ne couvre pas ton budget perso : il te faudrait '+eur(pn)+' net par mois.'+(B.cash-(pn-B.pay)*DIR_COST*3<2*monthlyFixed(B)?' Ta boîte n’a pas la trésorerie pour te le verser.':'')]);
+  if (r&&r.fitEff) lineKeys(B).forEach(function(p){ var fe=r.fitEff[p]; if (B.lines[p].known&&fe!==undefined&&fe<-.05) L.push([fe<-.12?'r':'o','🔎',PRODK(B,p).n+' : ton produit plaît moins que prévu, −'+Math.round(-fe*100)+' % de demande.'+(fe<-.12?' Change de produit ou de positionnement (« Ta gamme »), ou lance-en un autre.':'')]); });
+  if (B.threat) L.push(['r','📢','Un concurrent arrive '+zoneIn(B.threat.z)+' le trimestre prochain : la concurrence y grimpera de 25 %.']);
+  if (r&&r.war&&r.war.length) L.push(['o','⚔️','Guerre des prix '+zoneIn(r.war[0])+' : tes concurrents suivent ta baisse.']);
+  if (r&&r.lostStock>0) L.push(['r','📦','Rupture de stock au dernier trimestre : '+eur(r.lostStockE)+' de ventes perdues.']);
+  if (r&&r.lostCap>0) L.push(['o','🧑‍🏭','Équipe saturée : '+eur(r.lostCapE)+' de ventes perdues.']);
+  var old=0; lineKeys(B).forEach(function(p){ B.lines[p].lots.forEach(function(l){ if (l.age>=3) old+=l.n; }); }); if (old) L.push(['o','🕸️',Math.round(old)+' unités dorment depuis plus de 9 mois : décote de moitié à un an.']);
+  if (pipeN(B)) L.push(['b','🚚',Math.round(pipeN(B))+' unités en route (commande du trimestre précédent).']);
   if (r&&r.util<.55&&r.sold>0) L.push(['o','🪑','Ton équipe tourne à '+Math.round(r.util*100)+' % : des salaires à vide.']);
   return L; }
 function chart8(B){ var H=B.hist.slice(-8); if (!H.length) return '<p class="note">La courbe apparaît après ton premier trimestre.</p>';
@@ -1435,33 +1646,48 @@ function valH(B){ var V=bizValue(B);
     kv('Multiple de base du commerce',n1(V.base))+V.f.map(function(x){ return kv(x[0]+'<small>'+esc(x[2])+'</small>','×'+String(Math.round(x[1]*100)/100).replace('.',','),x[1]>1.001?'up':x[1]<.999?'dn':''); }).join('')+
     kv('Multiple',('×'+n1(V.mult)))+kv('Trésorerie nette − dettes',sgn(V.tn-V.debt))+
     '<p class="note">'+(V.ebeR>0?'Valeur = EBE retraité × multiple + trésorerie − dettes.':'Sans EBE retraité positif, ta boîte vaut son actif net : trésorerie et stock au prix d’achat, moins les dettes.')+' Dans ton patrimoine, ta part compte nette de la flat tax latente sur la plus-value ('+eur(bizVal())+').</p></div></section>'; }
-function finH(B){ var bm=borrowMax(B);
+function finH(B){ var bm=borrowMax(B), CI=closeInfo(B);
   return '<section class="sec"><div class="sec-h"><h2>Financement</h2></div><div class="card list">'+
     '<div class="row" style="cursor:default"><span class="ic">🏦</span><span class="n"><b>Prêt bancaire</b><small>'+(B.bank?'Reste '+eur(B.bank.left)+' · '+eur(B.bank.pmt)+' par trimestre à 5,5 %':'Aucun')+'</small></span></div>'+
-    '<div class="row" style="cursor:default"><span class="ic">💳</span><span class="n"><b>Découvert autorisé</b><small>Jusqu’à '+eur(odLimit(B))+' (15 % du CA de l’année, 5 000 € au moins) · agios 9 % par an</small></span></div>'+
+    '<div class="row" style="cursor:default"><span class="ic">💳</span><span class="n"><b>Découvert autorisé</b><small>Jusqu’à '+eur(odLimit(B))+' (15 % du CA de l’année, 5 000 € au moins, divisé par deux en crise) · agios 9 % par an</small></span></div>'+
     (B.cca?'<div class="row" style="cursor:default"><span class="ic">🤝</span><span class="n"><b>Ton compte courant d’associé</b><small>'+eur(B.cca)+' prêtés à ta société, rendus quand elle a de la trésorerie</small></span></div>':'')+
     '<button class="row" id="b-borrow"'+(bm<1000?' disabled':'')+'><span class="ic">📈</span><span class="n"><b>Emprunter</b><small>'+(bm>=1000?'Jusqu’à '+eur(bm)+' sur 5 ans à 5,5 %':'Après 4 trimestres d’activité, au plus 3 ans d’EBE')+'</small></span></button>'+
-    '<button class="row" id="b-cca"><span class="ic">💶</span><span class="n"><b>Apporter de ton argent perso</b><small>En compte courant d’associé (tu as '+eur(ST.cash)+')</small></span></button></div></section>'; }
-function opsH(B){ var S=SEC(B), P=PROD(B), r=B.last, T=B.team, n=staffOf(T);
-  var h='<section class="sec"><div class="sec-h"><h2>Stock et BFR</h2><b class="M">'+eur(bfrOf(B))+'</b></div><div class="card pad">'+kv('En stock',Math.round(stockN(B))+' '+P.us+' · '+eur(stockV(B)))+(B.pipe.length?kv('En route',Math.round(pipeN(B))+' '+P.us):'')+(payablesV(B)?kv('Fournisseurs à payer',eur(-payablesV(B))):'')+
-    '<p class="note">Ton activité immobilise '+eur(bfrOf(B))+' : '+eur(stockV(B)+sum(B.pipe,function(l){return l.n*l.uc;}))+' de stock (en route compris) − '+eur(payablesV(B))+' de fournisseurs. Tes clients paient comptant.</p></div></section>';
-  h+='<section class="sec"><div class="sec-h"><h2>Équipe</h2><span class="lab">'+(n+1)+' personne'+(n?'s':'')+' avec toi</span></div><div class="card pad">'+ROLE_K.map(function(k){ return T[k]?kv(ROLES[k].e+' '+gz(ROLES[k].n),T[k]+' · '+eur(T[k]*ROLES[k].c*ST.cpi)+' / mois'):''; }).join('')+
-    kv('Capacité','≈ '+Math.round(capacityOf(B,B.dec))+' '+P.us+' par trimestre')+(r?kv('Occupée au dernier trimestre',Math.round(r.util*100)+' %',r.util>=.98?'dn':''):'')+'</div></section>';
-  h+='<section class="sec"><div class="sec-h"><h2>Zones de vente</h2></div><div class="card list">'+S.zoneOrder.map(function(z){ var Z=S.zones[z], o=B.zones[z];
-    return o.open?'<div class="row" style="cursor:default"><span class="ic">'+(z==='ville'?'🏙️':'🗺️')+'</span><span class="n"><b>'+Z.n+(z==='ville'?' · '+city().n:'')+'</b><small>Notoriété ×'+n1(1+o.N)+' d’attractivité · promotion '+eur(B.dec.promo[z]||0)+' par trimestre</small></span></div>':
-      '<button class="row" data-open="'+z+'"><span class="ic">🗺️</span><span class="n"><b>Ouvrir '+Z.n.toLowerCase()+'</b><small>Un marché '+Z.size+' fois plus grand que ta ville, plus de concurrence, livraison plus chère · '+eur(zoneCost(B,z))+' d’entrée (amortis sur 2 ans)</small></span></button>'; }).join('')+
-    '<div class="row" style="cursor:default"><span class="ic">🌍</span><span class="n"><b>France, Europe, International</b><small>Arrivent à l’étape suivante</small></span></div></div></section>';
+    '<button class="row" id="b-cca"><span class="ic">💶</span><span class="n"><b>Apporter de ton argent perso</b><small>En compte courant d’associé (tu as '+eur(ST.cash)+')</small></span></button>'+
+    '<button class="row" id="b-end"><span class="ic">'+(CI.ok?'🔑':'⚖️')+'</span><span class="n"><b>'+(CI.ok?'Fermer ma boîte':'Déposer le bilan')+'</b><small>'+(CI.ok?'Liquidation amiable : ≈ '+eur(CI.pocket)+' pour toi, après impôt':'Ta société ne peut plus payer ses dettes : liquidation, compte courant perdu')+'</small></span></button></div></section>'; }
+function fitTxt(B,p){ var L=B.lines[p], r=B.last, fe=r&&r.fitEff?r.fitEff[p]:undefined;
+  if (L.known) return fe!==undefined&&Math.abs(fe)>=.02?'accueil : '+(fe>0?'+':'−')+Math.round(Math.abs(fe)*100)+' % de demande':'accueil conforme';
+  if (B.studied[p]) return 'étude de marché : accueil '+(B.studied[p]>=1?'+':'−')+Math.round(Math.abs(B.studied[p]-1)*100)+' % (±7 %)';
+  return 'accueil connu après deux trimestres de ventes'; }
+function opsH(B){ var S=SEC(B), P=PROD(B), r=B.last, T=B.team, n=staffOf(T), keys=lineKeys(B);
+  var h='<section class="sec"><div class="sec-h"><h2>Ta gamme</h2><span class="lab">'+keys.length+' / '+S.maxLines+' produits</span></div><div class="card list">'+keys.map(function(p){ var Q=S.prods[p];
+    return '<button class="row" data-line="'+p+'"><span class="ic">'+Q.e+'</span><span class="n"><b>'+Q.n+(p===B.prod&&keys.length>1?' · produit phare':'')+'</b><small>'+Math.round(stockN(B,p))+' '+Q.us+' en stock · '+fitTxt(B,p)+'</small></span></button>'; }).join('')+
+    (keys.length<S.maxLines?'<button class="row" id="b-launch"><span class="ic">✨</span><span class="n"><b>Lancer un nouveau produit</b><small>'+eur(launchCost(false))+' (conception, photos, emballages) + '+eur(S.lineCost*ST.cpi)+' par mois · étude de marché en option</small></span></button>':'')+'</div></section>';
+  h+='<section class="sec"><div class="sec-h"><h2>Stock et BFR</h2><b class="M">'+eur(bfrOf(B))+'</b></div><div class="card pad">'+keys.map(function(p){ return kv(S.prods[p].e+' '+S.prods[p].n,Math.round(stockN(B,p))+' '+S.prods[p].us+' · '+eur(stockV(B,p))+(pipeN(B,p)?' · '+Math.round(pipeN(B,p))+' en route':'')); }).join('')+
+    (recvV(B)?kv('Revendeurs à encaisser',eur(recvV(B))):'')+(payablesV(B)?kv('Fournisseurs à payer',eur(-payablesV(B))):'')+
+    '<p class="note">Ton activité immobilise '+eur(bfrOf(B))+' : '+eur(stockV(B)+pipeV(B))+' de stock (en route compris)'+(recvV(B)?' + '+eur(recvV(B))+' que tes revendeurs te doivent':'')+' − '+eur(payablesV(B))+' de fournisseurs.</p></div></section>';
+  h+='<section class="sec"><div class="sec-h"><h2>Équipe</h2><span class="lab">'+(n+1)+' personne'+(n?'s':'')+' avec toi'+(B.shops?' · '+B.shops+' boutique'+(B.shops>1?'s':''):'')+'</span></div><div class="card pad">'+ROLE_K.map(function(k){ return T[k]?kv(ROLES[k].e+' '+gz(ROLES[k].n),T[k]+' · '+eur(T[k]*ROLES[k].c*ST.cpi)+' / mois'):''; }).join('')+
+    kv('Capacité','≈ '+Math.round(capacityOf(B,B.dec)*P.hk)+' '+P.us+' par trimestre'+(keys.length>1?' (en '+P.n.toLowerCase()+')':''))+(r?kv('Occupée au dernier trimestre',Math.round(r.util*100)+' %',r.util>=.98?'dn':''):'')+'</div></section>';
+  var nz=nextZone(B);
+  h+='<section class="sec"><div class="sec-h"><h2>Zones de vente</h2><span class="lab">'+openZones(B).length+' / '+S.zoneOrder.length+'</span></div><div class="card list">'+S.zoneOrder.map(function(z){ var Z=S.zones[z], o=B.zones[z];
+    if (o.open){ var info=['notoriété ×'+n1(notOf(o)),'promotion '+eur(B.dec.promo[z]||0)+' ('+S.promo[B.dec.pch[z]||'reseaux'].n.toLowerCase()+')'];
+      if (o.cx>1.01) info.push('concurrence '+pct(o.cx-1,0)); if (o.pw<.99) info.push('prix des concurrents '+pct(o.pw-1,0)); if (Z.fit&&o.fitEst===o.fit&&Math.abs(o.fit-1)>=.03) info.push('accueil '+pct(o.fit-1,0)); else if (Z.fit&&o.fitEst!==o.fit) info.push('accueil connu après deux trimestres');
+      if (B.threat&&B.threat.z===z) info.push('⚠️ un concurrent arrive');
+      return '<div class="row" style="cursor:default"><span class="ic">'+Z.e+'</span><span class="n"><b>'+Z.n+(z==='ville'?' · '+city().n:'')+'</b><small>'+info.join(' · ')+'</small></span></div>'; }
+    if (z===nz) return '<button class="row" data-open="'+z+'"><span class="ic">'+Z.e+'</span><span class="n"><b>Ouvrir '+lc(Z.n)+'</b><small>'+eur(zoneCost(B,z))+' d’entrée'+(Z.fix?' + '+eur(Z.fix*ST.cpi)+' par mois':'')+' · marché '+Z.size+' fois ta ville · transport ≈ '+Math.round(Z.trans*100)+' % du prix'+(Z.duty?' · droits de douane ≈ '+Math.round(Z.duty*100)+' %':'')+'</small></span></button>';
+    return '<div class="row" style="cursor:default;opacity:.6"><span class="ic">'+Z.e+'</span><span class="n"><b>'+Z.n+'</b><small>Après '+lc(S.zones[S.zoneOrder[S.zoneOrder.indexOf(z)-1]].n)+'</small></span></div>'; }).join('')+'</div></section>';
+  var ch=['🛒 ton site'].concat(B.ch.mp?['🏬 places de marché']:[]).concat(B.ch.rev?['🤝 revendeurs']:[]).concat(B.shops?['🏪 '+B.shops+' boutique'+(B.shops>1?'s':'')]:[]);
+  h+='<section class="sec"><div class="sec-h"><h2>Canaux de vente</h2></div><div class="card pad"><p class="note" style="font-size:14px">'+ch.join(' · ')+'</p><p class="note">Tu ouvres ou fermes un canal dans tes décisions du trimestre.</p></div></section>';
   return h; }
 function noBizH(){ var can=canCreate();
   return '<div class="grid-d"><section class="sec full"><div class="sec-h"><h2>Pas d’entreprise</h2></div><div class="card pad">'+kv('Ta situation',esc(gz(profName()||'—')),'w')+(ST.bizPast.length?kv('Dernière boîte',esc(ST.bizPast[ST.bizPast.length-1].name)+' · '+ST.bizPast[ST.bizPast.length-1].end):'')+
     '<p class="note">Un nouveau projet demande au moins 1 000 € d’apport (ton compte et un prêt d’honneur).</p></div>'+
     (ST.prof==='chomage'?'<button class="btn ghost" id="nb-job"><span>Prendre un CDD de transition · '+eur(jobOffer().net)+' net</span></button>':'')+
-    '<div class="card list">'+Object.keys(SECTORS.commerce.prods).map(function(k){ var p=SECTORS.commerce.prods[k]; return '<button class="row" data-relaunch="'+k+'"'+(can?'':' disabled')+'><span class="ic">'+p.e+'</span><span class="n"><b>Relancer : '+p.n.toLowerCase()+'</b><small>Ton compte ('+eur(ST.cash)+') + un prêt d’honneur de '+eur(HONOR_MAX*ST.cpi)+'</small></span></button>'; }).join('')+'</div></section></div>'; }
+    '<div class="card list">'+startProds().map(function(k){ var p=SECTORS.commerce.prods[k]; return '<button class="row" data-relaunch="'+k+'"'+(can?'':' disabled')+'><span class="ic">'+p.e+'</span><span class="n"><b>Relancer : '+p.n.toLowerCase()+'</b><small>Ton compte ('+eur(ST.cash)+') + un prêt d’honneur de '+eur(HONOR_MAX*ST.cpi)+'</small></span></button>'; }).join('')+'</div></section></div>'; }
 VIEWS.biz=function(){ var B=ST.biz;
   if (!B){ $('body').innerHTML=noBizH(); var j=$('nb-job'); if (j) j.addEventListener('click',function(){ takeJob(); done('✍️ CDD signé : '+eur(ST.job.net)+' net par mois.'); });
-    document.querySelectorAll('[data-relaunch]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.dataset.relaunch; confirmSheet('Relancer une boîte',kv('Produit',SECTORS.commerce.prods[k].n)+kv('Ton apport',eur(Math.max(0,ST.cash)))+kv('Prêt d’honneur',eur(HONOR_MAX*ST.cpi)),'Maintenir pour créer',function(){ var o=ST.cash; if (!createBiz({name:BIZN[(ST.flags.bizN||0)%BIZN.length],prod:k,put:Math.max(0,ST.cash),honor:HONOR_MAX*ST.cpi})){ toast('Impossible de réunir 1 000 €.','bad'); return; } done('🚀 C’est reparti.','good',o); }); }); }); return; }
+    document.querySelectorAll('[data-relaunch]').forEach(function(b){ b.addEventListener('click',function(){ var k=b.dataset.relaunch; confirmSheet('Relancer une boîte',kv('Produit',SECTORS.commerce.prods[k].n)+kv('Ton apport',eur(Math.max(0,ST.cash)))+kv('Prêt d’honneur',eur(HONOR_MAX*ST.cpi)+' à rembourser sur 5 ans')+'<p class="note">Une nouvelle société : l’accueil de chaque produit est à redécouvrir.</p>','Confirmer la création',function(){ var o=ST.cash; if (!createBiz({name:BIZN[(ST.flags.bizN||0)%BIZN.length],prod:k,put:Math.max(0,ST.cash),honor:HONOR_MAX*ST.cpi})){ toast('Impossible de réunir 1 000 €.','bad'); return; } done('🚀 C’est reparti.','good',o); }); }); }); return; }
   var r=B.last, P=PROD(B), h='';
-  h+='<section class="sec full"><div class="card dark pad sec"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:34px">'+P.e+'</span><div style="flex:1;min-width:0"><span class="lab d">'+SEC(B).n+' · '+SEC(B).pos[B.pos].n+'</span><b class="H" style="display:block;font-size:21px;line-height:1.15;overflow-wrap:anywhere">'+esc(B.name)+'</b><span class="note">'+P.n+' · créée en '+B.born+'</span></div></div>'+
+  h+='<section class="sec full"><div class="card dark pad sec"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:34px">'+P.e+'</span><div style="flex:1;min-width:0"><span class="lab d">'+SEC(B).n+' · '+SEC(B).pos[B.pos].n+'</span><b class="H" style="display:block;font-size:21px;line-height:1.15;overflow-wrap:anywhere">'+esc(B.name)+'</b><span class="note">'+lineKeys(B).map(function(p){ return PRODK(B,p).n; }).join(', ')+' · créée en '+B.born+'</span></div></div>'+
     (ST.q>4?'<button class="btn gold" id="b-close"><span>Clôturer '+ST.year+'</span></button>':'<div class="grid2"><button class="btn ghost" id="keep"><span>Garder mes réglages</span></button><button class="btn gold" id="decide"><span>Décider le T'+ST.q+'</span></button></div>')+'</div></section>';
   h+='<section class="sec full"><div class="sec-h"><h2>Tableau de bord</h2><span class="lab">'+(r?'T'+r.q+' '+r.y:'Avant ton premier trimestre')+'</span></div><div class="kpis">'+
     kpi('Chiffre d’affaires',r?eur(r.ca):'—')+kpi('Marge brute',r?eur(r.mb):'—',r&&r.ca?Math.round(r.mb/r.ca*100)+' % du CA':'')+kpi('Résultat',r?sgn(r.res):'—','',r?(r.res>=0?'up':'dn'):'')+
@@ -1470,93 +1696,129 @@ VIEWS.biz=function(){ var B=ST.biz;
     (r?'<button class="btn ghost sm" id="b-why"><span>Pourquoi ? Le détail du T'+r.q+' '+r.y+'</span></button>':'')+'</section>';
   h+='<div class="sec">'+opsH(B)+'</div><div class="sec">'+valH(B)+finH(B)+'</div>';
   $('body').innerHTML='<div class="grid-d">'+h+'</div>'; bindBiz(); };
-function bindBiz(){ var B=ST.biz;
+// Choisir un produit dans une feuille : boutons à bascule et étude de marché en option.
+function prodPick(B,id,cur){ return '<div class="seg" role="group" aria-label="Produit" id="'+id+'">'+Object.keys(SEC(B).prods).filter(function(p){ return !B.lines[p]; }).map(function(p){ var Q=SEC(B).prods[p]; return '<button data-pp="'+p+'" aria-pressed="'+(p===cur)+'">'+Q.e+' '+Q.n+'</button>'; }).join('')+'</div>'; }
+function bindPick(id,on){ document.querySelectorAll('#'+id+' [data-pp]').forEach(function(b){ b.addEventListener('click',function(){ document.querySelectorAll('#'+id+' [data-pp]').forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); on(b.dataset.pp); }); }); }
+function bindBiz(){ var B=ST.biz, S=SEC(B);
   var k=$('keep'); if (k) k.addEventListener('click',function(){ playQ(keepDec(B),k); });
   var d=$('decide'); if (d) d.addEventListener('click',function(){ go('dec'); });
   var c=$('b-close'); if (c) c.addEventListener('click',annual);
   var w=$('b-why'); if (w) w.addEventListener('click',function(){ whySheet(B.last); });
-  document.querySelectorAll('[data-open]').forEach(function(b){ b.addEventListener('click',function(){ var z=b.dataset.open, Z=SEC(B).zones[z];
-    confirmSheet('Ouvrir '+Z.n.toLowerCase(),kv('Coût d’entrée',eur(zoneCost(B,z)))+kv('Marché','× '+Z.size+' ta ville')+kv('Livraison','≈ '+Math.round(Z.trans*100)+' % du prix')+'<p class="note">Payé tout de suite sur ta trésorerie ('+eur(B.cash)+'), amorti sur 8 trimestres. Ta notoriété y part de zéro : prévois de la promotion.</p>','Maintenir pour ouvrir',function(){ bizOpen(z); done('🗺️ '+Z.n+' ouverte.'); }); }); });
-  var bo=$('b-borrow'); if (bo) bo.addEventListener('click',function(){ var A=amountCtl('bw',borrowMax(B),function(x){ A.zone(x?'<span class="chip o">'+eur(qpay(bankLeft(B)+x,BANK_RATE,BANK_NQ))+' par trimestre</span>':''); $('bw-ok').disabled=x<1000; $('bw-ok').lastChild.textContent=x>=1000?'Maintenir pour emprunter '+eur(x):'1 000 € au moins'; });
-    var S=sheet('Emprunter','<h3>📈 Emprunter</h3><p class="note">Prêt professionnel sur 5 ans à 5,5 %, regroupé avec ton prêt en cours. La banque prête au plus 3 années d’EBE, dette comprise.</p>'+A.html,'<button class="btn green" id="bw-ok" disabled><span>Choisis un montant</span></button><button class="btn ghost" id="bw-no"><span>Fermer</span></button>');
-    A.bind(); $('bw-no').addEventListener('click',S.close); hold($('bw-ok'),function(){ var x=bizBorrow(A.get()); S.close(); if (x) done('🏦 '+eur(x)+' arrivent dans ta trésorerie.'); }); });
-  var cc=$('b-cca'); if (cc) cc.addEventListener('click',function(){ var A=amountCtl('cc',Math.max(0,ST.cash),function(x){ $('cc-ok').disabled=x<=0; $('cc-ok').lastChild.textContent=x?'Maintenir pour apporter '+eur(x):'Choisis un montant'; });
-    var S=sheet('Compte courant','<h3>💶 Apporter de ton argent perso</h3><p class="note">Ton argent devient une dette de ta société envers toi : elle te le rend quand sa trésorerie dépasse 3 mois de charges. En cas de faillite, il est perdu.</p>'+A.html,'<button class="btn green" id="cc-ok" disabled><span>Choisis un montant</span></button><button class="btn ghost" id="cc-no"><span>Fermer</span></button>');
-    A.bind(); $('cc-no').addEventListener('click',S.close); hold($('cc-ok'),function(btn){ var o=ST.cash, x=bizCca(A.get()); S.close(); if (x){ bills($('hn-cash'),6,btn); done('💶 '+eur(x)+' apportés à '+esc(B.name)+'.','good',o); } }); }); }
+  document.querySelectorAll('[data-open]').forEach(function(b){ b.addEventListener('click',function(){ var z=b.dataset.open, Z=S.zones[z];
+    confirmSheet('Ouvrir '+lc(Z.n),kv('Coût d’entrée',eur(zoneCost(B,z))+' (amortis sur 2 ans)')+(Z.fix?kv('Frais fixes','+'+eur(Z.fix*ST.cpi)+' par mois (logistique, service client, conformité)'):'')+kv('Marché','× '+Z.size+' ta ville'+(Z.pm!==1?' · prix '+pct(Z.pm-1,0):''))+kv('Transport','≈ '+Math.round(Z.trans*100)+' % du prix par unité')+
+      (Z.vat<1?kv('TVA','celle du pays du client (guichet unique), ≈ '+pct(Z.vat-1,1)+' sur ton prix'):'')+(Z.duty?kv('Douane','≈ '+Math.round(Z.duty*100)+' % du prix (tu livres droits payés)'):'')+
+      '<p class="note">Payé tout de suite sur ta trésorerie ('+eur(B.cash)+'). Ta notoriété y part de zéro : prévois de la promotion.'+(Z.fit?' L’accueil de ta marque y est incertain : tu le sauras après deux trimestres.':'')+'</p>','Confirmer l’ouverture',function(){ bizOpen(z); done('🗺️ '+Z.n+' : c’est ouvert.'); },'green',B.cash<zoneCost(B,z)-odLimit(B)); }); });
+  var la=$('b-launch'); if (la) la.addEventListener('click',function(){ var pick=null, study=false;
+    var SH=sheet('Lancer un produit','<h3>✨ Lancer un nouveau produit</h3><p class="note">Ta marque est d’abord connue pour ton produit phare : sa notoriété compte à 60 % pour les autres. L’accueil du nouveau produit se découvre après deux trimestres, sauf avec une étude de marché.</p>'+prodPick(B,'lp',null)+'<div id="lp-i"></div><button class="btn ghost sm" id="lp-st" aria-pressed="false"><span>🔎 Ajouter une étude de marché ('+eur(S.study.cost*ST.cpi)+')</span></button>',
+      '<button class="btn green" id="lp-ok" disabled><span>Choisis un produit</span></button><button class="btn ghost" id="lp-no"><span>Annuler</span></button>');
+    function upd(){ var ok=pick&&B.cash>launchCost(study)-odLimit(B); $('lp-ok').disabled=!ok; $('lp-ok').lastChild.textContent=pick?'Confirmer le lancement · '+eur(launchCost(study)):'Choisis un produit';
+      $('lp-i').innerHTML=pick?'<div class="card pad">'+kv('Produit',S.prods[pick].e+' '+S.prods[pick].n)+kv('Coût',eur(launchCost(study)))+kv('Frais de gamme','+'+eur(S.lineCost*ST.cpi)+' par mois')+'<p class="note">'+S.prods[pick].d+'</p></div>':''; }
+    bindPick('lp',function(p){ pick=p; upd(); }); $('lp-st').addEventListener('click',function(){ study=!study; $('lp-st').setAttribute('aria-pressed',String(study)); upd(); });
+    $('lp-no').addEventListener('click',SH.close); tap($('lp-ok'),function(){ var c=bizLaunch(pick,study); SH.close(); if (c) done('✨ '+S.prods[pick].n+' : lancé. Pense à le commander dans tes décisions.'); }); });
+  document.querySelectorAll('[data-line]').forEach(function(b){ b.addEventListener('click',function(){ var p0=b.dataset.line, Q=S.prods[p0], pick=null, study=false, only=lineKeys(B).length===1;
+    var SH=sheet('Changer de produit','<h3>'+Q.e+' '+Q.n+'</h3><p class="note">'+fitTxt(B,p0)+'. Le remplacer par :</p>'+prodPick(B,'rp',null)+'<div id="rp-i"></div><button class="btn ghost sm" id="rp-st" aria-pressed="false"><span>🔎 Ajouter une étude de marché ('+eur(S.study.cost*ST.cpi)+')</span></button>',
+      '<button class="btn red" id="rp-ok" disabled><span>Choisis un produit</span></button>'+(canStop(B,p0)?'<button class="btn ghost" id="rp-stop"><span>Arrêter '+Q.n.toLowerCase()+' · stock vendu ≈ '+eur((stockV(B,p0)+pipeV(B,p0))*.5)+'</span></button>':'')+'<button class="btn ghost" id="rp-no"><span>Annuler</span></button>');
+    function upd(){ var I=replaceInfo(B,p0,pick||p0,study); $('rp-ok').disabled=!pick; $('rp-ok').lastChild.textContent=pick?'Confirmer le changement · '+eur(I.cost):'Choisis un produit';
+      $('rp-i').innerHTML=pick?'<div class="card pad">'+kv('Lancement',eur(-I.cost))+kv('Stock de '+Q.n.toLowerCase()+' vendu à un soldeur','≈ '+eur(I.back)+' (moitié de sa valeur)')+kv('Notoriété',I.loss?'−30 % : tes clients te connaissaient pour '+Q.n.toLowerCase():'inchangée')+'</div>':''; }
+    bindPick('rp',function(p){ pick=p; upd(); }); $('rp-st').addEventListener('click',function(){ study=!study; $('rp-st').setAttribute('aria-pressed',String(study)); upd(); });
+    $('rp-no').addEventListener('click',SH.close); tap($('rp-ok'),function(){ var I=bizReplace(p0,pick,study); SH.close(); if (I) done('🔁 '+Q.n+' remplacé par '+S.prods[pick].n.toLowerCase()+'.'); });
+    var st=$('rp-stop'); if (st) tap(st,function(){ SH.close(); confirmSheet('Arrêter '+Q.n.toLowerCase(),kv('Stock vendu à un soldeur','≈ '+eur((stockV(B,p0)+pipeV(B,p0))*.5))+'<p class="note">Le reste de sa valeur est une perte, comptée au prochain trimestre.</p>','Confirmer l’arrêt',function(){ bizStop(p0); done('🛑 '+Q.n+' : arrêté.'); },'red'); }); }); });
+  var bo=$('b-borrow'); if (bo) bo.addEventListener('click',function(){ var A=amountCtl('bw',borrowMax(B),function(x){ A.zone(x?'<span class="chip o">'+eur(qpay(bankLeft(B)+x,BANK_RATE,BANK_NQ))+' par trimestre pendant 5 ans</span>':''); $('bw-ok').disabled=x<1000; $('bw-ok').lastChild.textContent=x>=1000?'Confirmer l’emprunt de '+eur(x):'1 000 € au moins'; });
+    var SH=sheet('Emprunter','<h3>📈 Tu es sûr·e ?</h3><p class="note">Prêt professionnel sur 5 ans à 5,5 %, regroupé avec ton prêt en cours. La banque prête au plus 3 années d’EBE, dette comprise. Chaque trimestre, ta société remboursera la mensualité affichée.</p>'+A.html,'<button class="btn green" id="bw-ok" disabled><span>Choisis un montant</span></button><button class="btn ghost" id="bw-no"><span>Annuler</span></button>');
+    A.bind(); $('bw-no').addEventListener('click',SH.close); tap($('bw-ok'),function(){ var x=bizBorrow(A.get()); SH.close(); if (x) done('🏦 '+eur(x)+' arrivent dans ta trésorerie.'); }); });
+  var cc=$('b-cca'); if (cc) cc.addEventListener('click',function(){ var A=amountCtl('cc',Math.max(0,ST.cash),function(x){ $('cc-ok').disabled=x<=0; $('cc-ok').lastChild.textContent=x?'Apporter '+eur(x):'Choisis un montant'; });
+    var SH=sheet('Compte courant','<h3>💶 Apporter de ton argent perso</h3><p class="note">Ton argent devient une dette de ta société envers toi : elle te le rend quand sa trésorerie dépasse 3 mois de charges. En cas de faillite, il est perdu.</p>'+A.html,'<button class="btn green" id="cc-ok" disabled><span>Choisis un montant</span></button><button class="btn ghost" id="cc-no"><span>Fermer</span></button>');
+    A.bind(); $('cc-no').addEventListener('click',SH.close); tap($('cc-ok'),function(btn){ var o=ST.cash, x=bizCca(A.get()); SH.close(); if (x){ bills($('hn-cash'),6,btn); done('💶 '+eur(x)+' apportés à '+esc(B.name)+'.','good',o); } }); });
+  var be=$('b-end'); if (be) be.addEventListener('click',function(){ var I=closeInfo(B);
+    confirmSheet(I.ok?'Fermer ma boîte':'Déposer le bilan',I.ok?kv('Trésorerie, stock à moitié prix, créances − dettes',eur(I.v))+(I.cca?kv('Ton compte courant te revient',eur(I.cca)):'')+kv('Boni de liquidation',eur(I.boni))+kv('Flat tax sur la plus-value',eur(-I.tax))+'<div class="kv tot"><span>Pour toi</span><b class="up">'+eur(I.pocket)+'</b></div><p class="note">Ta société disparaît. Président·e de SAS, tu n’as pas droit au chômage.</p>':
+      kv('Ce qui manque pour payer les dettes',eur(I.v))+(B.cca?kv('Ton compte courant',eur(-B.cca)+' perdu'):'')+'<p class="note">La société est liquidée par le tribunal. Ta réputation et ton moral en prennent un coup, mais tu pourras relancer un projet.</p>',
+      I.ok?'Confirmer la fermeture':'Confirmer le dépôt de bilan',function(){ var o=ST.cash, res=bizClose(); if (res&&res.fail){ save(); hud(o); toast(esc(gz(res.N[0])),'bad'); setTimeout(function(){ VIEWS[cur](); tipRefresh(); },RM?0:350); return; } done('🔑 '+esc(B.name)+' est fermée : '+eur(I.pocket)+' pour toi.','good',o); },'red'); }); }
 function done(msg,kind,old){ save(); hud(old); if (msg) toast(msg,kind||'good'); setTimeout(function(){ VIEWS[cur](); tipRefresh(); },RM?0:350); }
-function confirmSheet(title,html,label,fn,color,disabled){ var S=sheet(title,'<h3>'+esc(title)+'</h3><div class="note" style="font-size:14px">'+html+'</div>','<button class="btn '+(color||'green')+'" id="cf-ok"'+(disabled?' disabled':'')+'><span>'+label+'</span></button><button class="btn ghost" id="cf-no"><span>Annuler</span></button>');
-  $('cf-no').addEventListener('click',S.close); hold($('cf-ok'),function(btn){ S.close(); fn(btn); }); return S; }
+// Confirmation en deux temps (cahier v2 §1), seulement pour l'irréversible : la feuille « Tu es sûr·e ? » rappelle les chiffres, puis « Confirmer ».
+function confirmSheet(title,html,label,fn,color,disabled){ var S=sheet(title,'<span class="lab">Tu es sûr·e ?</span><h3>'+esc(title)+'</h3><div class="note" style="font-size:14px">'+html+'</div>','<button class="btn '+(color||'green')+'" id="cf-ok"'+(disabled?' disabled':'')+'><span>'+label+'</span></button><button class="btn ghost" id="cf-no"><span>Annuler</span></button>');
+  $('cf-no').addEventListener('click',S.close); tap($('cf-ok'),function(btn){ S.close(); fn(btn); }); return S; }
 function whyList(r){ if (!r||!r.why) return ''; var G=[['v','📣 Ventes'],['m','🧾 Marge'],['t','💶 Trésorerie']];
   return G.map(function(g){ var L=r.why.filter(function(w){return w.k===g[0];}); if (!L.length) return ''; return '<div class="card pad why"><div class="blk-h"><b>'+g[1]+'</b></div>'+L.map(function(w){ var c=w.v===undefined?'':w.v>0?'up':w.v<0?'dn':''; return '<p class="'+c+'">'+esc(w.t)+'</p>'; }).join('')+'</div>'; }).join(''); }
 function whySheet(r){ var S=sheet('Pourquoi ?','<span class="lab">T'+r.q+' '+r.y+'</span><h3>Pourquoi ?</h3>'+whyList(r),'<button class="btn ghost" id="wy-no"><span>Fermer</span></button>'); $('wy-no').addEventListener('click',S.close); }
 
 /* ===== UI : décisions du trimestre ===== */
 function decRange(id,lab,min,max,step,val,unit){ return '<label class="lab" for="'+id+'">'+lab+'</label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">'+(unit?'<div class="kv"><span>'+unit+'</span><b id="'+id+'-v"></b></div>':''); }
-VIEWS.dec=function(){ var B=ST.biz; if (!B||ST.q>4){ go('biz'); return; } var S=SEC(B), P=PROD(B), k=ST.cpi;
+VIEWS.dec=function(){ var B=ST.biz; if (!B||ST.q>4){ go('biz'); return; } var S=SEC(B), k=ST.cpi;
   if (!U.dec||U.decQ!==qi()){ U.dec=keepDec(B); U.decQ=qi(); }
-  var d=U.dec, h='';
-  h+='<section class="sec full"><div class="sec-h"><h2>Décisions du T'+ST.q+' '+ST.year+'</h2><span class="lab">'+esc(B.name)+'</span></div><p class="note">Tout est prérempli avec tes réglages du trimestre dernier, et la commande avec le réassort suggéré. Le prévisionnel en bas se met à jour en direct.</p></section>';
+  var d=U.dec, h='', keys=lineKeys(B);
+  h+='<section class="sec full"><div class="sec-h"><h2>Décisions du T'+ST.q+' '+ST.year+'</h2><span class="lab">'+esc(B.name)+'</span></div><p class="note">Tout est prérempli avec tes réglages du trimestre dernier, les commandes avec le réassort suggéré et ton salaire avec ce qu’il te faut. Le prévisionnel en bas se met à jour en direct.</p></section>';
   h+='<section class="sec"><div class="sec-h"><h2>Positionnement et prix</h2></div><div class="card pad sec"><div class="seg" role="group" aria-label="Positionnement">'+Object.keys(S.pos).map(function(p){ return '<button data-pos="'+p+'" aria-pressed="'+(d.pos===p)+'">'+S.pos[p].n+'</button>'; }).join('')+'</div>'+
-    '<p class="note" id="pos-n"></p>'+decRange('d-px','Ton prix de vente (le prix du marché sert de repère)',60,150,1,Math.round(d.px*100),'Prix et marge par '+P.u)+'</div></section>';
-  h+='<section class="sec"><div class="sec-h"><h2>Commande</h2></div><div class="card pad sec"><div class="seg" role="group" aria-label="Fournisseur">'+Object.keys(S.sup).map(function(s){ return '<button data-sup="'+s+'" aria-pressed="'+(d.sup===s)+'">'+S.sup[s].e+' '+S.sup[s].n+'</button>'; }).join('')+'</div><p class="note" id="sup-n"></p>'+
-    decRange('d-ord','Quantité commandée ('+P.us+')',0,1,10,0,'Commande')+'<div class="grid2"><button class="btn ghost sm" id="d-sug"><span>Commande suggérée</span></button><button class="btn ghost sm" id="d-zero"><span>Ne rien commander</span></button></div>'+kv('En stock',Math.round(stockN(B))+' '+P.us+(B.pipe.length?' · '+Math.round(pipeN(B))+' en route':''))+'</div></section>';
-  h+='<section class="sec"><div class="sec-h"><h2>Promotion</h2></div><div class="card pad sec">'+S.zoneOrder.filter(function(z){return B.zones[z].open;}).map(function(z){ return decRange('d-pr-'+z,'Promotion · '+S.zones[z].n.toLowerCase(),0,Math.round(40000*k/100)*100,100,d.promo[z]||0,'Par trimestre'); }).join('')+'<p class="note">Effet en racine carrée : doubler la promo ne double pas la notoriété. Sans entretien, elle s’use de 15 % par trimestre.</p></div></section>';
+    '<p class="note" id="pos-n"></p>'+decRange('d-px','Ton prix de vente (le prix du marché sert de repère)',60,150,1,Math.round(d.px*100),'Prix et marge'+(keys.length>1?' ('+PROD(B).n.toLowerCase()+')':' par '+PROD(B).u))+'</div></section>';
+  h+='<section class="sec"><div class="sec-h"><h2>Commandes</h2></div><div class="card pad sec"><div class="seg" role="group" aria-label="Fournisseur">'+Object.keys(S.sup).map(function(s){ return '<button data-sup="'+s+'" aria-pressed="'+(d.sup===s)+'">'+S.sup[s].e+' '+S.sup[s].n+'</button>'; }).join('')+'</div><p class="note" id="sup-n"></p>'+
+    keys.map(function(p){ var Q=S.prods[p]; return decRange('d-ord-'+p,Q.e+' '+Q.n+' · en stock '+Math.round(stockN(B,p))+(pipeN(B,p)?', '+Math.round(pipeN(B,p))+' en route':''),0,1,10,0,'Commande'); }).join('')+
+    '<div class="grid2"><button class="btn ghost sm" id="d-sug"><span>Commandes suggérées</span></button><button class="btn ghost sm" id="d-zero"><span>Ne rien commander</span></button></div></div></section>';
+  h+='<section class="sec"><div class="sec-h"><h2>Promotion</h2></div><div class="card pad sec">'+openZones(B).map(function(z){ var Z=S.zones[z];
+    return decRange('d-pr-'+z,Z.e+' Promotion '+Z.in,0,Math.round(40000*k*Math.sqrt(Z.size)/100)*100,100,d.promo[z]||0,'Par trimestre')+'<div class="seg" role="group" aria-label="Canal de promotion '+Z.in+'">'+Object.keys(S.promo).filter(function(c){ return !S.promo[c].local||Z.local; }).map(function(c){ return '<button data-pch="'+z+'|'+c+'" aria-pressed="'+(d.pch[z]===c)+'">'+S.promo[c].e+' '+S.promo[c].n+'</button>'; }).join('')+'</div><p class="note" id="pch-n-'+z+'"></p>'; }).join('')+
+    '<p class="note">Effet en racine carrée : doubler le budget ne double pas la notoriété.</p></div></section>';
+  h+='<section class="sec"><div class="sec-h"><h2>Canaux de vente</h2></div><div class="card list">'+['mp','rev'].map(function(c){ var C=S.ch[c]; return '<button class="row" data-chn="'+c+'" aria-pressed="'+(!!d.ch[c])+'"><span class="ic">'+C.e+'</span><span class="n"><b>'+C.n+' · <span class="chn-s">'+(d.ch[c]?'ouvert':'fermé')+'</span></b><small>'+C.d+'</small></span></button>'; }).join('')+
+    '<div class="row" style="cursor:default"><span class="ic">'+S.ch.shop.e+'</span><span class="n"><b>Boutiques</b><small>'+S.ch.shop.d+' Chacune : '+eur(shopMonthly(B))+' par mois, '+eur(S.shop.fitout*k)+' d’agencement ; fermer coûte 3 mois de loyer.</small></span><span class="step"><button data-shop="-1" aria-label="Une boutique de moins">−</button><b id="d-shops">'+d.shops+'</b><button data-shop="1" aria-label="Une boutique de plus">+</button></span></div></div></section>';
   if (S.soldes[ST.q-1]) h+='<section class="sec"><div class="sec-h"><h2>Soldes</h2><span class="lab">'+(ST.q===1?'Janvier':'Juillet')+'</span></div><div class="card pad sec"><div class="seg" role="group" aria-label="Soldes">'+[0,.2,.3,.5].map(function(x){ return '<button data-sol="'+x+'" aria-pressed="'+(d.soldes===x)+'">'+(x?'−'+Math.round(x*100)+' %':'Pas de soldes')+'</button>'; }).join('')+'</div><p class="note">Les soldes écoulent le stock en trop à prix cassé. En premium, ils abîment ton image.</p></div></section>';
   h+='<section class="sec"><div class="sec-h"><h2>Équipe</h2></div><div class="card list">'+ROLE_K.map(function(r){ return '<div class="row" style="cursor:default"><span class="ic">'+ROLES[r].e+'</span><span class="n"><b>'+gz(ROLES[r].n)+'</b><small>'+gz(ROLES[r].d)+' '+eur(ROLES[r].c*k)+' par mois charges comprises.</small></span><span class="step"><button data-tm="'+r+'" data-d="-1" aria-label="Un de moins">−</button><b id="tm-'+r+'">'+d.team[r]+'</b><button data-tm="'+r+'" data-d="1" aria-label="Un de plus">+</button></span></div>'; }).join('')+'</div><p class="note">Recruter coûte un mois de salaire, se séparer de quelqu’un deux mois.</p></section>';
   h+='<section class="sec"><div class="sec-h"><h2>Ton temps et ton salaire</h2></div><div class="card pad sec">'+decRange('d-tc','Commercial (faire connaître la marque)',0,100,5,d.time.c,'')+decRange('d-tp','Production (préparer et expédier)',0,100,5,d.time.p,'')+'<div class="kv"><span>Commercial · production · gestion</span><b id="d-time-v"></b></div><p class="note">La gestion réduit la casse et les erreurs. Avec une équipe, délègue la production.</p>'+
-    decRange('d-pay','Ton salaire net par mois',0,Math.round(8000*k/10)*10,10,d.pay,'Ton salaire')+'</div></section>';
-  h+='<div class="fcast full" id="fcast"></div>';
+    decRange('d-pay','Ton salaire net par mois',0,Math.round(8000*k/10)*10,10,d.pay,'Ton salaire')+(d.payShort?'<p class="note" style="color:var(--red)">⚠️ Il te faudrait '+eur(d.payShort)+' pour ne pas être dans le rouge, mais ta boîte n’a pas la trésorerie pour te le verser.</p>':'')+'</div></section>';
+  h+='<div class="fcast full'+(U.fcOpen?' open':'')+'" id="fcast"></div>';
   $('body').innerHTML='<div class="grid-d">'+h+'</div>'; bindDec(); };
-function bindDec(){ var B=ST.biz, S=SEC(B), P=PROD(B), d=U.dec;
-  function ordMax(){ return Math.max(moqOf(B,d.sup),Math.round(4*sum(S.zoneOrder,function(z){return B.zones[z].open?zoneMkt(B,z,d.pos)*1.3:0;})/10)*10); }
-  var ro=$('d-ord'); ro.max=ordMax(); ro.value=d.order;
-  function lab(){ var pm=pmOf(B,d.pos), uc=unitCost(B,d.sup,d.pos), pr=pm*d.px, sp=S.sup[d.sup], mq=moqOf(B,d.sup), Ps=S.pos[d.pos];
-    $('pos-n').textContent=Ps.n+' : prix du marché '+eur(pm)+', clients '+(Ps.eps>2.2?'très sensibles':Ps.eps>1.6?'sensibles':'peu sensibles')+' au prix, qualité attendue '+(Ps.qx>1.1?'haute':Ps.qx<.9?'simple':'correcte')+'.';
-    $('d-px-v').textContent=eur(pr)+' ('+(d.px>=1?'+':'−')+Math.round(Math.abs(d.px-1)*100)+' %) · marge '+eur(pr-uc-PROD(B).p*Ps.pm*ST.cpi*S.zones.ville.trans);
-    $('sup-n').textContent=sp.d+' '+eur(uc)+' le '+P.u+' · minimum '+mq+' · '+(sp.lead?'livré au trimestre suivant':'livré ce trimestre')+' · '+(sp.pay?'payé à '+sp.pay+' jours':'payé à la commande')+' · retard '+Math.round(sp.late*100)+' %.';
-    $('d-ord-v').textContent=d.order?d.order+' '+P.us+' · '+eur(d.order*uc):'Rien';
-    S.zoneOrder.forEach(function(z){ var e=$('d-pr-'+z+'-v'); if (e) e.textContent=eur(d.promo[z]||0); });
+function bindDec(){ var B=ST.biz, S=SEC(B), P=PROD(B), d=U.dec, keys=lineKeys(B);
+  function ordMax(p){ return Math.max(moqOf(B,d.sup,p),Math.round(4*sum(openZones(B),function(z){return zoneMkt(B,z,d.pos,p)*1.3;})/10)*10); }
+  keys.forEach(function(p){ var ro=$('d-ord-'+p); ro.max=ordMax(p); ro.value=d.order[p]||0; });
+  function lab(){ var pm=pmOf(B,d.pos), uc=unitCost(B,d.sup,d.pos), pr=pm*d.px, sp=S.sup[d.sup], Ps=S.pos[d.pos];
+    $('pos-n').textContent=Ps.n+' : prix du marché '+eur(pm)+(keys.length>1?' ('+P.n.toLowerCase()+')':'')+', clients '+(Ps.eps>2.2?'très sensibles':Ps.eps>1.6?'sensibles':'peu sensibles')+' au prix, qualité attendue '+(Ps.qx>1.1?'haute':Ps.qx<.9?'simple':'correcte')+'.'+(d.pos!==B.pos?' Changer de positionnement brouille ton image : −30 % de notoriété partout.':'');
+    $('d-px-v').textContent=eur(pr)+' ('+(d.px>=1?'+':'−')+Math.round(Math.abs(d.px-1)*100)+' %) · marge '+eur(pr-uc-P.p*Ps.pm*ST.cpi*S.zones.ville.trans)+(d.px<1-S.rival.gap?' · tes concurrents suivront en partie':'');
+    $('sup-n').textContent=sp.d+' '+eur(uc)+(keys.length>1?' ('+P.n.toLowerCase()+')':' le '+P.u)+' · '+(sp.lead?'livré au trimestre suivant':'livré ce trimestre')+' · '+(sp.pay?'payé à '+sp.pay+' jours':'payé à la commande')+' · retard '+Math.round(sp.late*100)+' %.';
+    keys.forEach(function(p){ var n=d.order[p]||0, Q=S.prods[p]; $('d-ord-'+p+'-v').textContent=n?n+' '+Q.us+' · '+eur(n*unitCost(B,d.sup,d.pos,p))+' (minimum '+moqOf(B,d.sup,p)+')':'Rien'; });
+    openZones(B).forEach(function(z){ var e=$('d-pr-'+z+'-v'); if (e) e.textContent=eur(d.promo[z]||0); var c=$('pch-n-'+z); if (c) c.textContent=S.promo[d.pch[z]].d; });
     $('d-time-v').textContent=d.time.c+' % · '+d.time.p+' % · '+(100-d.time.c-d.time.p)+' %';
-    var pn=payNeededFor(d.pay); $('d-pay-v').innerHTML=eur(d.pay)+' <small class="'+(d.pay<pn?'dn':'up')+'" style="font-size:12px">'+(pn?'il te faut '+eur(pn)+' pour ton budget':'')+'</small>';
-    ['d-px','d-ord','d-tc','d-tp','d-pay'].concat(S.zoneOrder.map(function(z){return 'd-pr-'+z;})).forEach(function(id){ var e=$(id); if (e) rangeFill(e); });
+    var pn=payNeeded(); $('d-pay-v').innerHTML=eur(d.pay)+' <small class="'+(d.pay<pn?'dn':'up')+'" style="font-size:12px">'+(pn?'il te faut '+eur(pn)+' pour ton budget':'')+'</small>';
+    ['d-px','d-tc','d-tp','d-pay'].concat(keys.map(function(p){return 'd-ord-'+p;})).concat(openZones(B).map(function(z){return 'd-pr-'+z;})).forEach(function(id){ var e=$(id); if (e) rangeFill(e); });
     schedFc(); }
-  document.querySelectorAll('[data-pos]').forEach(function(b){ b.addEventListener('click',function(){ d.pos=b.dataset.pos; document.querySelectorAll('[data-pos]').forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); ro.max=ordMax(); lab(); }); });
-  document.querySelectorAll('[data-sup]').forEach(function(b){ b.addEventListener('click',function(){ d.sup=b.dataset.sup; document.querySelectorAll('[data-sup]').forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); if (d.order&&d.order<moqOf(B,d.sup)) d.order=moqOf(B,d.sup); ro.max=ordMax(); ro.value=d.order; lab(); }); });
-  document.querySelectorAll('[data-sol]').forEach(function(b){ b.addEventListener('click',function(){ d.soldes=+b.dataset.sol; document.querySelectorAll('[data-sol]').forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); lab(); }); });
+  function press(sel,b){ document.querySelectorAll(sel).forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); }
+  document.querySelectorAll('[data-pos]').forEach(function(b){ b.addEventListener('click',function(){ d.pos=b.dataset.pos; press('[data-pos]',b); keys.forEach(function(p){ $('d-ord-'+p).max=ordMax(p); }); lab(); }); });
+  document.querySelectorAll('[data-sup]').forEach(function(b){ b.addEventListener('click',function(){ d.sup=b.dataset.sup; press('[data-sup]',b); keys.forEach(function(p){ var mq=moqOf(B,d.sup,p); if (d.order[p]&&d.order[p]<mq) d.order[p]=mq; var ro=$('d-ord-'+p); ro.max=ordMax(p); ro.value=d.order[p]||0; }); lab(); }); });
+  document.querySelectorAll('[data-sol]').forEach(function(b){ b.addEventListener('click',function(){ d.soldes=+b.dataset.sol; press('[data-sol]',b); lab(); }); });
+  document.querySelectorAll('[data-pch]').forEach(function(b){ b.addEventListener('click',function(){ var v=b.dataset.pch.split('|'); d.pch[v[0]]=v[1]; press('[data-pch^="'+v[0]+'|"]',b); lab(); }); });
+  document.querySelectorAll('[data-chn]').forEach(function(b){ b.addEventListener('click',function(){ var c=b.dataset.chn; d.ch[c]=!d.ch[c]; b.setAttribute('aria-pressed',String(d.ch[c])); b.querySelector('.chn-s').textContent=d.ch[c]?'ouvert':'fermé'; lab(); }); });
+  document.querySelectorAll('[data-shop]').forEach(function(b){ b.addEventListener('click',function(){ d.shops=clamp(d.shops+ +b.dataset.shop,0,maxShops(B)); $('d-shops').textContent=d.shops; lab(); }); });
   document.querySelectorAll('[data-tm]').forEach(function(b){ b.addEventListener('click',function(){ var r=b.dataset.tm; d.team[r]=clamp(d.team[r]+ +b.dataset.d,0,300); $('tm-'+r).textContent=d.team[r]; lab(); }); });
   $('d-px').addEventListener('input',function(e){ d.px=+e.target.value/100; lab(); });
-  ro.addEventListener('input',function(){ var v=+ro.value, mq=moqOf(B,d.sup); d.order=v>0&&v<mq?mq:v; lab(); });
-  $('d-sug').addEventListener('click',function(){ d.order=suggestOrder(B,d); ro.value=d.order; lab(); });
-  $('d-zero').addEventListener('click',function(){ d.order=0; ro.value=0; lab(); });
-  S.zoneOrder.forEach(function(z){ var e=$('d-pr-'+z); if (e) e.addEventListener('input',function(){ d.promo[z]=+e.value; lab(); }); });
+  keys.forEach(function(p){ var ro=$('d-ord-'+p); ro.addEventListener('input',function(){ var v=+ro.value, mq=moqOf(B,d.sup,p); d.order[p]=v>0&&v<mq?mq:v; lab(); }); });
+  $('d-sug').addEventListener('click',function(){ d.order=suggestAll(B,d); keys.forEach(function(p){ $('d-ord-'+p).value=d.order[p]; }); lab(); });
+  $('d-zero').addEventListener('click',function(){ keys.forEach(function(p){ d.order[p]=0; $('d-ord-'+p).value=0; }); lab(); });
+  openZones(B).forEach(function(z){ var e=$('d-pr-'+z); if (e) e.addEventListener('input',function(){ d.promo[z]=+e.value; lab(); }); });
   $('d-tc').addEventListener('input',function(e){ d.time.c=+e.target.value; if (d.time.c+d.time.p>100){ d.time.p=100-d.time.c; $('d-tp').value=d.time.p; } lab(); });
   $('d-tp').addEventListener('input',function(e){ d.time.p=+e.target.value; if (d.time.c+d.time.p>100){ d.time.c=100-d.time.p; $('d-tc').value=d.time.c; } lab(); });
-  $('d-pay').addEventListener('input',function(e){ d.pay=+e.target.value; lab(); });
+  $('d-pay').addEventListener('input',function(e){ d.pay=+e.target.value; delete d.payShort; lab(); });
   lab(); }
-function payNeededFor(p){ var B=ST.biz, o=B.pay; var n=payNeeded(); B.pay=o; return n; }
 function schedFc(){ cancelAnimationFrame(U.fcT); U.fcT=requestAnimationFrame(drawFc); }
-function drawFc(){ var el=$('fcast'); if (!el||!ST.biz) return; var B=ST.biz, d=U.dec, F=forecast(d), P=PROD(B), warn=[];
-  if (F.D>F.stock*1.02) warn.push('Stock probablement trop court : rupture possible.');
-  if (F.D>F.cap*1.02) warn.push('Ton équipe ne pourra pas tout préparer.');
+// Le prévisionnel : replié par défaut sur mobile (le résultat, la trésorerie et le bouton), dépliable ; toujours déplié sur ordinateur.
+function drawFc(){ var el=$('fcast'); if (!el||!ST.biz) return; var B=ST.biz, S=SEC(B), d=U.dec, F=forecast(d), warn=[];
+  lineKeys(B).forEach(function(p){ if (F.Dp[p]>F.stock[p]*1.02) warn.push(S.prods[p].n+' : stock probablement trop court.'); });
+  if (F.lost>0&&F.lim==='équipe'||F.util>=.99) warn.push('Ton équipe ne pourra pas tout préparer.');
   if (F.cashLo<-odLimit(B)) warn.push('Ta trésorerie risque de dépasser le découvert autorisé.');
   var rg=function(a,b,f){ return F.capped?'au plus '+f(b):f(a)+' à '+f(b); };
   if (F.capped) warn.unshift('Ton '+F.lim+' limite tes ventes.');
-  el.innerHTML='<div class="card dark"><span class="lab d">Prévisionnel du T'+ST.q+' · une fourchette, jamais un chiffre exact</span><div class="fc3"><div><small>Chiffre d’affaires</small><b>'+rg(F.caLo,F.caHi,eur)+'</b></div><div><small>Résultat</small><b>'+rg(F.resLo,F.resHi,sgn)+'</b></div><div><small>Trésorerie</small><b>'+rg(F.cashLo,F.cashHi,eur)+'</b></div></div>'+
-    '<p class="note">Demande ≈ '+Math.round(F.D/10)*10+' '+P.us+' · stock '+Math.round(F.stock)+' · capacité '+Math.round(F.cap)+'</p>'+(warn.length?'<p class="note" style="color:var(--dn-d)">⚠️ '+warn.join(' ')+'</p>':'')+
-    '<div class="grid2"><button class="btn ghost sm" id="d-back"><span>Annuler</span></button><button class="btn gold" id="dec-go"><span>Maintenir pour lancer le T'+ST.q+'</span></button></div></div>';
+  el.innerHTML='<div class="card dark"><div class="fc-top"><div class="fc-r"><small>Résultat prévu du T'+ST.q+'</small><b>'+rg(F.resLo,F.resHi,sgn)+'</b></div><div class="fc-r"><small>Trésorerie</small><b>'+rg(F.cashLo,F.cashHi,eur)+'</b></div><button class="fc-more" id="fc-more" aria-expanded="'+(!!U.fcOpen)+'">'+(warn.length?'⚠️ ':'')+(U.fcOpen?'Moins ▾':'Détail ▴')+'</button></div>'+
+    '<div class="fc-det"><span class="lab d">Une fourchette, jamais un chiffre exact</span><div class="fc3"><div><small>Chiffre d’affaires</small><b>'+rg(F.caLo,F.caHi,eur)+'</b></div><div><small>Résultat</small><b>'+rg(F.resLo,F.resHi,sgn)+'</b></div><div><small>Trésorerie</small><b>'+rg(F.cashLo,F.cashHi,eur)+'</b></div></div>'+
+    '<p class="note">'+lineKeys(B).map(function(p){ return S.prods[p].n+' : demande ≈ '+Math.round(F.Dp[p]/10)*10+', stock '+Math.round(F.stock[p]); }).join(' · ')+' · équipe occupée à ≈ '+Math.round(F.util*100)+' %</p>'+(warn.length?'<p class="note" style="color:var(--dn-d)">⚠️ '+warn.join(' ')+'</p>':'')+'</div>'+
+    '<div class="grid2"><button class="btn ghost sm" id="d-back"><span>Annuler</span></button><button class="btn gold" id="dec-go"><span>Lancer le T'+ST.q+'</span></button></div></div>';
+  $('fc-more').addEventListener('click',function(){ U.fcOpen=!U.fcOpen; el.classList.toggle('open',U.fcOpen); drawFc(); });
   $('d-back').addEventListener('click',function(){ U.dec=null; go('biz'); });
-  hold($('dec-go'),function(btn){ var dd=U.dec; U.dec=null; playQ(dd,btn); }); }
+  tap($('dec-go'),function(btn){ var dd=U.dec; U.dec=null; playQ(dd,btn); }); }
 
 /* ===== UI : résultat du trimestre ===== */
 function playQ(dec,btn){ var old=ST.cash, lvB=lvl(); var o=playQuarter(dec); if (!o) return; checkAch(); save(); showQuarter(o,old,lvB); }
 function showQuarter(o,old,lvB){ screen('scr-end'); var r=o.R, gain=r?r.res>=0:o.rest>=0, B=ST.biz;
   var h='<span class="lab d">Résultat du T'+o.q+' '+o.y+(r?' · '+esc((B||{name:''}).name||ST.bizPast.length&&ST.bizPast[ST.bizPast.length-1].name||''):'')+'</span><div class="end-vis" id="end-vis"></div><div class="delta" id="end-d" style="color:'+(gain?'var(--up-d)':'var(--dn-d)')+'">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">'+(r?'Résultat du trimestre':'Ce que ton budget perso a laissé')+'</p>';
-  if (r) h+='<div class="card pad">'+kv('Chiffre d’affaires',eur(r.ca))+kv('Marge brute',eur(r.mb)+(r.ca?' · '+Math.round(r.mb/r.ca*100)+' %':''))+kv('EBE',sgn(r.ebe),r.ebe>=0?'up':'dn')+kv('Ventes',Math.round(r.sold+r.sol.n)+' '+(B?PROD(B).us:'unités')+' sur une demande de '+Math.round(r.D))+kv('Trésorerie',eur(r.cash0)+' → '+eur(r.cash1),r.cash1>=r.cash0?'up':'dn')+'</div>';
+  if (r) h+='<div class="card pad">'+kv('Chiffre d’affaires',eur(r.ca))+kv('Marge brute',eur(r.mb)+(r.ca?' · '+Math.round(r.mb/r.ca*100)+' %':''))+kv('EBE',sgn(r.ebe),r.ebe>=0?'up':'dn')+kv('Ventes',Math.round(r.sold+r.sol.n)+' '+(B&&lineKeys(B).length===1?PROD(B).us:'unités')+' sur une demande de '+Math.round(r.D))+kv('Trésorerie',eur(r.cash0)+' → '+eur(r.cash1),r.cash1>=r.cash0?'up':'dn')+'</div>';
   if (o.N.length) h+='<div class="news">'+o.N.map(function(n){return '<span>'+esc(gz(n))+'</span>';}).join('')+'</div>';
   if (r) h+='<button class="btn ghost" id="why-go"><span>Pourquoi ?</span></button><div id="why" hidden>'+whyList(r)+'</div>';
   h+='<div class="card pad">'+kv('Ton compte perso',eur(ST.cash)+' <small class="'+(ST.cash-old>=0?'up':'dn')+'" style="font-size:12px">'+sgn(ST.cash-old)+'</small>')+kv('Patrimoine',eur(net()))+'</div>';
   h+='<button class="btn gold" id="end-go" style="margin-top:auto"><span>'+(ST.q>4?'Les comptes de '+o.y:'Continuer vers le T'+ST.q)+'</span></button>';
-  $('end').innerHTML=h; $('end').parentNode.scrollTop=0;
+  $('end').innerHTML=h; $('end').parentNode.scrollTop=0; pinToast();
   var val=r?r.res:o.rest;
   if (gain){ $('end-vis').innerHTML='<div style="font-size:80px;line-height:1;'+(RM?'':'animation:pop .5s cubic-bezier(.2,1.6,.4,1)')+'">💰</div>'; countTo($('end-d'),0,val,1000,sgn); for (var i=0;i<2;i++) setTimeout(function(){ bills($('end-vis'),10); },i*220); }
   else { $('end-vis').innerHTML='<svg width="90" height="108" viewBox="0 0 150 170" aria-hidden="true" style="'+(RM?'':'animation:slam .45s cubic-bezier(.5,0,.6,1.4)')+'"><path d="M50 6h50v92h38L75 164 12 98h38z" fill="#C8102E"/></svg>'; countTo($('end-d'),0,val,900,sgn); setTimeout(function(){ shake(app); },RM?0:420); }
@@ -1573,7 +1835,7 @@ function affectSheet(){ var B=ST.biz, A0=affectPreview(0,0), Y=A0.Y, pm=primeMax
     '<div class="card pad sec"><label class="lab" for="af-p">Une prime pour toi (coût pour ta société)</label><input type="range" id="af-p" min="0" max="'+pm+'" step="100" value="0"'+(pm?'':' disabled')+'><div class="kv"><span>Prime</span><b id="af-p-v"></b></div>'+
     '<label class="lab" for="af-d">Un dividende (flat tax 31,4 %)</label><input type="range" id="af-d" min="0" max="'+Math.max(0,A0.divMax)+'" step="100" value="0"'+(A0.divMax>0?'':' disabled')+'><div class="kv"><span>Dividende</span><b id="af-d-v"></b></div>'+
     '<div class="kv tot"><span>Dans ta poche</span><b id="af-pk" class="up"></b></div><div class="kv"><span>Reste dans ta boîte</span><b id="af-st"></b></div><p class="note">Réinvestir garde la trésorerie pour grandir. Une prime est une charge (moins d’impôt sur les sociétés) mais coûte 1,8 fois ce que tu touches et paie l’impôt sur le revenu. Un dividende vient du bénéfice après impôt.</p></div>',
-    '<button class="btn gold" id="af-ok"><span>Maintenir pour valider</span></button><button class="btn ghost" id="af-no"><span>Plus tard</span></button>');
+    '<button class="btn gold" id="af-ok"><span>Valider</span></button><button class="btn ghost" id="af-no"><span>Plus tard</span></button>');
   var rp=$('af-p'), rd=$('af-d');
   function upd(){ var A=affectPreview(+rp.value,+rd.value); rd.max=Math.max(0,A.divMax); if (+rd.value>A.divMax) rd.value=A.divMax; A=affectPreview(+rp.value,+rd.value); [rp,rd].forEach(rangeFill);
     $('af-is').textContent=A.is>.5?'−'+eur(A.is).replace('−',''):'0 €'; $('af-net').textContent=sgn(A.net); $('af-net').className=A.net>=0?'up':'dn';
@@ -1581,16 +1843,16 @@ function affectSheet(){ var B=ST.biz, A0=affectPreview(0,0), Y=A0.Y, pm=primeMax
     $('af-pk').textContent=sgn(A.pocket); $('af-st').textContent=eur(A.stay); }
   rp.addEventListener('input',upd); rd.addEventListener('input',upd); upd();
   $('af-no').addEventListener('click',S.close);
-  hold($('af-ok'),function(btn){ var o=ST.cash, A=bizAffect(+rp.value,+rd.value); S.close(); save(); hud(o); if (A&&A.pocket>0) bills(btn,8,$('hn-cash')); setTimeout(preRecap,RM?0:300); }); }
+  tap($('af-ok'),function(btn){ var o=ST.cash, A=bizAffect(+rp.value,+rd.value); S.close(); save(); hud(o); if (A&&A.pocket>0) bills(btn,8,$('hn-cash')); setTimeout(preRecap,RM?0:300); }); }
 function preRecap(){ var Bu=budget(), B=ST.biz, Y=B&&B.years.length&&B.years[B.years.length-1].y===ST.year?B.years[B.years.length-1]:null;
   var S=sheet('Clôturer '+ST.year,'<span class="lab">Avant de valider</span><h3>Ton année '+ST.year+'</h3>'+
     '<div class="card pad"><div class="blk-h"><b>🏢 Vie pro</b></div>'+(Y?kv('Chiffre d’affaires',eur(Y.ca))+kv('Résultat net',sgn(Y.net),Y.net>=0?'up':'dn')+kv('Trésorerie',eur(B.cash))+kv('Valorisation',eur(bizValue(B).v))+(Y.div?kv('Dividende versé',eur(Y.div)):''):kv('Situation',esc(gz(profName()||'—')),'w'))+'</div>'+
     '<div class="card dark pad"><div class="blk-h"><b>🏛️ Patrimoine</b></div>'+kv('💳 Compte perso',eur(ST.cash))+(ST.livret?kv('🐷 Livret A',eur(ST.livret)):'')+(debtTot()?kv('🏦 Tes dettes',eur(-debtTot())):'')+(B?kv('🏢 Ta part de '+esc(B.name)+' (nette d’impôt latent)',eur(bizVal()+ccaVal())):'')+(ST.doss.length?kv('📁 Mises en cours',eur(dossVal())):'')+'<div class="kv tot"><span>Patrimoine total</span><b style="color:var(--gold)">'+eur(net())+'</b></div></div>'+
     '<div class="card pad"><div class="blk-h"><b>❤️ Vie perso</b></div>'+kv('Décision',esc(ST.yr.ev||'—'),'w')+kv('Couple',ST.couple===null?'Célibataire':ST.partner+' · '+ST.couple+' / 100')+kv('Enfants',ST.kids||'Aucun')+kv('Budget du mois',sgn(Bu.rest),Bu.rest>=0?'up':'dn')+'</div>'+
     '<p class="note">Les marchés, ta vie perso et l’économie de '+(ST.year+1)+' se jouent à la clôture.</p>',
-    '<button class="btn gold" id="pr-ok"><span>Maintenir pour clôturer '+ST.year+'</span></button><button class="btn ghost" id="pr-no"><span>Revenir</span></button>');
+    '<button class="btn gold" id="pr-ok"><span>Clôturer '+ST.year+'</span></button><button class="btn ghost" id="pr-no"><span>Revenir</span></button>');
   $('pr-no').addEventListener('click',S.close);
-  hold($('pr-ok'),function(){ S.close(); var lv=lvl(), rep=closeYear(); var hi=+(store(KEY+'-hi')||0), rn=Math.round(real(net())); if (rn>hi) store(KEY+'-hi',String(rn)); save(); showBilan(rep,lv); }); }
+  tap($('pr-ok'),function(){ S.close(); var lv=lvl(), rep=closeYear(); var hi=+(store(KEY+'-hi')||0), rn=Math.round(real(net())); if (rn>hi) store(KEY+'-hi',String(rn)); save(); showBilan(rep,lv); }); }
 function dl(a,b,lab){ var d=b-a; return '<div class="kv"><span>'+lab+'</span><b>'+eur(b)+(Math.round(d)?' <small class="'+(d>=0?'up':'dn')+'" style="font-size:12px">'+sgn(d)+'</small>':'')+'</b></div>'; }
 function showBilan(o,lvB){ screen('scr-end'); var gain=o.delta>=0, A=o.S0, Z=o.S1;
   var pro=(A.title!==Z.title?kv('Avant',esc(gz(A.title||'—')),'w')+kv('Maintenant',esc(gz(Z.title||'—')),'w'):kv('Situation',esc(gz(Z.title||'—')),'w'))+(Z.bizRes!==null&&Z.bizRes!==undefined?kv('Résultat net de ta boîte',sgn(Z.bizRes),Z.bizRes>=0?'up':'dn'):'');
@@ -1601,7 +1863,7 @@ function showBilan(o,lvB){ screen('scr-end'); var gain=o.delta>=0, A=o.S0, Z=o.S
     (o.news.length?'<div class="news">'+o.news.map(function(n){return '<span>'+esc(gz(n))+'</span>';}).join('')+'</div>':'')+
     '<div class="card pad"><div class="blk-h"><b>🏢 Vie pro</b></div>'+pro+'</div><div class="card pad"><div class="blk-h"><b>🏛️ Patrimoine</b></div>'+pat+'</div><div class="card pad"><div class="blk-h"><b>❤️ Vie perso</b></div>'+per+'</div>'+
     '<button class="btn gold" id="end-go" style="margin-top:auto"><span>'+(ST.over?'Voir la fin de partie':'Commencer '+ST.year)+'</span></button>';
-  $('end').innerHTML=h; $('end').parentNode.scrollTop=0;
+  $('end').innerHTML=h; $('end').parentNode.scrollTop=0; pinToast();
   if (gain){ $('end-vis').innerHTML='<div style="font-size:80px;line-height:1;'+(RM?'':'animation:pop .5s cubic-bezier(.2,1.6,.4,1)')+'">💰</div>'; countTo($('end-d'),0,o.delta,1100,sgn); for (var i=0;i<3;i++) setTimeout(function(){ bills($('end-vis'),12); },i*220); }
   else { $('end-vis').innerHTML='<svg width="90" height="108" viewBox="0 0 150 170" aria-hidden="true"><path d="M50 6h50v92h38L75 164 12 98h38z" fill="#C8102E"/></svg>'; countTo($('end-d'),0,o.delta,900,sgn); }
   if (lvl()>lvB) setTimeout(function(){ toast('⬆️ <b>Niveau '+lvl()+'</b> · '+gz(LVT[Math.min(LVT.length-1,lvl()-1)])); },900);
@@ -1628,7 +1890,7 @@ function bindQuit(){ $('quit').addEventListener('click',function(){ save(); rend
   var w=$('wipe'), armed=false; w.addEventListener('click',function(){ if (!armed){ armed=true; w.lastChild.textContent='Sûr ? Touche encore'; w.style.borderColor='var(--red)'; return; } store(KEY,null); renderTitle(); }); }
 /* ===== UI : conseils « ! » ===== */
 var tipI=0;
-function tipRefresh(){ var L=tipsFor(cur==='dec'?'biz':cur); $('tip-n').textContent=L.length; $('tip').hidden=!L.length; $('tip').dataset.seen=ST.seenTips[cur+ST.year]?'1':'0'; var o=$('bubble'); if (o) o.remove(); tipI=0; }
+function tipRefresh(){ var L=tipsFor(cur==='dec'?'biz':cur); $('tip-n').textContent=L.length; $('tip').hidden=!L.length||cur==='dec'; $('tip').dataset.seen=ST.seenTips[cur+ST.year]?'1':'0'; var o=$('bubble'); if (o) o.remove(); tipI=0; }
 $('tip').addEventListener('click',function(){ var o=$('bubble'); if (o){ o.remove(); return; } var L=tipsFor(cur==='dec'?'biz':cur); if (!L.length) return; ST.seenTips[cur+ST.year]=1; $('tip').dataset.seen='1'; save();
   var b=document.createElement('div'); b.className='bubble'; b.id='bubble'; b.setAttribute('role','dialog'); b.setAttribute('aria-label','Conseil');
   function draw(){ var t=L[tipI]; b.innerHTML='<h4>'+t[0]+'</h4><p>'+t[1]+'</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="lab">'+(tipI+1)+' / '+L.length+'</span><button class="btn sm" id="tip-n2"><span>'+(tipI<L.length-1?'Suivant':'Compris')+'</span></button></div>'; $('tip-n2').addEventListener('click',function(){ if (tipI<L.length-1){ tipI++; draw(); } else { b.remove(); tipI=0; } }); }
