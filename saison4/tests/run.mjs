@@ -265,4 +265,4 @@ if (!BALANCE) {
 }
 
 // ---------- équilibrage
-import('./balance.mjs').then(m => m.run({ T, R: s => (R = mulberry(s)), rnd, n: nArg ? +nArg.split('=')[1] : 300, seed }));
+import('./balance.mjs').then(m => m.run({ T, R: s => (R = mulberry(s)), rnd, n: nArg ? +nArg.split('=')[1] : 300, seed, posOnly: args.includes('--pos') }));

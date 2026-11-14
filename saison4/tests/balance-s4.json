@@ -58,18 +58,18 @@
   },
   {
    "bot": "radin",
-   "med": 43321.65762948966,
-   "p25": 1796.5415960745013,
-   "p75": 87717.99437448343,
-   "p10": -3425.4849362710083,
-   "p95": 164204.8394981844,
-   "best": 289374.11321444606,
-   "fail": 0.6333333333333333,
-   "alive": 0.7033333333333334,
-   "min": -25479.861756964357,
-   "ca": 127976.61515294119,
-   "y1loss": 0.38,
-   "fail5": 0.5,
+   "med": 132133.9487474956,
+   "p25": 90820.763540194,
+   "p75": 160014.72666874758,
+   "p10": 762.4593985892085,
+   "p95": 215583.96820600098,
+   "best": 297579.34493197466,
+   "fail": 0.14,
+   "alive": 0.8833333333333333,
+   "min": -24873.104466821726,
+   "ca": 128793.40600267764,
+   "y1loss": 0.06,
+   "fail5": 0.11333333333333333,
    "zones": 1,
    "lines": 1
   },
@@ -92,22 +92,42 @@
   },
   {
    "bot": "idiot",
-   "med": -2287.3865142987797,
-   "p25": -5265.689041372746,
-   "p75": 0,
-   "p10": -7533.979187824241,
-   "p95": 2753.282207313282,
-   "best": 10034.317652023925,
+   "med": -2306.5061952563974,
+   "p25": -5142.585850399014,
+   "p75": -6.58434899752468e-13,
+   "p10": -7293.02144527775,
+   "p95": 2744.0868244549233,
+   "best": 114427.14078964028,
    "fail": 0.9833333333333333,
-   "alive": 0.05,
-   "min": -32632.428059707883,
-   "ca": 111601.91852021389,
+   "alive": 0.07333333333333333,
+   "min": -28642.881439843008,
+   "ca": 120841.08847229437,
    "y1loss": 1,
    "fail5": 0.9833333333333333,
    "zones": 1,
    "lines": 1
   }
  ],
+ "positionnement": {
+  "entree": {
+   "pos": "entree",
+   "med": 357189.8737502742,
+   "best": 1616509.3336916703,
+   "fail": 0.23333333333333334
+  },
+  "milieu": {
+   "pos": "milieu",
+   "med": 404779.4206697191,
+   "best": 9035278.031522539,
+   "fail": 0.22
+  },
+  "premium": {
+   "pos": "premium",
+   "med": 108153.67793158401,
+   "best": 16011208.099682566,
+   "fail": 0.5666666666666667
+  }
+ },
  "targets": [
   {
    "label": "Médiane raisonnable / médiane idiot",
@@ -118,7 +138,7 @@
   {
    "label": "Aucun bot ne domine partout : meilleur par conjoncture (calme / ≥ 2 krachs) · par produit (café / cosmétiques / vêtements)",
    "target": "change",
-   "value": "auto / raisonnable · raisonnable / premium / raisonnable",
+   "value": "auto / raisonnable · radin / premium / raisonnable",
    "ok": true
   },
   {
@@ -172,13 +192,31 @@
   {
    "label": "Pire partie (pire moment)",
    "target": "≥ −50 k€",
-   "value": "-33 k€",
+   "value": "-29 k€",
    "ok": true
   },
   {
    "label": "Meilleure partie sur 1800, sans NaN",
    "target": "> 10 M€",
    "value": "15,24 M€",
+   "ok": true
+  },
+  {
+   "label": "Entrée de gamme, gestion raisonnable : faillite · médiane (demande de Flo du 14 novembre 2026)",
+   "target": "≤ 28 % · 150 à 350 k€, sous le milieu (tolérance de Flo)",
+   "value": "23 % · 357 k€",
+   "ok": false
+  },
+  {
+   "label": "Milieu de gamme, gestion raisonnable : faillite",
+   "target": "20 à 30 %",
+   "value": "22 %",
+   "ok": true
+  },
+  {
+   "label": "Premium, gestion raisonnable : faillite",
+   "target": "45 à 58 % (tolérance de Flo)",
+   "value": "57 %",
    "ok": true
   }
  ]

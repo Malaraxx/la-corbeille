@@ -1,5 +1,9 @@
 # Journal des versions
 
+## Saison 4 · l'entrée de gamme devient le choix prudent (14 novembre 2026)
+- Demande plus régulière, accueil du produit atténué, préparation plus rapide, résistance aux crises ; en contrepartie la marque compte moins, l'export est difficile et les marges sont fines.
+- Gestion raisonnable, 300 parties : entrée 23 % de faillites (médiane 357 k€, 1re année en perte 16 %), milieu 22 % (405 k€), premium 57 % (108 k€, meilleure 16 M€). Étiquettes de risque remesurées ; trois mesures ajoutées à `balance:s4` (seul écart : médiane de l'entrée 7 k€ au-dessus de la tolérance de 350 k€).
+
 ## Saison 4 · étape B : la stratégie commerciale (14 novembre 2026, dossier `saison4/`)
 - **Retour de test de Flo** : l'accueil du produit est affiché en clair après deux trimestres (« ton produit plaît moins que prévu : −16 % de demande ») dans « Pourquoi ? », les nouvelles et le tableau de bord ; étude de marché payante (2 000 €) à la création ou à un lancement ; changer de produit ou de positionnement avec coût et perte de notoriété affichés ; écart-type de l'accueil ramené de 35 à 20 % ; 1re année allégée (local en pépinière à demi-tarif, ACRE, capacité du dirigeant relevée).
 - **Salaire** : « Garder mes réglages » et le pilote automatique suivent le salaire nécessaire tant que la trésorerie le permet, sinon une alerte claire ; ta boîte te verse une prime exceptionnelle plutôt que de te laisser « serrer la ceinture » quand elle a plus de 6 mois de charges en trésorerie (testé).
