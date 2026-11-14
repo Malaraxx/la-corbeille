@@ -7,6 +7,7 @@
 - **Zones** France, Europe, International : taille, prix, concurrence, transport par unité, coût d'entrée et frais fixes, TVA du pays client (seuil de 10 000 €, guichet unique : impots.gouv.fr) et douane ; accueil de la marque incertain dans chaque zone lointaine.
 - **Canaux** : site, places de marché (commission), revendeurs (moitié prix, payés à 60 jours : créances dans le BFR), boutiques (bail, vendeur·se, vitrine). **Promotion** par zone et par canal : réseaux sociaux, influence, salons, référencement, presse locale, avec des effets plus ou moins durables.
 - **Concurrence qui réagit** : guerre des prix quand tu casses les tiens, nouvel entrant annoncé un trimestre avant. **Gamme** : jusqu'à 4 produits (accessoires et objets de déco en plus), produit phare, remises sur volume, droits de douane à l'import d'Asie.
+- **Positionnement** : chaque option affiche son risque mesuré avec la même gestion (entrée « Risque élevé, petit potentiel » 53 % de faillites ; milieu « Risque modéré » 20 % ; premium « Gros potentiel, gros risque » 56 %, meilleure partie 15,6 M€). International à ×1,2 le prix de la ville et facteur « Marque » jusqu’à ×1,4 validés par Flo.
 - **Sauvegarde** v3 → v4 migrée (testée). 22 tests du moteur, e2e mobile et desktop complets.
 - **Équilibrage** (graine 11, 6 bots × 300) : raisonnable 405 k€ médians, 22 % de faillites, 1re année en perte 44,7 %, faillite avant 5 ans 9 % ; agressif 74 % ; auto ×0,67 ; meilleure partie 15,2 M€. Toutes les cibles OK (graine 4242 : auto ×0,49, à la limite).
 

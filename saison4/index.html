@@ -331,6 +331,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:14px;ba
 .kpi b{font-size:18px;overflow-wrap:anywhere}.kpi small{font-size:12px;color:var(--muted)}
 .chart{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
 .row[disabled]{opacity:.5;cursor:default}
+.row.pos-o[aria-pressed="true"]{background:var(--gold-l);box-shadow:inset 4px 0 0 var(--navy)}
+.row.pos-o .chips{margin:2px 0}
 .row.alert .ic{font-size:18px}.row.alert.r .ic{background:var(--red-l)}.row.alert.o .ic{background:var(--gold-l)}.row.alert.b .ic{background:var(--blue-l)}
 .row.alert small{color:var(--ink);font-size:13.5px}
 .why p{margin:6px 0;font-size:14px;line-height:1.45}
@@ -488,9 +490,11 @@ var SECTORS={
   // Positionnement (§4.6) : eps = élasticité au prix ; pm = prix de marché (× le milieu de gamme) ; qx = qualité attendue ;
   // alpha = poids de la qualité ; mat = coût et qualité des matières ; vol = volumes du segment (× le milieu de gamme).
   pos:{
-   entree:{n:'Entrée de gamme',eps:2.8,pm:.72,qx:.8,alpha:.6,mat:.75,vol:1.35,cy:-.5},
-   milieu:{n:'Milieu de gamme',eps:1.9,pm:1,qx:1,alpha:1,mat:1,vol:1,cy:1},
-   premium:{n:'Premium',eps:1.4,pm:1.63,qx:1.25,alpha:1.7,mat:1.48,vol:.3,cy:2.2}},
+   entree:{n:'Entrée de gamme',eps:2.8,pm:.72,qx:.8,alpha:.6,mat:.75,vol:1.35,cy:-.5,risk:{e:'🔴',l:'Risque élevé, petit potentiel',c:'r',d:'Marges minces, clients qui comparent les prix : environ une partie sur deux connaît une faillite, et les réussites restent modestes. Résiste mieux aux crises.'}},
+   milieu:{n:'Milieu de gamme',eps:1.9,pm:1,qx:1,alpha:1,mat:1,vol:1,cy:1,risk:{e:'🟢',l:'Risque modéré',c:'g',d:'Le choix le plus sûr : environ une partie sur cinq connaît une faillite.'}},
+   premium:{n:'Premium',eps:1.4,pm:1.63,qx:1.25,alpha:1.7,mat:1.48,vol:.3,cy:2.2,risk:{e:'🔴',l:'Gros potentiel, gros risque',c:'r',d:'Une partie sur deux connaît une faillite, mais c’est là que se font les plus grosses réussites. Très sensible aux crises.'}}},
+  // risk : ce que montre balance:s4 avec la même gestion (bot raisonnable, 300 parties, graine 11, 14 novembre 2026) : faillite au moins une fois
+  // entrée 53 % (médiane 49 k€, meilleure 1,2 M€), milieu 20 % (313 k€, 8,6 M€), premium 56 % (113 k€, 15,6 M€). À remesurer si l'équilibrage change.
   // cy : sensibilité à la conjoncture (demande × conjoncture^cy). En crise, les clients descendent en gamme : l'entrée de gamme en profite.
   // Produits (§5.1) : p = prix de marché du milieu de gamme ; c = coût unitaire chez un fournisseur européen ;
   // mkt = marché de ta ville en unités par trimestre (milieu de gamme) ; hk = unités traitées par heure de travail (× le café) ;
@@ -524,6 +528,8 @@ var SECTORS={
    france:{n:'La France',e:'🇫🇷',in:'en France',size:22,pm:1,comp:250,fit:.25,trans:.14,entry:60000,fix:4000,vat:1,duty:0,shops:20,adq:{entree:1.05,milieu:1,premium:.95}},
    europe:{n:'L’Europe',e:'🇪🇺',in:'en Europe',size:120,pm:1.06,comp:450,fit:.45,trans:.2,entry:150000,fix:10000,vat:.988,duty:0,shops:0,adq:{entree:.95,milieu:1,premium:1.05}},
    inter:{n:'L’international',e:'🌍',in:'à l’international',size:600,pm:1.2,comp:1400,fit:.7,trans:.3,entry:300000,fix:20000,vat:1,duty:.1,shops:0,adq:{entree:.85,milieu:1,premium:1.2}}},
+  // International : prix de marché × 1,2 celui de ta ville (une marque française se vend plus cher à l'étranger), valeur de jeu validée par Flo
+  // le 14 novembre 2026.
   // fix : frais fixes par mois d'une zone lointaine (prestataire logistique, service client, conformité). TODO : valeurs prudentes à vérifier.
   // fit : accueil de ta marque dans la zone (écart-type en log), tiré à l'ouverture et révélé après deux trimestres : s'exporter est un pari.
   zoneOrder:['ville','region','france','europe','inter'],
@@ -1189,6 +1195,7 @@ function bizValue(B){ var S=SEC(B), V=S.val, k=ST.cpi, H=B.hist, L4=H.slice(-4),
   var fg=clamp(1+2*(g3-.05),.6,2); f.push(['Croissance',fg,old?'CA '+(g3>=0?'+':'−')+Math.round(Math.abs(g3)*100)+' % par an sur '+(span===3?'3 ans':'1 an'):'trop jeune pour juger']);
   f.push(['Récurrence du chiffre d’affaires',V.rec,'des clients qui ne reviennent pas forcément']);
   var mg=ca4>0?ebeR/ca4:0, fm=clamp(1+3*(mg-.08),.6,1.6); f.push(['Marge',fm,'EBE retraité '+Math.round(mg*100)+' % du CA']);
+  // Marque : 1 + 0,1 × la meilleure notoriété, jusqu'à × 1,4 (valeur de jeu validée par Flo le 14 novembre 2026).
   var an=Math.max.apply(null,openZones(B).map(function(z){ return notOf(B.zones[z])-1; })), fb=clamp(1+.1*an,1,1.4); f.push(['Marque',fb,'notoriété '+String(Math.round(an*10)/10).replace('.',',')+' là où on te connaît le mieux']);
   var T=B.team, n=staffOf(T), fd=T.cad?1.1:T.man?1:n>=3?.85:.75; f.push(['Dépendance au dirigeant',fd,T.cad?'une direction en place':T.man?'un·e chef·fe d’équipe':'tout repose sur toi']);
   var rv4=sum(L4,function(h){return h.rev||0;}), rs=ca4>0?rv4*sc/ca4:0, fk=rs>.4?Math.max(.8,1-.5*(rs-.4)):1; f.push(['Concentration des clients',fk,rs>.4?'les revendeurs font '+Math.round(rs*100)+' % de ton CA':'des particuliers, aucun client ne pèse lourd']);
@@ -1747,7 +1754,7 @@ VIEWS.dec=function(){ var B=ST.biz; if (!B||ST.q>4){ go('biz'); return; } var S=
   if (!U.dec||U.decQ!==qi()){ U.dec=keepDec(B); U.decQ=qi(); }
   var d=U.dec, h='', keys=lineKeys(B);
   h+='<section class="sec full"><div class="sec-h"><h2>Décisions du T'+ST.q+' '+ST.year+'</h2><span class="lab">'+esc(B.name)+'</span></div><p class="note">Tout est prérempli avec tes réglages du trimestre dernier, les commandes avec le réassort suggéré et ton salaire avec ce qu’il te faut. Le prévisionnel en bas se met à jour en direct.</p></section>';
-  h+='<section class="sec"><div class="sec-h"><h2>Positionnement et prix</h2></div><div class="card pad sec"><div class="seg" role="group" aria-label="Positionnement">'+Object.keys(S.pos).map(function(p){ return '<button data-pos="'+p+'" aria-pressed="'+(d.pos===p)+'">'+S.pos[p].n+'</button>'; }).join('')+'</div>'+
+  h+='<section class="sec"><div class="sec-h"><h2>Positionnement et prix</h2></div><div class="card list" role="group" aria-label="Positionnement">'+Object.keys(S.pos).map(function(p){ var Rk=S.pos[p].risk; return '<button class="row pos-o" data-pos="'+p+'" aria-pressed="'+(d.pos===p)+'"><span class="ic">'+Rk.e+'</span><span class="n"><b>'+S.pos[p].n+'</b>'+chipsH([[Rk.l,Rk.c]])+'<small>'+Rk.d+'</small></span></button>'; }).join('')+'</div><div class="card pad sec">'+
     '<p class="note" id="pos-n"></p>'+decRange('d-px','Ton prix de vente (le prix du marché sert de repère)',60,150,1,Math.round(d.px*100),'Prix et marge'+(keys.length>1?' ('+PROD(B).n.toLowerCase()+')':' par '+PROD(B).u))+'</div></section>';
   h+='<section class="sec"><div class="sec-h"><h2>Commandes</h2></div><div class="card pad sec"><div class="seg" role="group" aria-label="Fournisseur">'+Object.keys(S.sup).map(function(s){ return '<button data-sup="'+s+'" aria-pressed="'+(d.sup===s)+'">'+S.sup[s].e+' '+S.sup[s].n+'</button>'; }).join('')+'</div><p class="note" id="sup-n"></p>'+
     keys.map(function(p){ var Q=S.prods[p]; return decRange('d-ord-'+p,Q.e+' '+Q.n+' · en stock '+Math.round(stockN(B,p))+(pipeN(B,p)?', '+Math.round(pipeN(B,p))+' en route':''),0,1,10,0,'Commande'); }).join('')+
