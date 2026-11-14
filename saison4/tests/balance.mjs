@@ -173,7 +173,7 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
         ['Faillite au moins une fois (raisonnable)', '15 à 30 %', pc(M.raisonnable.fail), M.raisonnable.fail >= .15 && M.raisonnable.fail <= .3],
     ['1re année en perte (raisonnable)', '< 45 %', pc(M.raisonnable.y1loss), M.raisonnable.y1loss < .45],
     ['Faillite avant 5 ans (raisonnable)', '< 12 %', pc(M.raisonnable.fail5), M.raisonnable.fail5 < .12],
-    ['Faillite (agressif)', '45 à 70 %', pc(M.agressif.fail), M.agressif.fail >= .45 && M.agressif.fail <= .7],
+    ['Faillite (agressif)', '50 à 75 % (validé par Flo le 15 novembre 2026)', pc(M.agressif.fail), M.agressif.fail >= .5 && M.agressif.fail <= .75],
     ['Trimestres où l’on s’endette à titre perso alors que la société a plus de 6 mois de charges (tous bots)', 'jamais', String(names.reduce((a, b) => a + out[b].reduce((x, g) => x + g.richDebt, 0), 0)), names.every(b => out[b].every(g => !g.richDebt))],
     ['Patrimoine médian à la fin, euros de 2026 (raisonnable)', '250 à 700 k€', k(M.raisonnable.med), M.raisonnable.med >= 25e4 && M.raisonnable.med <= 7e5],
     ['Top 5 % SaaS / médiane SaaS', '≥ ×5', 'SaaS à l’étape E', null],

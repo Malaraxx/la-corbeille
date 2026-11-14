@@ -91,7 +91,7 @@
   - **Bien-être moyen** : chaque année, 0,6 × humeur + 0,4 × couple (30 si célibataire).
 - **Un classement par format** (Rapide, Standard, Carrière), jamais mélangés. Rangs de 🥉 à 👑, avec des seuils propres à chaque format.
 - Écran de fin : rang, patrimoine, bien-être, histoire de la société (créations, faillites, meilleure et pire année), succès, résultat à copier pour défier ses amis.
-- **En Carrière**, avant la retraite, la décision « Que faire de ta société ? » : la céder (impôt sur la plus-value, abattement de départ à la retraite **à vérifier**), la transmettre (pacte Dutreil **à vérifier**) ou la garder pour ses dividendes.
+- **En Carrière**, avant la retraite, la décision « Que faire de ta société ? » : la céder (impôt sur la plus-value, abattement de départ à la retraite de 500 000 €, art. 150-0 D ter du CGI, prévu jusqu'au 31 décembre 2031 et **supposé reconduit ensuite**, validé par Flo le 15 novembre 2026), la transmettre (pacte Dutreil : 75 % de la valeur exonérée) ou la garder pour ses dividendes.
 
 ---
 
@@ -278,7 +278,7 @@ Tous les paramètres vivent dans `SECTORS`. Chaque secteur a une mécanique à l
 | **Première année en perte (`raisonnable`)** | moins de 45 % des parties |
 | **Faillite avant 5 ans (`raisonnable`)** | moins de 12 % |
 | **Faillite au moins une fois (`raisonnable`)** | 15 à 30 % (SaaS : 35 à 55 %) |
-| Faillite (`agressif`) | 45 à 70 % |
+| Faillite (`agressif`) | 50 à 75 % (Flo, 15 novembre 2026) |
 | Dettes perso alors que la société a plus de 6 mois de charges | jamais |
 | Écart de médiane entre secteurs (`raisonnable`) | 1,5 au plus |
 | Top 5 % SaaS | au moins 5 fois la médiane SaaS |
@@ -334,5 +334,5 @@ Aucun réglage n'est validé sans ce tableau.
 - Coût matière en restauration ; droit d'entrée et redevance d'une franchise.
 - Retenue de garantie et assurance décennale dans le BTP ; conditions du label RGE.
 - Prêt garanti par Bpifrance ; coût de l'affacturage.
-- Âge légal de la retraite ; abattement de départ à la retraite sur une cession ; pacte Dutreil.
+- Barème des droits de donation en ligne directe (l'âge légal, 64 ans, l'abattement de départ à la retraite et le pacte Dutreil sont vérifiés).
 - Multiples de valorisation des PME françaises par secteur.
