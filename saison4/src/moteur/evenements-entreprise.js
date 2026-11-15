@@ -4,8 +4,9 @@
 // ses canaux et son équipe. Certains ouvrent un dossier en cours (ST.bdoss) qui se dénoue 1 à 3 ans plus tard, avec une nouvelle entre les deux.
 // safe : le choix prudent (bots raisonnable, premium, radin, pilote automatique et « Passer des années ») ; l'autre est le choix risqué (bot agressif).
 // Les montants sont des ordres de grandeur du jeu, proportionnés au chiffre d'affaires de la boîte (aucun n'est un chiffre officiel).
-// QEV_K : échelle des montants (valeur du jeu, calibrée par balance:s4) ; QEV_Q0 : les 3 premiers trimestres d’une boîte sont calmes.
-var QEV_P=1/3, QEV_GAP=5, QEV_K=.6, QEV_Q0=3;
+// QEV_K : échelle des montants (valeur du jeu, calibrée par balance:s4) ; QEV_Q0 : les 3 premiers trimestres d’une boîte sont calmes ;
+// aucun événement quand la trésorerie est sous un mois de charges fixes (on n’accable pas une boîte déjà au bord du découvert).
+var QEV_P=.4, QEV_GAP=5, QEV_K=.4, QEV_Q0=3;
 var QFAM={clients:'CLIENTS',fournisseurs:'FOURNISSEURS',equipe:'ÉQUIPE',concurrence:'CONCURRENCE',etat:'ÉTAT',chance:'COUP DU SORT',argent:'ARGENT'};
 // Outils des effets
 function caYear(B){ var H=B.hist.slice(-4); return Math.max(40000*ST.cpi,sum(H,function(h){return h.ca;})*(H.length?4/H.length:1)); }
@@ -38,7 +39,7 @@ var QEVS=[
  QE({id:'bad_buzz',f:'clients',e:'📱',c:function(B){ return B.hist.length>=2; },mk:function(B){ return {a:rd(caYear(B)*.01+300*ST.cpi)}; },
   t:'Une cliente mécontente publie une vidéo',p:'200 000 vues : elle montre un produit abîmé à la livraison.',safe:'a',
   a:{e:'💬',t:'Rembourser et répondre publiquement',fx:'−{a} · notoriété +0,1',run:function(B,P){ bHit(B,-P.a); bN(B,.1); return 'Ta réponse est saluée : la vidéo tourne en ta faveur.'; }},
-  b:{e:'🙈',t:'Ne rien dire',fx:'Notoriété −0,3 partout',run:function(B){ bN(B,-.3); return 'Les commentaires s’enveniment. Ton image en prend un coup.'; }}}),
+  b:{e:'🙈',t:'Ne rien dire',fx:'Notoriété −0,2 partout',run:function(B){ bN(B,-.2); return 'Les commentaires s’enveniment. Ton image en prend un coup.'; }}}),
  QE({id:'concept_store',f:'clients',e:'🛍️',c:function(B){ return stockAll(B)>200; },mk:function(B){ var n=Math.round(Math.min(stockAll(B)*.4,600)/10)*10; return {n:String(n),q:n,a:rd(n*pmOf(B)*.6)}; },
   t:'Un concept-store te commande d’un coup',p:'Il veut {n} unités, à 60 % du prix public, payées tout de suite.',safe:'a',
   a:{e:'📦',t:'Accepter',fx:'+{a} de ventes · {n} unités sortent du stock',run:function(B,P){ var c=0, left=P.q; lineKeys(B).forEach(function(p){ var t=Math.min(left,stockN(B,p)); if (t>0){ c+=takeStock(B,p,t); left-=t; } }); bHit(B,P.a); B.adj.l=(B.adj.l||0)+c; return 'Commande livrée.'; }},
@@ -52,14 +53,14 @@ var QEVS=[
   a:{e:'📦',t:'Lui envoyer toute la collection',fx:'−{a} · notoriété +0,4 dans ta ville et ta région',run:function(B,P){ bHit(B,-P.a); bN(B,.4,['ville','region']); return 'Elle poste une photo de remerciement.'; }},
   b:{e:'🙂',t:'Profiter sans rien faire',fx:'Notoriété +0,1',run:function(B){ bN(B,.1); return 'Un joli coup de projecteur.'; }}}),
  /* ---------- fournisseurs ---------- */
- QE({id:'hausse_fournisseur',f:'fournisseurs',e:'📈',c:function(B){ return true; },mk:function(B){ var k=Math.round(8+rnd()*7); return {k:String(k),f:1+k/100,a:rd(caYear(B)*.012)}; },
+ QE({id:'hausse_fournisseur',f:'fournisseurs',e:'📈',c:function(B){ return true; },mk:function(B){ var k=Math.round(4+rnd()*5); return {k:String(k),f:1+k/100,a:rd(caYear(B)*.012)}; },
   t:'Ton fournisseur augmente ses prix de {k} %',p:'Il invoque le coût des matières et de l’énergie.',safe:'a',
-  a:{e:'🤝',t:'Accepter',fx:'Coût d’achat +{k} % pendant un an',run:function(B,P){ bMod(B,'cost',P.f,4,'Hausse du fournisseur'); return 'Tu acceptes la hausse.'; }},
+  a:{e:'🤝',t:'Accepter',fx:'Coût d’achat +{k} % pendant 2 trimestres',run:function(B,P){ bMod(B,'cost',P.f,2,'Hausse du fournisseur'); return 'Tu acceptes la hausse.'; }},
   b:{e:'🔍',t:'Changer de fournisseur',fx:'−{a} de démarches · 3 chances sur 10 que la qualité baisse un an',run:function(B,P){ bHit(B,-P.a); if (rnd()<.3){ bMod(B,'qual',.9,4,'Nouveau fournisseur décevant'); return 'Le nouveau fournisseur est moins bon que prévu.'; } return 'Nouveau fournisseur : même qualité, ancien prix.'; }}}),
  QE({id:'lot_defectueux',f:'fournisseurs',e:'🧪',c:function(B){ return stockAll(B)>100; },mk:function(B){ var n=Math.round(stockAll(B)*.15); return {n:String(n),q:n}; },
   t:'Un lot défectueux dans ton stock',p:'{n} unités ont un défaut. Ton fournisseur refuse de les reprendre.',safe:'a',
   a:{e:'🗑️',t:'Tout rappeler et détruire',fx:'{n} unités perdues, ton image intacte',run:function(B,P){ var c=0, left=P.q; lineKeys(B).forEach(function(p){ var t=Math.min(left,stockN(B,p)); if (t>0){ c+=takeStock(B,p,t); left-=t; } }); B.adj=B.adj||{c:0,l:0}; B.adj.l+=c; return 'Lot détruit : tu perds '+eur(c)+' de stock.'; }},
-  b:{e:'🏷️',t:'Les vendre quand même',fx:'Qualité −15 % pendant 2 trimestres · notoriété −0,25',run:function(B){ bMod(B,'qual',.85,2,'Lot défectueux vendu'); bN(B,-.25); return 'Les retours affluent.'; }}}),
+  b:{e:'🏷️',t:'Les vendre quand même',fx:'Qualité −10 % pendant 2 trimestres · notoriété −0,15',run:function(B){ bMod(B,'qual',.9,2,'Lot défectueux vendu'); bN(B,-.15); return 'Les retours affluent.'; }}}),
  QE({id:'exclusivite',f:'fournisseurs',e:'✍️',c:function(B){ return B.hist.length>=4; },mk:function(B){ return {a:rd(caYear(B)*.06)}; },
   t:'Ton fournisseur te propose l’exclusivité',p:'−10 % sur tes achats pendant 3 ans, si tu ne commandes que chez lui.',safe:'b',
   a:{e:'✍️',t:'Signer pour 3 ans',fx:'Coût d’achat −10 % pendant 3 ans · 1 risque sur 4 qu’il défaille (−{a})',run:function(B,P){ bMod(B,'cost',.9,12,'Exclusivité fournisseur'); bDoss(B,{e:'✍️',t:'Exclusivité avec ton fournisseur',d:2,s:[[1,'Ton fournisseur exclusif a des retards de paiement chez ses propres fournisseurs.']],o:[[.25,-P.a,'Ton fournisseur exclusif a fait faillite : rupture et commandes d’urgence.'],[.75,0,'Ton fournisseur exclusif tient ses engagements.']]}); return 'Exclusivité signée.'; }},
@@ -67,11 +68,11 @@ var QEVS=[
  QE({id:'conteneur',f:'fournisseurs',e:'🚢',c:function(B){ return pipeN(B)>0||(B.dec&&B.dec.sup==='as'); },mk:function(B){ return {a:rd(caYear(B)*.015+500*ST.cpi)}; },
   t:'Ton conteneur est bloqué au port',p:'Une grève des dockers : ta marchandise attend sur le quai.',safe:'a',
   a:{e:'✈️',t:'Payer un transport express',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'La marchandise arrive à temps.'; }},
-  b:{e:'⏳',t:'Attendre',fx:'Demande servie −15 % ce trimestre (rayons à moitié vides)',run:function(B){ bMod(B,'dem',.85,1,'Conteneur bloqué'); return 'Tu attends la fin de la grève.'; }}}),
+  b:{e:'⏳',t:'Attendre',fx:'Demande servie −10 % ce trimestre (rayons à moitié vides)',run:function(B){ bMod(B,'dem',.9,1,'Conteneur bloqué'); return 'Tu attends la fin de la grève.'; }}}),
  QE({id:'matieres',f:'fournisseurs',e:'🧶',c:function(B){ return true; },mk:function(B){ return {a:rd(caYear(B)*.02)}; },
   t:'Les matières premières flambent',p:'Ton fournisseur propose de bloquer ses prix si tu paies une avance.',safe:'a',
   a:{e:'🔒',t:'Bloquer les prix',fx:'−{a} d’avance non remboursable · prix inchangés',run:function(B,P){ bHit(B,-P.a); return 'Prix bloqués pour un an.'; }},
-  b:{e:'🎲',t:'Suivre le marché',fx:'Coût d’achat +12 % pendant un an',run:function(B){ bMod(B,'cost',1.12,4,'Flambée des matières'); return 'Tu paieras le prix du marché.'; }}}),
+  b:{e:'🎲',t:'Suivre le marché',fx:'Coût d’achat +6 % pendant 2 trimestres',run:function(B){ bMod(B,'cost',1.06,2,'Flambée des matières'); return 'Tu paieras le prix du marché.'; }}}),
  QE({id:'atelier_portugais',f:'fournisseurs',e:'🇵🇹',c:function(B){ return true; },mk:function(B){ return {}; },
   t:'Un atelier portugais propose un essai',p:'Une qualité annoncée supérieure, au même prix. Tu ne le connais pas.',safe:'b',
   a:{e:'🧵',t:'Faire l’essai',fx:'7 chances sur 10 : qualité +10 % pendant 2 ans · sinon −10 % pendant 2 trimestres',run:function(B){ if (rnd()<.7){ bMod(B,'qual',1.1,8,'Atelier portugais'); return 'Superbe travail : tes clients le sentent.'; } bMod(B,'qual',.9,2,'Atelier portugais décevant'); return 'Déception : finitions bâclées.'; }},
@@ -84,7 +85,7 @@ var QEVS=[
  QE({id:'augmentation',f:'equipe',e:'💬',c:function(B){ return B.team.emp>=2; },mk:function(B){ return {n:String(B.team.emp),a:rd(teamCost(B.team)*12*.05)}; },
   t:'Ton équipe demande une augmentation de 5 %',p:'{n} employé·es : l’inflation pèse sur leurs fins de mois.',safe:'a',
   a:{e:'🤝',t:'Accepter',fx:'−{a} sur l’année · capacité +5 % pendant un an',run:function(B,P){ bHit(B,-P.a); bMod(B,'cap',1.05,4,'Équipe motivée'); return 'L’ambiance est au beau fixe.'; }},
-  b:{e:'🙅',t:'Refuser',fx:'Capacité −8 % pendant un an · 1 risque sur 5 qu’un·e employé·e parte',run:function(B){ bMod(B,'cap',.92,4,'Équipe démotivée'); if (rnd()<.2){ bTeam(B,'emp',-1); return 'Un·e employé·e claque la porte.'; } return 'L’équipe grince des dents.'; }}}),
+  b:{e:'🙅',t:'Refuser',fx:'Capacité −5 % pendant 2 trimestres · 1 risque sur 5 qu’un·e employé·e parte',run:function(B){ bMod(B,'cap',.95,2,'Équipe démotivée'); if (rnd()<.2){ bTeam(B,'emp',-1); return 'Un·e employé·e claque la porte.'; } return 'L’équipe grince des dents.'; }}}),
  QE({id:'arret_maladie',f:'equipe',e:'🤒',c:function(B){ return B.team.emp>=1; },mk:function(B){ return {a:rd(ROLES.emp.c*ST.cpi*3*1.2)}; },
   t:'Un·e employé·e en arrêt pour trois mois',p:'Une opération prévue de longue date.',safe:'a',
   a:{e:'🧑‍🔧',t:'Prendre un·e intérimaire',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'L’intérimaire assure.'; }},
@@ -108,8 +109,8 @@ var QEVS=[
   b:{e:'😐',t:'Laisser faire',fx:'Concurrence +25 % dans la zone dès le trimestre prochain',run:function(B,P){ B.threat={z:P.z,at:qi()+1}; return 'Elle arrive.'; }}}),
  QE({id:'casse_prix',f:'concurrence',e:'⚔️',c:function(B){ return B.hist.length>=2; },mk:function(B){ return {}; },
   t:'Ton principal concurrent casse ses prix de 15 %',p:'Une offensive pour gagner des parts de marché.',safe:'b',
-  a:{e:'✂️',t:'Suivre : −10 % sur tes prix',fx:'Prix encaissé −10 % pendant 2 trimestres, demande intacte',run:function(B){ bMod(B,'px',.9,2,'Riposte sur les prix'); return 'Tu t’alignes.'; }},
-  b:{e:'🧱',t:'Tenir ton prix',fx:'Demande −12 % pendant 2 trimestres',run:function(B){ bMod(B,'dem',.88,2,'Concurrent agressif'); return 'Tu tiens ta marge.'; }}}),
+  a:{e:'✂️',t:'Suivre : −5 % sur tes prix',fx:'Prix encaissé −5 % pendant 2 trimestres, demande intacte',run:function(B){ bMod(B,'px',.95,2,'Riposte sur les prix'); return 'Tu t’alignes.'; }},
+  b:{e:'🧱',t:'Tenir ton prix',fx:'Demande −6 % pendant 2 trimestres',run:function(B){ bMod(B,'dem',.94,2,'Concurrent agressif'); return 'Tu tiens ta marge.'; }}}),
  QE({id:'rachat_concurrent',f:'concurrence',e:'🏷️',c:function(B){ return B.hist.length>=6&&B.cash>caYear(B)*.25; },mk:function(B){ return {a:rd(caYear(B)*.2),b:rd(caYear(B)*.12)}; },
   t:'Un petit concurrent est à vendre',p:'Son fondateur part à la retraite : une clientèle fidèle et une jolie marque locale.',safe:'b',
   a:{e:'🤝',t:'Le racheter',fx:'−{a} · notoriété +0,5 en ville et en région · intégration : 7 chances sur 10 de +{b} l’an prochain',run:function(B,P){ bHit(B,-P.a); bN(B,.5,['ville','region']); bMod(B,'dem',1.08,8,'Clientèle rachetée'); bDoss(B,{e:'🏷️',t:'Intégration de la marque rachetée',d:1,o:[[.7,P.b,'L’intégration réussit : clients et fournisseurs suivent.'],[.3,0,'L’intégration est laborieuse : aucune économie.']]}); return 'Rachat signé.'; }},
@@ -117,7 +118,7 @@ var QEVS=[
  QE({id:'copie',f:'concurrence',e:'🥸',c:function(B){ return B.hist.length>=4; },mk:function(B){ return {a:rd(3000*ST.cpi),b:rd(caYear(B)*.04)}; },
   t:'Une marque copie ton produit phare',p:'Même nom à une lettre près, même emballage.',safe:'b',
   a:{e:'⚖️',t:'Mettre en demeure',fx:'−{a} d’avocat · 6 chances sur 10 d’obtenir {b} de dommages',run:function(B,P){ bHit(B,-P.a); bDoss(B,{e:'⚖️',t:'Procès en contrefaçon',d:1+Math.floor(rnd()*2),s:[[1,'Le juge a ordonné le retrait des copies en attendant le jugement.']],o:[[.6,P.b,'Contrefaçon reconnue : dommages et intérêts versés.'],[.4,0,'Le juge estime que la ressemblance ne suffit pas.']]}); return 'Ton avocat attaque.'; }},
-  b:{e:'🙈',t:'Ignorer',fx:'Demande −7 % pendant un an',run:function(B){ bMod(B,'dem',.93,4,'Copie de ton produit'); return 'La copie te prend des clients.'; }}}),
+  b:{e:'🙈',t:'Ignorer',fx:'Demande −4 % pendant un an',run:function(B){ bMod(B,'dem',.96,4,'Copie de ton produit'); return 'La copie te prend des clients.'; }}}),
  QE({id:'coffret_commun',f:'concurrence',e:'🤝',c:function(B){ return true; },mk:function(B){ return {a:rd(1200*ST.cpi)}; },
   t:'Une marque voisine propose un coffret commun',p:'Vos clients se ressemblent sans être les mêmes.',safe:'a',
   a:{e:'🎁',t:'Accepter',fx:'−{a} · demande +8 % pendant un an',run:function(B,P){ bHit(B,-P.a); bMod(B,'dem',1.08,4,'Coffret commun'); return 'Le coffret se vend bien.'; }},
@@ -150,7 +151,7 @@ var QEVS=[
  QE({id:'greve_transport',f:'etat',e:'🚚',c:function(B){ return openZones(B).length>=2; },mk:function(B){ return {a:rd(caYear(B)*.012)}; },
   t:'Grève des transporteurs',p:'Les livraisons sont bloquées partout en France.',safe:'a',
   a:{e:'🚐',t:'Payer un transporteur privé',fx:'−{a}',run:function(B,P){ bHit(B,-P.a); return 'Tes colis passent.'; }},
-  b:{e:'⏳',t:'Attendre',fx:'Demande servie −15 % ce trimestre',run:function(B){ bMod(B,'dem',.85,1,'Grève des transporteurs'); return 'Tes clients attendent.'; }}}),
+  b:{e:'⏳',t:'Attendre',fx:'Demande servie −10 % ce trimestre',run:function(B){ bMod(B,'dem',.9,1,'Grève des transporteurs'); return 'Tes clients attendent.'; }}}),
  /* ---------- coups du sort ---------- */
  QE({id:'presse',f:'chance',e:'📰',c:function(B){ return true; },mk:function(B){ return {}; },
   t:'Un grand quotidien veut faire ton portrait',p:'Une page entière sur ta marque et ton parcours.',safe:'a',
@@ -182,7 +183,7 @@ var QEVS=[
  QE({id:'banque_decouvert',f:'argent',e:'🏦',c:function(B){ return B.hist.length>=4; },mk:function(B){ return {a:rd(800*ST.cpi)}; },
   t:'Ta banque revoit ton découvert',p:'Le nouveau directeur d’agence veut des comptes prévisionnels, sinon il divise ton découvert par deux.',safe:'a',
   a:{e:'📊',t:'Fournir un prévisionnel',fx:'−{a} de comptable · découvert maintenu',run:function(B,P){ bHit(B,-P.a); return 'Découvert maintenu.'; }},
-  b:{e:'🙅',t:'Refuser',fx:'Découvert autorisé ×0,5 pendant un an',run:function(B){ bMod(B,'od',.5,4,'Découvert réduit par la banque'); return 'Ton découvert est divisé par deux.'; }}}),
+  b:{e:'🙅',t:'Refuser',fx:'Découvert autorisé ×0,7 pendant 2 trimestres',run:function(B){ bMod(B,'od',.7,2,'Découvert réduit par la banque'); return 'Ton découvert est divisé par deux.'; }}}),
  QE({id:'investisseur',f:'argent',e:'💼',c:function(B){ return B.share>=.8&&bizValue(B).v>100000*ST.cpi; },mk:function(B){ var v=bizValue(B).v; return {a:rd(v*.2*.9)}; },
   t:'Un investisseur veut entrer au capital',p:'Il apporte {a} à ta société contre 20 % des parts.',safe:'b',
   a:{e:'🤝',t:'Accepter',fx:'+{a} de trésorerie · tu ne détiens plus que '+'80 % de ta boîte',run:function(B,P){ bizCash(P.a,'augmentation de capital',B); B.share=Math.round(B.share*.8*1000)/1000; return 'Nouvel associé à bord.'; }},
@@ -206,7 +207,8 @@ var QEVS=[
 ];
 function qevById(id){ for (var i=0;i<QEVS.length;i++) if (QEVS[i].id===id) return QEVS[i]; return null; }
 // Tirage (à la fin d'un trimestre, pour le suivant) : environ 1 trimestre sur 3, jamais le même événement en 5 ans.
-function drawQev(){ var B=ST.biz; if (!B||B.dead||ST.over||ST.q>4||ST.qev||ST.flags.noQev||B.hist.length<QEV_Q0) return null; if (rnd()>=QEV_P) return null;
+function drawQev(){ var B=ST.biz; if (!B||B.dead||ST.over||ST.q>4||ST.qev||ST.flags.noQev||B.hist.length<QEV_Q0||B.cash<monthlyFixed(B)) return null;
+  if (rnd()>=QEV_P) return null;
   var pool=QEVS.filter(function(e){ var y=(ST.qevY||{})[e.id]; if (y!==undefined&&ST.year-y<QEV_GAP) return false; try{ return !!e.c(B); }catch(x){ return false; } });
   if (!pool.length) return null; var e=pool[Math.floor(rnd()*pool.length)];
   ST.qev={id:e.id,P:e.mk(B),y:ST.year,q:ST.q}; return ST.qev; }

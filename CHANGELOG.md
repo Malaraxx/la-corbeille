@@ -1,5 +1,10 @@
 # Journal des versions
 
+## Saison 4 · étape 2, session 2 : événements d'entreprise et dilemmes de vie (15 novembre 2026)
+- **Événements d'entreprise** : 43 dilemmes et paris au trimestre en 7 familles, effets chiffrés avant le choix, filtrés par la boîte, jamais deux fois en 5 ans ; 14 ouvrent un dossier dénoué 1 à 3 ans plus tard, visible sur l'accueil ; « Passer des années » les tranche prudemment et les résume.
+- **Dilemmes de vie** : 60, étiquetés par âge et situation, avec des chaînes (Karim et sa startup, les parents, l'amour et la famille) ; les parents ne paient jamais, sauf le billet de Noël et l'héritage.
+- **Équilibrage** : bots prudents, risqués ou au hasard ; mesure des fenêtres par an (3,0) ; événements modérés (montants ×0,4, effets temporaires plus doux, rien sur une boîte au bord du découvert) ; entrée de gamme ajustée (volumes ×1,67). Toutes les cibles du cahier unique et les tolérances de Flo sont tenues sur la graine 11 ; agressif remis à 50-75 % (validé par Flo).
+
 ## Saison 4 · étape 2, session 1 : le cahier unique, la source découpée, le tutoriel, les formats et le score (15 novembre 2026)
 - **Rangement** : `saison4/CAHIER_UNIQUE_SAISON4.md` est la seule référence ; anciens cahiers et prototype dans `docs/saison4/archives/` ; version 3.15 gelée ; README à jour ; audit 3.13 dans `docs/`.
 - **Source découpée** en morceaux (`saison4/src/` : page, style, moteur, secteurs, ui ; ordre dans `src/ORDRE.txt`) assemblés par `build:s4` en un seul `saison4/index.html`, à l'octet près identique.

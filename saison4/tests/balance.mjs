@@ -53,7 +53,7 @@ export function makePlayer(T, rnd) {
     const s = S(), B = s.biz, b = botOf(bot);
     if (!B) return null;
     // événement d’entreprise du trimestre : prudent, risqué (agressif) ou au hasard (idiot)
-    if (s.qev) T.qevAuto(b.idiot ? 'random' : bot === 'agressif' ? 'risky' : 'safe');
+    if (s.qev) T.qevAuto(b.idiot ? 'random' : bot === 'agressif' ? ('risky') : 'safe');
     // trésorerie au-delà du découvert : apport en compte courant (sauf le pilote automatique et l'idiot)
     if (!b.auto && !b.idiot && B.cash < -.7 * T.odLimit(B) && s.cash > 0) T.bizCca(Math.min(s.cash * .8, -B.cash));
     if (b.auto) return T.autoDec(B);
@@ -137,12 +137,12 @@ export function run({ T, R, rnd, n, seed, posOnly }) {
   function game(bot, i) {
     R(seed * 7919 + i); P.reset();
     const g = { seed: 1 + Math.floor(rnd() * 1e9), sexe: i % 2 ? 'f' : 'h', pseudo: 'Test', city: CITIES[i % CITIES.length], start: STARTS[i % 4], home: ['coloc', 'studio', 'parents'][i % 3] };
-    T.newGame(g); P.setProd(PRODS[i % 3]); R(seed * 104729 + i * 31 + Math.max(0, Object.keys(BOTS).indexOf(bot))); P.create(bot, true);
+    T.newGame(g); if (process.env.NOQEV) T.ST.flags.noQev = true; P.setProd(PRODS[i % 3]); R(seed * 104729 + i * 31 + Math.max(0, Object.keys(BOTS).indexOf(bot))); P.create(bot, true);
     let win = 0, richDebt = 0, min = Infinity, y = 0, crashes = 0, maxCa = 0, bad = false, y1 = null, failY = null, zones = 1, lines = 1;
     while (!T.ST.over && y < 30) {
       for (let qq = 0; qq < 4; qq++) { P.rebound(bot); const d = P.quarter(bot); const c0 = T.debtOf('conso'); const o = T.playQuarter(d); const B1 = T.ST.biz; if (B1 && !B1.dead && B1.cash > 6 * T.monthlyFixed(B1) && T.debtOf('conso') > c0 + 1) richDebt++; if (o && o.R) maxCa = Math.max(maxCa, o.R.ca * 4 / T.ST.cpi);
         if (failY === null && T.ST.flags.everFail) failY = y; const B = T.ST.biz; if (B) { zones = Math.max(zones, T.openZones(B).length); lines = Math.max(lines, Object.keys(B.lines).length); } }
-      const S = T.ST; win += S.ev ? 1 : 0; if (S.ev) { const b = botOf(bot); T.evAuto(b.idiot ? 'random' : bot === 'agressif' ? 'risky' : 'safe'); }
+      const S = T.ST; win += S.ev ? 1 : 0; if (S.ev) { const b = botOf(bot); T.evAuto(b.idiot ? 'random' : bot === 'agressif' ? ('risky') : 'safe'); }
       win += S.biz ? 1 : 0; P.annual(bot); if (y === 0) y1 = S.biz && S.flags.bizN === 1 && S.biz.years.length ? S.biz.years[0].res : -1;
       if (T.ST.ecoY.crash) crashes++; T.closeYear(); y++;
       const nr = T.real(T.net()); if (!Number.isFinite(nr)) bad = true; min = Math.min(min, nr);

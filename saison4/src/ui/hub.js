@@ -81,7 +81,7 @@ function passSheet(){ var why=passBlock();
 function showPass(r,old,lvB){ screen('scr-end'); var gain=r.delta>=0;
   $('end').innerHTML='<span class="lab d">'+(r.years>1?r.years+' années passées · '+r.y0+' → '+r.y1:'Année '+r.y0+' passée')+'</span><div class="delta" id="end-d" style="color:'+(gain?'var(--up-d)':'var(--dn-d)')+'">0 €</div><p style="margin:0;text-align:center;color:var(--muted-d)">Ton patrimoine sur la période</p>'+
     (r.stop?'<div class="card pad"><p class="note" style="color:var(--red);font-size:14px">⚠️ Arrêt : '+(r.stop==='faillite'?'ta boîte a fait faillite.':'ta boîte est passée à découvert. Reprends la main.')+'</p></div>':'')+
-    (r.evs&&r.evs.length?'<div class="card pad"><div class="blk-h"><b>🤖 Ce que le pilote a tranché pour toi</b></div>'+r.evs.map(function(x){ return '<p class="note" style="font-size:13.5px">'+esc(x)+'</p>'; }).join('')+'</div>':'')+
+    (r.evs&&r.evs.length?'<div class="card pad"><div class="blk-h"><b>🤖 Ce que le pilote a tranché pour toi</b></div>'+r.evs.map(function(x){ return '<p class="note" style="font-size:13.5px;color:#fff">'+esc(x)+'</p>'; }).join('')+'</div>':'')+
     (r.news.length?'<div class="news">'+r.news.map(function(n){return '<span>'+esc(gz(n))+'</span>';}).join('')+'</div>':'')+
     '<div class="card pad">'+kv('Patrimoine',eur(net()))+kv('En euros de 2026',eur(real(net())))+kv('Humeur',ST.hum+' / 100')+(ST.couple!==null?kv('Couple',ST.couple+' / 100'):'')+(ST.biz?kv('Trésorerie de '+esc(ST.biz.name),eur(ST.biz.cash)):'')+'</div>'+
     '<button class="btn gold" id="end-go" style="margin-top:auto"><span>'+(ST.over?'Voir la fin de partie':'Reprendre en '+ST.year)+'</span></button>';

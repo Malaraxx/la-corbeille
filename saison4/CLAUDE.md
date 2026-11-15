@@ -20,7 +20,7 @@ Un jeu de gestion d'entreprise au trimestre, avec la vie perso et le patrimoine 
 
 **Dilemmes de vie** (§7.4, `moteur/catalogue.js`, `EVENTS`) : 60 dilemmes, la décision de l’année (au plus une, à prendre avant la clôture, jamais la même en 5 ans), étiquetés par âge et par situation (`tg(âge min, âge max, seul / couple / marie / enfants)`). Chaînes : Karim (le prêt, sa startup en pari au curseur dénouée 2 ou 3 ans plus tard, puis la suite selon le résultat, `ST.flags.dos_kstart`), les parents (malaise, aide, déménagement, maison de retraite 2 400 €/an pendant 5 ans, héritage de 40 000 à 100 000 € sous l’abattement de 100 000 €), l’amour (rencontre, appli, ex, mariage, voyage de noces, enfants, crèche, nuits, ados). Partenaire du sexe opposé, accords selon le sexe du joueur (testé). Les parents ne paient jamais, sauf un billet de 200 € à Noël « à investir » ; la donation pour une première résidence principale viendra avec l’immobilier. 5 paris au curseur (krach, IA du cousin, jeton, toile, vin en primeur). Bots : `evAuto` (prudent = le moins coûteux, risqué = le choix actif, hasard).
 
-**Événements d’entreprise** (§4.2, `moteur/evenements-entreprise.js`, `QEVS`) : 43 événements en 7 familles (clients, fournisseurs, équipe, concurrence, État, coups du sort, argent), dont 2 paris au curseur (influenceur, soldeur) et 14 qui ouvrent un dossier (`ST.bdoss`, dénouement 1 à 3 ans plus tard, nouvelle intermédiaire sur l’accueil, « Dossiers en cours »). Tiré à la fin d’un trimestre pour le suivant (`drawQev`, `QEV_P` = 1/3), jamais pendant les 3 premiers trimestres d’une boîte (`QEV_Q0`), jamais deux fois en 5 ans, filtré par la boîte (taille, zones, canaux, équipe, trésorerie). Effets : charge ou produit exceptionnel compté dans le résultat (`bHit`), effets temporaires (`bMod` : demande, coût d’achat, qualité, capacité, prix encaissé, découvert, revendeurs), notoriété, équipe, concurrent annoncé. Montants proportionnels au CA (`QEV_K` = 0,6, valeurs du jeu). À trancher avant de jouer le trimestre (carte en tête de l’onglet Entreprise et de l’accueil) ; sans réponse, le choix prudent (`safe`) s’applique ; « Passer des années » le prend aussi et le résume (« Ce que le pilote a tranché pour toi ») ; le bilan de l’année liste les événements.
+**Événements d’entreprise** (§4.2, `moteur/evenements-entreprise.js`, `QEVS`) : 43 événements en 7 familles (clients, fournisseurs, équipe, concurrence, État, coups du sort, argent), dont 2 paris au curseur (influenceur, soldeur) et 14 qui ouvrent un dossier (`ST.bdoss`, dénouement 1 à 3 ans plus tard, nouvelle intermédiaire sur l’accueil, « Dossiers en cours »). Tiré à la fin d’un trimestre pour le suivant (`drawQev`, `QEV_P` = 0,4 : environ 1 trimestre sur 3 une fois les filtres appliqués, 1,1 par an pour le bot raisonnable), jamais pendant les 3 premiers trimestres d’une boîte (`QEV_Q0`) ni quand la trésorerie est sous un mois de charges, jamais deux fois en 5 ans, filtré par la boîte (taille, zones, canaux, équipe, trésorerie). Effets : charge ou produit exceptionnel compté dans le résultat (`bHit`), effets temporaires (`bMod` : demande, coût d’achat, qualité, capacité, prix encaissé, découvert, revendeurs), notoriété, équipe, concurrent annoncé. Montants proportionnels au CA (`QEV_K` = 0,4, valeurs du jeu) ; effets temporaires modérés (au plus −10 % de demande sur un trimestre, +9 % de coût d’achat sur deux) : calibré par `balance:s4`, sans quoi les événements ajoutaient 10 à 14 points de faillites. À trancher avant de jouer le trimestre (carte en tête de l’onglet Entreprise et de l’accueil) ; sans réponse, le choix prudent (`safe`) s’applique ; « Passer des années » le prend aussi et le résume (« Ce que le pilote a tranché pour toi ») ; le bilan de l’année liste les événements.
 
 **Stratégie commerciale** (cahier unique §5.7, §6.1) : cinq zones (Ville → Région → France → Europe → International), canaux (site, places de marché, revendeurs, boutiques), promotion par zone et par canal, concurrence qui réagit (guerre des prix, nouvel entrant annoncé un trimestre avant), gamme de produits (lancer, remplacer, arrêter), fermeture de la boîte (liquidation amiable ou dépôt de bilan).
 
@@ -119,7 +119,7 @@ Un seul `<script>` une fois assemblé (les tests chargent la source par `assembl
 - **Gamme** (§6.1) : jusqu'à 4 produits (vêtements, cosmétiques, café, accessoires, déco). Lancer : 15 000 € (+ étude) et 800 €/mois ; la notoriété ne compte qu'à 60 % hors du produit phare (celui qui fait le plus de CA). Changer de produit : lancement + stock de l'ancien vendu à un soldeur à moitié prix (la perte passe en charge) ; −30 % de notoriété si c'était le seul produit. Changer de positionnement : −30 % de notoriété.
 - **Canaux** (`ch`, accès = 1 − Π(1 − r), ramené au site) : site (r 0,5), places de marché (r 0,35, 15 % de commission, 39 €/mois), revendeurs (r 0,35 × réseau pro, vendus à moitié prix, payés à 60 jours : créances `recv`, transport moitié moins cher), boutiques (r 0,3 × couverture : 1 pour la ville, 3 de plus pour la région, 20 pour la France ; bail 2,5 × T2 + un·e vendeur·se ; 20 000 € d'agencement sur 5 ans ; vitrine +15 % d'attractivité ; fermer coûte 3 mois de loyer).
 - **Promotion par zone et par canal** (§5.3) : `effet = k × √(budget / (marché de ta ville en € × taille^0,6))` (une campagne touche tout un pays), réparti dans quatre stocks qui s'usent différemment : notoriété (−15 %/trimestre), buzz (−55 %), référencement (−4 %), réseau pro (−12 %, nourrit les revendeurs). Réseaux sociaux (k 1,2, moitié buzz), influence (1,5, tout en buzz), salons (0,9, notoriété + réseau pro), référencement (0,28, très lent, très durable), presse locale (1,3, ville et région seulement). Bouche-à-oreille 0,4 × part × qualité ; ruptures et attente l'abîment. +10 % la première année (école de commerce).
-- **Positionnement et risque** (demandes de Flo du 14 novembre 2026) : l'entrée de gamme est le choix prudent : demande deux fois moins aléatoire (`nz` 0,4), accueil du produit atténué (`fw` 0,3 : accueil^0,3), préparation plus rapide (`hk` 1,25, produits simples), volumes ×1,65, résiste aux crises (cy −0,5) ; potentiel limité : la marque compte moins (`nw` 0,5 : (1 + N)^0,5), exportation difficile (adéquation 0,75 / 0,6 / 0,5 en France, Europe, International), marges fines. Chaque option affiche son risque mesuré par `balance:s4` avec la même gestion (bot raisonnable, graine 11) : entrée « Le choix prudent, potentiel limité » (23 % de faillites, médiane 357 k€, meilleure 1,6 M€, 1re année en perte 16 %), milieu « Risque modéré, bon potentiel » (22 %, 405 k€, 9 M€, 45 %), premium « Gros potentiel, gros risque » (57 %, 108 k€, 16 M€). Cibles avec les tolérances de Flo : entrée ≤ 28 % et médiane 150 à 350 k€ sous le milieu (**WARN** : 357 k€) ; milieu 20 à 30 % ; premium 45 à 58 %.
+- **Positionnement et risque** (demandes de Flo du 14 novembre 2026) : l'entrée de gamme est le choix prudent : demande deux fois moins aléatoire (`nz` 0,4), accueil du produit atténué (`fw` 0,3 : accueil^0,3), préparation plus rapide (`hk` 1,25, produits simples), volumes ×1,67, résiste aux crises (cy −0,5) ; potentiel limité : la marque compte moins (`nw` 0,5 : (1 + N)^0,5), exportation difficile (adéquation 0,75 / 0,6 / 0,5 en France, Europe, International), marges fines. Chaque option affiche son risque mesuré par `balance:s4` avec la même gestion (bot raisonnable, graine 11) : entrée « Le choix prudent, potentiel limité » (23 % de faillites, médiane 357 k€, meilleure 1,6 M€, 1re année en perte 16 %), milieu « Risque modéré, bon potentiel » (22 %, 405 k€, 9 M€, 45 %), premium « Gros potentiel, gros risque » (57 %, 108 k€, 16 M€). Cibles avec les tolérances de Flo : entrée ≤ 28 % et médiane 150 à 350 k€ sous le milieu (**WARN** : 357 k€) ; milieu 20 à 30 % ; premium 45 à 58 %.
 - **Concurrence qui réagit** (`rival`) : prix plus de 4 % sous le marché → les concurrents s'alignent sur 60 % de la baisse (35 % du chemin par trimestre, jusqu'à −30 %) et remontent ensuite ; marge (EBE) > 12 % et part > 12 % dans une zone → 15 % de risque par trimestre qu'un concurrent s'annonce, il arrive le trimestre suivant (concurrence × 1,25, puis −2 % par trimestre).
 - **Ventes** (§5.2) : par produit `min(demande, stock)`, puis l'équipe prépare au prorata si elle sature. Retours = 2 % + 30 % × manque de qualité. Démarque 2,5 % du stock par trimestre. **Soldes** en T1 et T3. CA net des commissions et de la marge des revendeurs.
 - **Fournisseurs** (§6.1, `sup`) : France (coût ×1,2, qualité 1,12, minimum 150, 30 jours), Europe (×1, minimum 400, 45 jours, retard 8 % : la moitié glisse), Asie (×0,68 + droits de douane du produit, qualité 0,8, minimum 1 500, payé à la commande, livré au trimestre suivant, retard 15 %). Remises sur volume au-delà de 10 fois le minimum (jusqu'à −30 %). Invendu de plus de 4 trimestres décoté de moitié.
@@ -156,40 +156,34 @@ Un seul `<script>` une fois assemblé (les tests chargent la source par `assembl
 
 Bots : **raisonnable** (milieu de gamme, prix du marché, presse locale puis réseaux sociaux à 2,5 % du CA de chaque zone, stock au réassort +10 %, étude de marché à la création et changement de produit s'il plaît mal, zone suivante après 6 trimestres quand la trésorerie couvre son coût et 3 mois de charges, places de marché dès la région, revendeurs dès la France, 2e produit en France et 3e en Europe, triple la promotion dans une zone qui l'accueille bien, 40 % du résultat en dividendes), **agressif** (prix −5 %, promo 3,5 %, prêt bancaire maximal, zones vite, tous les canaux, emprunte), **premium** (premium, fournisseur français, prix +8 %, presse locale puis référencement, boutiques quand la ville et la région en paient 8 fois le coût), **radin** (entrée de gamme, Asie, aucune promo, places de marché, tout en dividendes), **auto** (pilote automatique seul), **idiot** (réglages au hasard). Tous apportent en compte courant quand la trésorerie dépasse 70 % du découvert, sauf auto et idiot.
 
-Résultats du 14 novembre 2026, étape 1 (graine 11, 300 parties par bot, euros de 2026) :
+Résultats du 15 novembre 2026, avec les événements d’entreprise et les dilemmes de vie (graine 11, 300 parties par bot, euros de 2026). Bots : les événements et les dilemmes sont tranchés prudemment (raisonnable, premium, radin, auto), de façon risquée (agressif) ou au hasard (idiot).
 
 | Bot | Médiane | 10e centile | 95e centile | Meilleure | Faillite ≥ 1 | 1re année en perte | Faillite avant 5 ans |
 |---|---|---|---|---|---|---|---|
-| raisonnable | 405 k€ | 6 k€ | 4,41 M€ | 9,04 M€ | 22 % | 45 % (44,7) | 9 % |
-| agressif | 7 k€ | −4 k€ | 304 k€ | 3,51 M€ | 74 % | 51 % | 43 % |
-| premium | 97 k€ | −5 k€ | 5,95 M€ | 15,24 M€ | 51 % | 69 % | 46 % |
-| radin | 43 k€ | −3 k€ | 164 k€ | 289 k€ | 63 % | 38 % | 50 % |
-| auto | 273 k€ | −1 k€ | 1,21 M€ | 3,27 M€ | 31 % | 33 % | 14 % |
-| idiot | −2 k€ | −8 k€ | 3 k€ | 10 k€ | 98 % | 100 % | 98 % |
+| raisonnable | 428 k€ | 30 k€ | 3,67 M€ | 9,58 M€ | 22 % | 44 % | 11 % |
+| agressif | 31 k€ | −2 k€ | 288 k€ | 635 k€ | 73 % | 52 % | 42 % |
+| premium | 144 k€ | −6 k€ | 6,90 M€ | 18,37 M€ | 53 % | 71 % | 47 % |
+| radin | 138 k€ | 31 k€ | 249 k€ | 350 k€ | 11 % | 6 % | 11 % |
+| auto | 291 k€ | 5 k€ | 1,15 M€ | 3,07 M€ | 31 % | 34 % | 14 % |
+| idiot | −2 k€ | −8 k€ | 3 k€ | 5 k€ | 98 % | 100 % | 98 % |
 
 | Mesure | Cible | Valeur |
 |---|---|---|
-| Médiane raisonnable / idiot | ≥ ×3 | idiot ≤ 0 : OK |
-| Aucun bot ne domine partout | le meilleur change | auto en conjoncture calme, raisonnable avec ≥ 2 krachs ; raisonnable / premium / raisonnable selon le produit : OK |
-| auto / raisonnable | ×0,5 à ×0,8 | ×0,67 : OK |
-| Écart entre secteurs | ≤ ×1,5 | un seul secteur |
-| Faillite au moins une fois (raisonnable) | 15 à 30 % (cahier unique) | 22 % : OK |
-| 1re année en perte (raisonnable) | < 45 % | 44,7 % : OK, à la limite |
-| Faillite avant 5 ans (raisonnable) | < 12 % (cahier unique) | 9 % : OK |
-| Faillite (agressif) | 50 à 75 % (cahier unique, validé par Flo le 15 novembre 2026) | 74 % : OK, à la limite |
-| Patrimoine médian idiot | < 20 k€ | −2 k€ : OK |
-| Dettes perso alors que la société a plus de 6 mois de charges (au moment d'emprunter, tous bots) | jamais | 0 : OK |
-| Patrimoine médian (raisonnable) | 250 à 700 k€ | 405 k€ : OK |
-| Top 5 % SaaS | ≥ ×5 la médiane | SaaS à l'étape E |
-| Pire moment | ≥ −50 k€ | −33 k€ : OK |
-| Meilleure partie sur 1 800 | > 10 M€ sans NaN | 15,24 M€ (premium) : OK |
-| Entrée de gamme, gestion raisonnable | ≤ 28 % · 150 à 350 k€, sous le milieu | 23 % · 357 k€ : **WARN** (médiane 7 k€ au-dessus) |
+| Médiane raisonnable / idiot ; médiane idiot | ≥ ×3 ; < 20 k€ | idiot −2 k€ : OK |
+| Aucun bot ne domine partout | le meilleur change | OK |
+| auto / raisonnable | ×0,5 à ×0,8 | ×0,68 : OK |
+| Faillite au moins une fois (raisonnable) | 15 à 30 % | 22 % : OK |
+| 1re année en perte (raisonnable) | < 45 % | 44 % : OK, à la limite |
+| Faillite avant 5 ans (raisonnable) | < 12 % | 11 % : OK, à la limite |
+| Faillite (agressif) | 50 à 75 % (validé par Flo le 15 novembre 2026) | 73 % : OK |
+| Dettes perso alors que la société a plus de 6 mois de charges | jamais | 0 : OK |
+| Patrimoine médian (raisonnable) | 250 à 700 k€ | 428 k€ : OK |
+| Fenêtres par an (raisonnable : événements d’entreprise, décision de l’année, « Que fais-tu du résultat ? ») | 3 à 6 | 3,0 : OK, à la limite |
+| Pire moment | ≥ −50 k€ | −32 k€ : OK |
+| Meilleure partie sur 1 800 | > 10 M€ sans NaN | 18,37 M€ : OK |
+| Entrée de gamme, gestion raisonnable | ≤ 28 % · 150 à 350 k€, sous le milieu | 27 % · 280 k€ : OK |
 | Milieu de gamme, gestion raisonnable | 20 à 30 % | 22 % : OK |
-| Premium, gestion raisonnable | 45 à 58 % | 57 % : OK |
-
-Le bot radin (entrée de gamme, Asie, sans promo) passe à 132 k€ médians et 14 % de faillites ; les autres bots ne changent pas.
-
-Graine 4242 (contrôle) : tout OK sauf auto / raisonnable ×0,49 (limite basse) ; médiane raisonnable 605 k€, meilleure 19,95 M€. **La distribution du raisonnable est très étalée** (25e centile ≈ 60 k€, 75e ≈ 1,5 M€ : ceux qui restent petits contre ceux dont l'expansion prend) : sa médiane bouge de 350 à 600 k€ selon la graine, et le rapport auto / raisonnable avec elle.
+| Premium, gestion raisonnable | 45 à 58 % | 55 % : OK |
 
 Leçons du calibrage : sans « accueil du produit » caché, aucun bot raisonnable ne faisait faillite ; une livraison entièrement en retard tuait une boîte saine en un trimestre (d'où la moitié qui glisse) ; compter la boîte brute favorisait ceux qui ne versent jamais de dividendes (d'où la flat tax latente). Étape B : la capacité du dirigeant (5 000 unités) faisait perdre le café dès la 1re année ; une France peu concurrentielle (concurrence 75 à 110) rendait l'expansion certaine et la médiane à 1,5 M€ ; des produits lancés pour 3 000 € doublaient le CA sans risque ; le plafond de 10 M€ demande un vrai pari en haut (international grand et bien payé, accueil incertain).
 
