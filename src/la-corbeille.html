@@ -481,6 +481,32 @@ table.sheet td{padding:4px 6px}
 .cw .chart svg{flex:1;min-height:0;height:100%}
 .cw .legend{font-size:11.5px;gap:4px 12px}
 /* fenêtres */
+.wz-hero{max-width:760px;margin:0 auto;width:100%}
+.dmodal.wz{width:min(680px,100%);border-top-color:var(--accent);gap:10px}
+.dmodal.wz h2{font-size:clamp(24px,4vw,32px);font-weight:800}
+.wz-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wz-bar{height:4px;background:var(--rule);border-radius:2px;overflow:hidden}
+.wz-bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.wz .opt{cursor:pointer}
+.wz .opt:hover{border-color:var(--ink)}
+.wz .opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.wz .opt.row{flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 14px}
+.wz-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;bottom:-18px;margin:4px -20px -18px;padding:10px 20px 14px;background:var(--sheet);border-top:1px solid var(--rule);z-index:1}
+.wz-sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wz-sum li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--rule);font-size:14px}
+@media (max-width:600px){.wz .opt.row{flex-direction:column;gap:2px}.wz-sum li{grid-template-columns:84px minmax(0,1fr) auto;font-size:13px;gap:8px;padding:4px 0}.wz-sum li .mut{font-size:12px}}
+.defis{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.defis h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chapdefis{border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:10px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.chapdefis ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.sbars{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+.sb-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13.5px}
+.sb-bar{height:10px;background:var(--rule);border-radius:2px;overflow:hidden}
+.sb-bar i{display:block;height:100%;background:var(--up)}
+.sb-bar.neg i{background:var(--down)}
+.palm{margin:0}
+.record{font-weight:700;color:var(--up);font-size:16px;margin:6px 0}
+@media (max-width:600px){.sb-row{grid-template-columns:minmax(0,1fr) auto}.sb-bar{grid-column:1/-1;grid-row:2}}
 .overlay{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--ink) 55%,transparent)}
 .dmodal{box-sizing:border-box;background:var(--sheet);border:1px solid var(--rule);border-top:5px solid var(--warn);border-radius:3px;box-shadow:0 10px 28px rgba(0,0,0,.18);width:min(620px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
 .dmodal.life{border-top-color:var(--life)}
@@ -956,7 +982,7 @@ function newGame(spec,goals,guided){
     idx:Object.fromEntries(Object.entries(BIENS).map(([k,b])=>[k,{price:b.price,rent:b.rent}])),
     w:{...W0},wPrev:null,pol:null,th:null,drift:null,
     lossCarry:0,flags:{},pending:{},jeton:{name:JETONS[0],alive:false,born:0},avAb:{y:0,used:0},
-    revenu:sl.m*12,tauxEp:sl.tx,defl:1,bench:{liv:cash,trk:cash},yearExt:0,yearProp:0,benchV:2,moves:[],autoPass:true,
+    revenu:sl.m*12,tauxEp:sl.tx,defl:1,bench:{liv:cash,trk:cash},yearExt:0,yearProp:0,benchV:2,moves:[],autoPass:true,julyOn:false,
     hist:[{x:Y0,net:cash,liv:cash,trk:cash}],bilans:[],event:null,life:null,nextY:null,
     usedFut:[],usedLife:[],uid:1,log:[],turnShock:{},lock:false,well:{sum:0,n:0},ph:{},pxPrev:null,profile:null,lg:{lines:{},env:{pea:[],av:[]},props:[]},clk:{t:Y0,y:Y0},
     me:{rank:0,humeur:65,relation:pp.couple?60:0,partner:null,first:null,exes:[],marie:false,enfants:0,ruptures:0,burnouts:0,retireYear:null,gap:0,besoin:0,pension:false,car:CITIES[pp.city].car,kids:[]}};
@@ -1802,6 +1828,11 @@ function applyProg(pr){
   p.peaCap=Math.max(p.peaCap,pr.peaCap||0);p.livCap=Math.max(p.livCap,pr.livCap||0);
   p.deficit=clamp(p.deficit+(pr.deficit||0),0,8);
 }
+// Krach et pandémie : vendre un quart de ses actions pour limiter la casse (compte comme une vente dans la panique).
+const eqHeld=()=>{let t=0;for(const id of EQUITY)for(const e in S.acc)t+=ev(e,id);return t;};
+const sellQuarterCh=()=>S&&eqHeld()>=1000?[{id:'quart',label:'Vendre un quart de mes actions',desc:`Environ ${fmt(eqHeld()/4)} : tu limites la casse si la baisse continue, mais tu rates le rebond. Compte comme une vente dans la panique.`}]:[];
+function sellQuarterAct(c){let t=0,tax=0;for(const id of EQUITY)for(const e in S.acc){const v=ev(e,id);if(v>0){const r=sellIn(e,id,v/4);t+=r.amt||0;tax+=r.tax||0;}}S.flags.panicSold=true;mood(5,0);
+  return {msg:`Tu vends ${fmt(t)} d’actions${tax>0.5?` (impôt ${fmt(tax)})`:''}. Dans le PEA et l’assurance-vie, l’argent reste en liquidités dans l’enveloppe.`};}
 const crashTitle={credit:d=>`Une grande banque fait défaut : la Bourse perd ${d} % en un mois`,bulle:d=>`La bulle éclate : la Bourse perd ${d} % en un mois`,assureur:d=>`Un géant de l’assurance s’effondre : la Bourse perd ${d} % en un mois`};
 const crashBody={credit:'Des années de crédit facile se paient d’un coup. Les banques ne se prêtent plus entre elles, la contagion gagne toutes les places.',
   bulle:'Les valorisations étaient devenues délirantes. Il a suffi de résultats décevants pour que tout le monde vende en même temps.',
@@ -1810,10 +1841,10 @@ const crashBody={credit:'Des années de crédit facile se paient d’un coup. Le
 // view(p) = texte (fonction pure), act() = conséquences du choix. forced = déclenché directement par le monde.
 const EVT={
   krach:{forced:true,crash:true,make(y,f){shock(f.shock);return {d:f.d,cause:f.cause};},
-    view:p=>({kicker:'Krach',title:V('krach',[crashTitle[p.cause](p.d),`Lundi noir : −${p.d} % à la Bourse`,`${p.d} % de baisse en un mois, la panique gagne`]),
-      body:V('krach',[crashBody[p.cause]+' Personne ne sait où est le fond.',`${crashBody[p.cause]} Ton portefeuille fond à vue d’œil, et ${P()?`${P()} te demande si c’est grave`:'tes amis te demandent si c’est grave'}.`,`Les écrans sont rouges depuis des semaines. ${crashBody[p.cause]} Kévin jure que c’est « le moment d’acheter ».`]),invest:{assets:['monde','tracker','banque','luxe']},pass:V('krach',['Je ne bouge pas','Je laisse passer l’orage','Je ne touche à rien'])})},
+    view:p=>({kicker:'Krach',title:V('krach',[crashTitle[p.cause](p.d),`Lundi noir : −${p.d} % à la Bourse`,`${p.d} % de baisse en un mois, la panique gagne`,`Les marchés dévissent : −${p.d} % en quelques semaines`,`Vent de panique : la Bourse efface ${p.d} %`,`Krach : ${p.d} % envolés, les épargnants fuient`]),
+      body:V('krach',[crashBody[p.cause]+' Personne ne sait où est le fond.',`${crashBody[p.cause]} Ton portefeuille fond à vue d’œil, et ${P()?`${P()} te demande si c’est grave`:'tes amis te demandent si c’est grave'}.`,`Les écrans sont rouges depuis des semaines. ${crashBody[p.cause]} Kévin jure que c’est « le moment d’acheter ».`]),invest:{assets:['monde','tracker','banque','luxe']},choices:sellQuarterCh(),pass:V('krach',['Je ne bouge pas','Je laisse passer l’orage','Je ne touche à rien'])}),act:sellQuarterAct},
   pandemie:{forced:true,crash:true,make(y,f){shock(f.shock);return {d:f.d};},
-    view:p=>({kicker:'Pandémie',title:V('pandemie',['Nouveau virus, le pays se confine','Les hôpitaux saturent, la France ferme','Un virus inconnu met le monde à l’arrêt']),body:V('pandemie',[`La Bourse perd ${p.d} % en trois semaines, AéroNef s’effondre. Seule Pharma Lumière progresse. Personne ne sait combien de temps ça va durer.`,`Écoles fermées, avions cloués au sol : la Bourse cède ${p.d} %. Pharma Lumière, elle, s’envole sur l’espoir d’un vaccin.`,`En trois semaines, ${p.d} % de baisse. AéroNef annonce des milliers de suppressions de postes, Pharma Lumière recrute.`]),invest:{assets:['monde','tracker','aero','pharma']},pass:'Je ne bouge pas'})},
+    view:p=>({kicker:'Pandémie',title:V('pandemie',['Nouveau virus, le pays se confine','Les hôpitaux saturent, la France ferme','Un virus inconnu met le monde à l’arrêt']),body:V('pandemie',[`La Bourse perd ${p.d} % en trois semaines, AéroNef s’effondre. Seule Pharma Lumière progresse. Personne ne sait combien de temps ça va durer.`,`Écoles fermées, avions cloués au sol : la Bourse cède ${p.d} %. Pharma Lumière, elle, s’envole sur l’espoir d’un vaccin.`,`En trois semaines, ${p.d} % de baisse. AéroNef annonce des milliers de suppressions de postes, Pharma Lumière recrute.`]),invest:{assets:['monde','tracker','aero','pharma']},choices:sellQuarterCh(),pass:'Je ne bouge pas'}),act:sellQuarterAct},
   election:{forced:true,make(){return {};},
     view:()=>{const E=S.fut[S.year].elec,c=x=>`<b>${x.name}</b> (${PARTIS[x.party].n}, ${x.poll} % dans les sondages), ${x.desc}. Programme : ${progText(x.prog)}.`;
       const up=Math.max(progTax(E.A.prog),progTax(E.B.prog))>ctoRate()+.001,lat=ctoLatent();
@@ -1976,7 +2007,7 @@ const LIFE={
   ami:{view:()=>({kicker:'Amitié',title:`${ami()} te demande un prêt`,body:`Ton ${S.story.cast.ami.g==='f'?'amie':'ami'} de toujours doit ${fmt(10000*S.defl)} et ne peut plus payer. ${amiIl()[0].toUpperCase()+amiIl().slice(1)} promet de rembourser.`,
     choices:[{id:'oui',label:'Lui prêter',desc:'Remboursé… ou pas'},{id:'non',label:'Refuser',desc:'Humeur en baisse'}]}),
     act(c){const a=10000*S.defl;if(c==='oui'){openTh('amiRetour',S.year+rint(2,4),{ok:rnd()<.6,a,y:S.year});mood(8,0);return {msg:`Tu prêtes ${fmt(a)} à ${ami()}.`+spend(a,true)};}openTh('amiRefus',S.year+rint(4,7),{y:S.year},true);mood(-10,0);return {msg:`Tu refuses. Votre amitié en prend un coup.`};}},
-  rencontre:{can:()=>!P(),view:()=>{const n=S.life&&S.life.name;return {kicker:'Rencontre',title:V('L:rencontre',[`Tu croises ${n} à un mariage d’amis`,`${ami()} te présente ${n}`,`${n}, rencontré${ge(n)} dans un train en retard`,`Un dîner chez des amis, et ${n} en face de toi`]),body:V('L:rencontre',['Le courant passe tout de suite. Mais une histoire, ça prend du temps et de l’énergie.',`${ami()} jure que vous êtes faits l’un pour l’autre. Une histoire, ça prend du temps et de l’énergie.`,'Trois heures de retard, trois heures à parler. Une histoire, ça prend du temps et de l’énergie.','Vous riez aux mêmes blagues. Mais une histoire, ça prend du temps et de l’énergie.']),
+  rencontre:{can:()=>!P(),view:()=>{const n=S.life&&S.life.name;return {kicker:'Rencontre',title:V('L:rencontre',[`Tu croises ${n} à un mariage d’amis`,`${ami()} te présente ${n}`,`${n}, rencontré${ge(n)} dans un train en retard`,`Un dîner chez des amis, et ${n} en face de toi`,`${n}, au cours de cuisine du jeudi`,`Un apéro qui s’éternise avec ${n}`,`${n}, croisé${ge(n)} au club de course`,`Une partie de cartes, et ${n} qui te bat`]),body:V('L:rencontre',['Le courant passe tout de suite. Mais une histoire, ça prend du temps et de l’énergie.',`${ami()} jure que vous êtes faits l’un pour l’autre. Une histoire, ça prend du temps et de l’énergie.`,'Trois heures de retard, trois heures à parler. Une histoire, ça prend du temps et de l’énergie.','Vous riez aux mêmes blagues. Mais une histoire, ça prend du temps et de l’énergie.','Vous ratez la même sauce, et vous en riez pendant une heure. Une histoire, ça prend du temps et de l’énergie.','Le bar ferme, vous êtes encore là à refaire le monde. Une histoire, ça prend du temps et de l’énergie.','Dix kilomètres côte à côte, et un café après. Une histoire, ça prend du temps et de l’énergie.','Une revanche est promise pour la semaine prochaine. Une histoire, ça prend du temps et de l’énergie.']),
     choices:[{id:'oui',label:'Tenter l’aventure',desc:'Humeur en hausse, épargne du foyer +15 %'},{id:'non',label:'Rester concentré‧e sur ta carrière',desc:'Humeur en baisse, tu restes seul‧e'}]};},
     act(c){const n=S.life.name;if(c==='oui'){S.me.partner=n;S.me.relation=58;storyTraits(n);mood(12,0);return {msg:`Tu commences une histoire avec ${n}.`};}mood(-6,0);return {msg:'Tu laisses passer.'};}},
   logement:{can:()=>P()&&!rpOf()&&!retired(S.year)&&age(S.year)>=27&&age(S.year)<=55,view:()=>{
@@ -1990,7 +2021,7 @@ const LIFE={
     ch.push({id:'rester',label:'Rester comme on est',desc:why==='small'?'Humeur et couple en baisse tant que c’est trop petit':why==='parents'?'Le couple et l’humeur en souffrent':'Couple en légère baisse'});
     return {kicker:'Logement',title,body,choices:ch};},
     act(c){
-      if(c==='rester'){mood(-2,-4);return {msg:'On fait avec. On en reparlera.'};}
+      if(c==='rester'){if(S.flags.logWhy==='parents'&&S.flags.logAsk===S.year)S.flags.parentsUntil=S.year+2;mood(-2,-4);return {msg:'On fait avec. On en reparlera.'};}
       if(c==='louer'){const t=bestRental(),e=moveTo(t);if(e)return {err:e};mood(5,6);return {msg:`On emménage : ${homeName()}, ${fmt(homeCost()/12)} par mois.`};}
       if(c==='acheterLouer'){const b=bestBuy(),old=homeName();if(!b)return {err:'Rien à acheter pour l’instant.'};const e=buyHomeKeep(b.type);if(e)return {err:e};spend(moveCost(),true);mood(8,10);return {msg:`Nous voilà dans ${BIENS[b.type].n}. ${old} est mis en location.`};}
       const b=bestBuy();if(!b||!b.ok)return {err:b?`Il faut ${fmt(b.q.apport)} d’apport et un taux d’effort sous 35 %.`:'Rien à acheter pour l’instant.'};
@@ -2018,6 +2049,28 @@ const LIFE={
   retraite:{view:()=>{const opts=retireOpts();return {kicker:'Retraite',title:'Quand veux-tu arrêter de travailler ?',body:`L’âge légal est aujourd’hui de ${S.pol.ageLegal} ans. Une fois à la retraite, ton salaire est remplacé par une pension à 60 %. Pour garder ton train de vie, tu devras puiser chaque année dans ton patrimoine. Partir avant l’âge légal coûte une décote.`,
     choices:opts.map(o=>({id:String(o.y),label:o.y===S.year?`Partir maintenant (${age(o.y)} ans)`:`Partir en ${o.y} (${age(o.y)} ans)`,desc:`Prélèvement de ${pc0(o.gap)} de ton dernier salaire par an${o.dh>0?', humeur en hausse':o.dh<0?', humeur en baisse':''}`}))};},
     act(c){const o=retireOpts().find(x=>String(x.y)===c);S.me.retireYear=o.y;S.me.gap=o.gap;mood(o.dh,0);return {msg:`Départ à la retraite prévu en ${o.y}, à ${age(o.y)} ans.`};}},
+  // ----- opportunités (4.0) : des choix d'ambition et d'argent, pour qu'aucune année ne soit vide -----
+  nego:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=23&&age(S.year)<60,view:()=>({kicker:'Carrière',title:V('L:nego',['Ton entretien annuel','Le moment de demander une augmentation','Ton manager te reçoit pour ton bilan']),body:V('L:nego',['Ton année a été bonne, et ton manager le sait. Il te demande ce que tu attends pour l’an prochain.','Bilan de fin d’année : objectifs atteints. La porte est ouverte, à toi de dire ton prix.','Ton manager a une enveloppe d’augmentations à répartir. Ceux qui ne demandent rien n’ont souvent rien.'])+(['crise','recession'].includes(S.w.phase)?' Mais l’économie va mal : les budgets sont serrés.':''),
+    choices:[{id:'rien',label:'Ne rien demander',desc:'Tu gardes l’augmentation prévue, sans risque'},{id:'petit',label:'Demander 3 %',desc:'Ça passe le plus souvent'},{id:'gros',label:'Demander 8 %, une offre concurrente en main',desc:'Ça passe ou ça casse'}]}),
+    act(c){const bad=['crise','recession'].includes(S.w.phase);if(c==='rien'){mood(1,0);return {msg:'Tu ne demandes rien. Rien ne change.'};}
+      if(c==='petit'){if(oppLuck('nego')<(bad?.35:.7)){raiseSal(1.03);mood(4,0);return {msg:'Accordé : +3 % sur ta fiche de paie.'};}mood(-3,0);return {msg:'« Pas cette année. » Tu repars bredouille.'};}
+      if(oppLuck('nego')<(bad?.1:.35)){raiseSal(1.08);mood(8,0);return {msg:'Ton patron s’aligne : +8 %. Bien joué.',bio:`Une augmentation de 8 % arrachée à ${age(S.year)} ans.`};}
+      mood(-7,-2);return {msg:'Refusé, et ton manager l’a mal pris. L’ambiance au bureau se tend.'};}},
+  formation:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=24&&age(S.year)<=45,view:()=>{const c=Math.round(9000*S.defl/100)*100;return {kicker:'Carrière',title:V('L:formation',['Un diplôme en cours du soir','Reprendre les études ?','Une formation qui ouvre des portes']),body:V('L:formation',[`Un master exécutif en finance, le soir et le samedi pendant deux ans. Coût : ${fmt(c)}. À la sortie, les postes mieux payés s’ouvrent.`,`Ton entreprise ne finance pas, mais une certification reconnue coûte ${fmt(c)} et prend deux ans de soirées.`,`${ami()} te parle de sa formation : deux ans difficiles, puis 10 % de salaire en plus. Coût : ${fmt(c)}.`]),
+    choices:[{id:'oui',label:'M’inscrire',desc:`${fmt(c)} tout de suite, humeur et couple en baisse, salaire +10 %`},{id:'non',label:'Pas maintenant',desc:'Tu gardes ton temps et ton argent'}]};},
+    act(c){if(c!=='oui')return {msg:'Pas maintenant. Tes soirées restent à toi.'};const x=Math.round(9000*S.defl/100)*100;raiseSal(1.10);mood(-10,-8);return {msg:`Deux ans de soirées, et un salaire en hausse de 10 %.`+spend(x,true),bio:`Un diplôme en cours du soir à ${age(S.year)} ans.`};}},
+  offre:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=26&&age(S.year)<=55,view:()=>({kicker:'Carrière',title:V('L:offre',['Un concurrent veut te débaucher','Une offre que tu n’attendais pas','On te fait les yeux doux']),body:V('L:offre',['Une entreprise concurrente t’offre 10 % de plus pour le même métier. Il faudrait tout reprendre à zéro : nouveaux collègues, période d’essai.','Un ancien collègue te recommande chez son employeur : 10 % de plus, mais une équipe à conquérir.','Le concurrent d’en face recrute et pense à toi : 10 % de plus, plus de pression.']),
+    choices:[{id:'oui',label:'Accepter l’offre',desc:'Salaire +10 %, humeur en baisse cette année'},{id:'contre',label:'Négocier une contre-offre',desc:'Ton patron s’aligne… ou te laisse filer'},{id:'non',label:'Rester',desc:'Tu restes où tu es'}]}),
+    act(c){if(c==='oui'){raiseSal(1.10);mood(-6,-3);return {msg:'Nouveau poste, +10 %. Tout est à prouver.',bio:`Un nouvel employeur à ${age(S.year)} ans, 10 % mieux payé.`};}
+      if(c==='contre'){if(oppLuck('contre')<.5){raiseSal(1.05);mood(3,0);return {msg:'Ton patron ne veut pas te perdre : +5 % pour rester.'};}mood(-5,0);return {msg:'Ton patron refuse de s’aligner, et l’offre a expiré entre-temps. Ambiance glaciale.'};}
+      mood(2,1);return {msg:'Tu restes. La fidélité a du bon.'};}},
+  mission:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=25&&age(S.year)<62,view:()=>{const a=Math.round(.15*S.revenu/100)*100;return {kicker:'Argent',title:V('L:mission',['Une mission en freelance','Des soirées bien payées','Un client te veut, toi']),body:V('L:mission',[`Un ancien client te propose une mission le soir et le week-end pendant trois mois : ${fmt(a)} nets d’impôts.`,`${ami()} cherche un renfort pour un projet urgent : trois mois de soirées, ${fmt(a)} pour toi.`,`Une PME a besoin de tes compétences pour un audit ponctuel : ${fmt(a)}, payés à la fin, mais tes week-ends y passent.`]),
+    choices:[{id:'oui',label:'Accepter',desc:`+${fmt(a)} sur ton compte, humeur et couple en baisse`},{id:'non',label:'Refuser',desc:'Tes week-ends restent à toi'}]};},
+    act(c){if(c!=='oui'){mood(2,2);return {msg:'Tu refuses. Tes week-ends restent à toi.'};}const a=Math.round(.15*S.revenu/100)*100;ext(a);mood(-9,-7);return {msg:`${fmt(a)} de plus sur ton compte courant. À toi de les placer.`};}},
+  prime:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&S.year>Y0,view:()=>{const a=Math.round(S.revenu/12/100)*100;return {kicker:'Argent',title:V('L:prime',['Une prime exceptionnelle','Un mois de salaire en plus','L’entreprise partage ses bénéfices']),body:V('L:prime',[`Ton entreprise a battu ses records : ${fmt(a)} de prime pour toi. Que fais-tu de cet argent ?`,`Intéressement record cette année : ${fmt(a)} tombent sur ton compte.`,`Ton travail sur le grand dossier de l’année est récompensé : ${fmt(a)} de prime.`]),
+    choices:[{id:'garder',label:'Tout mettre de côté',desc:`+${fmt(a)} sur ton compte, à placer`},{id:'moitie',label:'Moitié plaisir, moitié épargne',desc:`+${fmt(a/2)}, humeur en hausse`},{id:'plaisir',label:'Tout pour se faire plaisir',desc:'Humeur et couple en forte hausse'}]};},
+    act(c){const a=Math.round(S.revenu/12/100)*100;if(c==='garder'){ext(a);return {msg:`${fmt(a)} arrivent sur ton compte courant. Pense à les placer.`};}
+      if(c==='moitie'){ext(a/2);mood(6,4);return {msg:`${fmt(a/2)} de côté, et un beau week-end avec le reste.`};}mood(12,8);return {msg:'Un voyage et des cadeaux : une année légère.'};}},
 };
 function retireOpts(){
   const L=S.pol.ageLegal,g=a=>a<L?.30:a<L+2?.24:.18;
@@ -2215,6 +2268,44 @@ function onbNext(){if(!S.onb)return;S.onb=null;S.page.notes=makeNotes(S.year,S.p
 /* ===================== HISTOIRE ===================== */
 // Chapitres de vie, personnages récurrents et fils narratifs (S.story). Le hasard est tiré au moment des choix
 // (act, startTurn, newGame) ; les textes sont des fonctions pures de S.
+// ----- défis de chapitre (4.0) : deux par chapitre, tirés de la graine du monde, vérifiés au 1er janvier du chapitre suivant (ou à la fin). +3 % de score chacun. -----
+const invTot=()=>envTotal('cto')+envTotal('pea')+envTotal('av');
+const DEFIS={
+  actions:{w:1.5,n:'Faire travailler ton épargne',d:()=>`Finir le chapitre avec au moins 50 % d’actions dans tes placements, et au moins ${fmt(10000*S.defl)} placés.`,ok:()=>eqShare()>=.5&&invTot()>=10000*S.defl,now:()=>`${pc0(eqShare())} d’actions, ${fmt(invTot())} placés`},
+  dort:{w:1.2,n:'Rien ne dort',d:()=>'Finir le chapitre sans argent qui dort : au plus 2 % de ton patrimoine sur le compte courant et en liquidités.',ok:()=>!isIdle(),now:()=>isIdle()?`${fmt(idleAmt())} dorment`:'rien ne dort'},
+  coussin:{w:1,can:()=>!retired(S.year),n:'Un coussin de sécurité',d:()=>'Finir le chapitre avec au moins 3 mois de dépenses sur ton compte courant et ton Livret A.',ok:()=>coussin()>=3,now:()=>`${f1(coussin())} mois`},
+  pea:{w:1.2,can:()=>S.acc.pea.vers<peaCap()-20000*S.defl,mk:()=>Math.round((S.acc.pea.vers+20000*S.defl)/1000)*1000,n:'Remplir ton PEA',d:t=>`Avoir versé au moins ${fmt(t)} sur ton PEA à la fin du chapitre.`,ok:t=>S.acc.pea.vers>=t,now:()=>`${fmt(S.acc.pea.vers)} versés`},
+  av:{w:.8,can:c=>c>=1,mk:()=>Math.round((envTotal('av')+15000*S.defl)/1000)*1000,n:'Une assurance-vie qui grossit',d:t=>`Avoir au moins ${fmt(t)} sur ton assurance-vie à la fin du chapitre.`,ok:t=>envTotal('av')>=t,now:()=>fmt(envTotal('av'))},
+  proprio:{w:1,can:c=>c<=2&&!rpOf(),n:'Devenir propriétaire',d:()=>'Posséder ta résidence principale à la fin du chapitre.',ok:()=>!!rpOf(),now:()=>rpOf()?'c’est fait':'pas encore'},
+  locatif:{w:1,can:c=>c>=1&&c<=3&&!S.props.some(p=>!isRP(p)),n:'Un premier bien locatif',d:()=>'Posséder au moins un bien que tu loues à la fin du chapitre.',ok:()=>S.props.some(p=>!isRP(p)),now:()=>S.props.some(p=>!isRP(p))?'c’est fait':'pas encore'},
+  croissance:{w:1,can:c=>c<=3&&net()>10000,mk:c=>Math.round([3,1.8,1.5,1.25][c]*net()/S.defl/1000)*1000,n:'Faire grossir ton patrimoine',d:t=>`Finir le chapitre avec au moins ${fmt(t)} de patrimoine, en euros d’aujourd’hui (inflation comprise).`,ok:t=>net()/S.defl>=t*.999,now:()=>fmt(net()/S.defl)},
+  humeur:{w:.8,n:'Garder le moral',d:()=>'Finir le chapitre avec une humeur d’au moins 60 sur 100.',ok:()=>S.me.humeur>=60,now:()=>`humeur ${Math.round(S.me.humeur)}`},
+};
+const DEFI_BONUS=.03;
+function hash01(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return ((h>>>0)%100000)/100000;}
+const defiTxt=d=>DEFIS[d.id].d(d.t);
+// Au 1er janvier : clôt les défis des chapitres passés, tire ceux du chapitre en cours. Renvoie les défis qui viennent d'être jugés.
+function defisTick(){
+  const c=chapOf(S.year);S.defis=S.defis||[];const done=defisClose(c);
+  if(!S.defis.some(d=>d.c===c)){
+    const prev=S.defis.filter(d=>d.c===c-1).map(d=>d.id),ok=id=>!DEFIS[id].can||DEFIS[id].can(c);
+    // pas deux chapitres de suite le même défi, s'il en reste assez d'autres
+    let el=Object.keys(DEFIS).filter(id=>ok(id)&&!prev.includes(id));if(el.length<2)el=Object.keys(DEFIS).filter(ok);
+    for(let i=0;i<2&&el.length;i++){
+      const tot=el.reduce((a,id)=>a+DEFIS[id].w,0);let r=hash01(`${S.wseed||0}:${c}:${i}:defi`)*tot,k=el[el.length-1];
+      for(const id of el){r-=DEFIS[id].w;if(r<=0){k=id;break;}}
+      el.splice(el.indexOf(k),1);const D=DEFIS[k];S.defis.push({c,id:k,t:D.mk?D.mk(c):null,ok:null});
+    }
+  }
+  return done;
+}
+function defisClose(before){const out=[];for(const d of S.defis||[])if(d.ok==null&&d.c<before){d.ok=DEFIS[d.id].ok(d.t)?1:0;out.push(d);}return out;}
+const defisNow=()=>(S.defis||[]).filter(d=>d.c===chapOf(S.year));
+const defisWon=()=>(S.defis||[]).filter(d=>d.ok===1).length;
+function defisHtml(){
+  const L=defisNow();if(!L.length)return '';
+  return `<div class="defis"><h4>Défis du chapitre <span class="mut small">+${pc0(DEFI_BONUS)} de score chacun</span></h4><ul class="goals2">${L.map(d=>{const D=DEFIS[d.id],ok=D.ok(d.t);return `<li class="${ok?'ok':''}"><b>${ok?'✓ ':''}${D.n}</b><small>${defiTxt(d)} Aujourd’hui : ${D.now(d.t)}.</small></li>`;}).join('')}</ul></div>`;
+}
 const CHAPS=['Les débuts','Bâtir','Le milieu de la vie','Préparer la suite','Transmettre'];
 const chapOf=y=>clamp(Math.floor((age(y)-25)/10),0,4); // chapitres par âge : jusqu'à 34 ans, 35-44, 45-54, 55-64, 65-75
 const chapYears=c=>`${c?AY(25+10*c):Y0}-${c===4?YN:AY(34+10*c)}`;
@@ -2437,6 +2528,13 @@ const finLiquid=()=>Math.max(0,S.cash)+S.liv+envTotal('cto')+envTotal('pea')+env
 // Poids des dilemmes selon le chapitre (débuts, bâtir, milieu de la vie, préparer la suite, transmettre).
 const CHW={startupJob:[1.2,1,.4,0,0],diner:[1.2,1,.6,.3,0],promo:[1.5,1,.4,0,0],vacances:[1,1,1,1,1],mariage:[2,1.5,.4,0,0],enfant:[2,1.5,0,0,0],sport:[.4,.8,1.5,1,.6],ami:[2.5,1.2,.3,0,0],logement:[1.5,1.5,.5,0,0],panne:[1,1,1,.5,.3],ados:[0,.5,2.5,1,0],criseCouple:[0,.6,2,1,.3],donation:[0,0,0,1.5,3]};
 let lifeTid=null;
+// Une opportunité au hasard (carrière, argent), pas deux fois de suite la même, chacune un nombre limité de fois.
+function pickOpp(){
+  const count=id=>S.usedLife.filter(x=>x===id).length,recent=S.usedLife.slice(-3),cap={nego:4,formation:1,offre:2,mission:3,prime:5},w={nego:1.4,formation:1,offre:1,mission:1,prime:1.2};
+  const el=Object.keys(cap).filter(id=>!recent.includes(id)&&count(id)<cap[id]&&LIFE[id].can()).map(id=>({id,w:w[id]}));
+  if(!el.length)return null;const tot=el.reduce((a,x)=>a+x.w,0);let r=hash01(`${S.wseed||0}:${S.year}:oppw`)*tot;for(const x of el){r-=x.w;if(r<=0)return x.id;}return el[el.length-1].id;
+}
+const oppLuck=k=>hash01(`${S.wseed||0}:${S.year}:${k}`);
 function pickLife(crash){
   const f=S.fut[S.year],y=S.year;
   if(S.me.humeur<=18)return 'burnout';
@@ -2458,9 +2556,10 @@ function pickLife(crash){
   // La famille a sa propre chance chaque année, pour que l'histoire ne la fasse pas disparaître.
   if(LIFE.mariage.can()&&count('mariage')<2&&rnd()<.4)return 'mariage';
   if(LIFE.enfant.can()&&S.me.enfants<2&&count('enfant')<5&&rnd()<.45)return 'enfant';
-  if(rnd()>0.18)return null;
+  // Les opportunités se tirent sur la graine du monde (hash01), sans toucher au flux de hasard du joueur : le reste de la partie est inchangé.
+  if(rnd()>0.18)return hash01(`${S.wseed||0}:${y}:opp`)<.5?pickOpp():null;
   const recent=S.usedLife.slice(-2),ch=chapOf(y),cap=id=>({enfant:5,ami:1,donation:1,ados:2,startupJob:1}[id]||2);
-  const el=Object.keys(LIFE).filter(id=>!LIFE[id].story&&!['burnout','rupture','weekend','panique','retraite','rencontre','fire','licenciement'].includes(id)&&!recent.includes(id)&&count(id)<cap(id)&&(!LIFE[id].can||LIFE[id].can()))
+  const el=Object.keys(LIFE).filter(id=>!LIFE[id].story&&!LIFE[id].opp&&!['burnout','rupture','weekend','panique','retraite','rencontre','fire','licenciement'].includes(id)&&!recent.includes(id)&&count(id)<cap(id)&&(!LIFE[id].can||LIFE[id].can()))
     .map(id=>({id,w:(id==='enfant'&&S.me.enfants<2?3:id==='mariage'?3:id==='logement'?1.5:id==='panne'?1.2:1)*(CHW[id]?CHW[id][ch]:1)})).filter(x=>x.w>0);
   return el.length?pickW(el):null;
 }
@@ -2472,6 +2571,7 @@ function startTurn(y){
   if(!S.fut[y])S.fut[y]=withWorld(()=>genYear(y));
   const f=S.fut[y];
   S.shockEur=0;
+  const defJ=defisTick();
   // Augmentation négociée en janvier : 80 % de l'inflation de l'an dernier + carrière + climat de l'emploi (gel en récession et en crise).
   if(y>Y0&&!retired(y)){const A=prof(),adj={expansion:.004,surchauffe:.012,recession:-.012,crise:-.025,reprise:0}[S.w.phase];
     S.me.raise=Math.max(0,.8*S.w.infl/100+(age(y)<45?A.g[0]+(cityOf().g||0):A.g[1])+adj);
@@ -2500,6 +2600,7 @@ function startTurn(y){
   if(lid){S.life.v=LIFE[lid].view();S.usedLife.push(lid);}
   const head=headline(y),imp=imprevu(y);
   S.page={head,imp,spent:0,notes:[]};S.page.notes=makeNotes(y,head,imp);
+  if(defJ.length){const w=defJ.filter(d=>d.ok).length;S.page.notes.splice(1,0,{i:'argent',t:`Défis du chapitre passé : ${w} sur ${defJ.length} réussi${w>1?'s':''}${w?` (${defJ.filter(d=>d.ok).map(d=>DEFIS[d.id].n.toLowerCase()).join(', ')}), soit +${pc0(w*DEFI_BONUS)} de score`:''}.`});if(w)logBeat(`${w} défi${w>1?'s':''} relevé${w>1?'s':''} sur ce chapitre.`);}
   if(y>Y0&&S.plans&&Object.keys(S.plans).length){const r=runPlans();if(r.length)S.page.notes.splice(1,0,{i:'piece',t:`Mes versements automatiques : ${r.join(' ; ')}.`});}
   if(S.me.promoY===y){S.page.notes.splice(1,0,{i:'argent',t:'On me nomme manager : une équipe à moi, et 8 % de plus sur ma fiche de paie.'});logBeat(`Nommé‧e manager à ${age(y)} ans.`);}
   if(S.story)storyYear(y,f,d);
@@ -2772,7 +2873,7 @@ function endTurn(){
   S.phase='bilan';save();
 }
 function nextBilan(){
-  if(S.flags.faillite||S.nextY>YN){if(S.me.marie&&P()&&P()===S.me.first&&!S.me.ruptures)unlock('fidele');closeStory();S.phase='end';save();return;}
+  if(S.flags.faillite||S.nextY>YN){defisClose(99);if(S.me.marie&&P()&&P()===S.me.first&&!S.me.ruptures)unlock('fidele');closeStory();S.phase='end';recordGame();save();return;}
   startTurn(S.nextY);
 }
 // Patrimoine en euros de 2026, plus ce que tu as donné à tes enfants de ton vivant.
@@ -2786,8 +2887,8 @@ function finalScore(){
   const mt=S.me.ruined||never?0:dv>=.05?2:dv>=-.25?1:0,lt=be>=62?2:be>=48?1:0;
   const T=S.me.g==='f'?[['Naufragée de la Corbeille','Épargnante à la traîne','Cigale heureuse'],['Bourreau de travail','Épargnante équilibrée','Sage de la Corbeille'],['Louve de la Corbeille','Investisseuse avisée','Légende de la Corbeille']]
     :[['Naufragé de la Corbeille','Épargnant à la traîne','Cigale heureuse'],['Bourreau de travail','Épargnant équilibré','Sage de la Corbeille'],['Loup de la Corbeille','Investisseur avisé','Légende de la Corbeille']];
-  const gl=(S.goals||[]).map(g=>({g,st:GOALS[g].st(true)})),gm=1+gl.filter(x=>x.st===1).reduce((a,x)=>a+GOALS[x.g].bonus,0),coef=S.coef||1;
-  return {real,be,mult,gm,gl,coef,score:Math.round(real/1000*mult*gm*coef),title:S.flags.faillite?'Faillite personnelle':T[mt][lt],mt,lt,never};
+  const gl=(S.goals||[]).map(g=>({g,st:GOALS[g].st(true)})),gm=1+gl.filter(x=>x.st===1).reduce((a,x)=>a+GOALS[x.g].bonus,0),coef=S.coef||1,dw=defisWon(),dm=1+DEFI_BONUS*dw;
+  return {real,be,mult,gm,gl,coef,dw,dm,dn:(S.defis||[]).length,score:Math.round(real/1000*mult*gm*coef*dm),title:S.flags.faillite?'Faillite personnelle':T[mt][lt],mt,lt,never};
 }
 
 /* ===================== SAUVEGARDE ===================== */
@@ -2795,6 +2896,14 @@ const KEY='la-corbeille-v3',OLDKEY='la-corbeille-v2';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&o.v===3&&o.me&&o.acc)return o;}}catch(e){}return null;}
 function wipe(){try{localStorage.removeItem(KEY);}catch(e){}}
+// Palmarès de ce navigateur (4.0) : parties terminées, meilleur score, titres obtenus, défis relevés. Survit à « Nouvelle partie ».
+const PKEY='la-corbeille-palmares';
+function palmares(){try{const o=JSON.parse(localStorage.getItem(PKEY)||'null');if(o&&typeof o.n==='number')return o;}catch(e){}return {n:0,best:0,bestTitle:'',titles:{},defis:0};}
+function recordGame(){
+  if(!S||S.recorded)return;const P0=palmares(),fs=finalScore(),P1={...P0,n:P0.n+1,titles:{...P0.titles},defis:P0.defis+fs.dw};
+  P1.titles[fs.title]=(P1.titles[fs.title]||0)+1;S.recordPrev=P0.best;if(fs.score>P0.best){P1.best=fs.score;P1.bestTitle=fs.title;}
+  S.recorded=true;try{localStorage.setItem(PKEY,JSON.stringify(P1));}catch(e){}
+}
 // Partie de l'ancienne version (2000-2050, histoire réelle) : on la clôt proprement en affichant son patrimoine.
 function legacyGame(){
   try{const t=localStorage.getItem(OLDKEY);if(!t)return null;const o=JSON.parse(t);if(!o||!o.acc)return null;
@@ -2805,7 +2914,7 @@ function legacyGame(){
 function dropLegacy(){try{localStorage.removeItem(OLDKEY);}catch(e){}}
 
 /* ===================== INTERFACE ===================== */
-const U={setup:{city:'lille',sal:2,cap:1,couple:false,goals:['rp35','serein'],custom:false,cust:null,world:'hasard',seed:null,job:'',g:'f'},view:'profil',city:null,dossier:null,dosMsg:null,anim:null,animTok:0,copied:null,plan:null,allocMsg:null,tab:'pea',open:null,msg:{},amt:{},wd:{},evAmt:'',evAsset:null,evEnv:null,evErr:'',confirmReset:false,confirmSell:null,confirmClose:false,deskErr:'',envMsg:{},legacy:null,dur:null,lifeErr:'',achErr:'',homeMsg:null,onbErr:'',fresh:{},quiet:null,animList:null,broken:false,rules:false,sound:false,prevMoney:null,shownAch:[],toast:null,fx:true};
+const U={setup:{city:'lille',sal:2,cap:1,couple:false,goals:['rp35','serein'],custom:false,cust:null,world:'hasard',seed:null,job:'',g:'f',wz:0},view:'profil',city:null,dossier:null,dosMsg:null,anim:null,animTok:0,copied:null,plan:null,allocMsg:null,tab:'pea',open:null,msg:{},amt:{},wd:{},evAmt:'',evAsset:null,evEnv:null,evErr:'',confirmReset:false,confirmSell:null,confirmClose:false,deskErr:'',envMsg:{},legacy:null,dur:null,lifeErr:'',achErr:'',homeMsg:null,onbErr:'',fresh:{},quiet:null,animList:null,broken:false,rules:false,sound:false,prevMoney:null,shownAch:[],toast:null,fx:true};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ticks=()=>[Y0,...[1,2,3,4,5].map(i=>Y0+10*i).filter(y=>y<YN-3),YN];
 
@@ -2883,7 +2992,7 @@ const chapDue=()=>S.story&&S.phase==='turn'&&!S.onb&&S.story.chap<chapOf(S.year)
 function chapModal(){
   const c=chapOf(S.year);
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="ch-t"><div class="dmodal chap">
-    <span class="lbl">Chapitre ${c+1} sur 5 · ${chapYears(c)}</span><h2 id="ch-t">${CHAPS[c]}</h2><p class="chapline">${chapLine(c)}</p>
+    <span class="lbl">Chapitre ${c+1} sur 5 · ${chapYears(c)}</span><h2 id="ch-t">${CHAPS[c]}</h2><p class="chapline">${chapLine(c)}</p>${defisNow().length?`<div class="chapdefis"><span class="lbl">Tes deux défis pour ce chapitre · +${pc0(DEFI_BONUS)} de score chacun</span><ul>${defisNow().map(d=>`<li><b>${DEFIS[d.id].n}</b> : ${defiTxt(d)}</li>`).join('')}</ul></div>`:''}
     <div class="btns end"><button class="primary" data-act="chap-ok">Commencer ce chapitre →</button></div></div></div>`;
 }
 function decisionOrder(){
@@ -2957,7 +3066,7 @@ const TUTO=[['budget','Regarde ton budget du mois, ici à gauche : ce qui reste 
   ['next','Quand tu es prêt‧e, clique sur « Passer à l’année suivante ».',()=>S.year>Y0]];
 const tutoOn=()=>S.year<=Y0+1&&!S.tutoDone&&TUTO.some(([,,ok])=>!ok());
 const tutoCard=()=>`<section class="card a-goals tuto"><div class="ch"><h3>Premiers pas</h3><button class="link" data-act="tuto-off">Masquer</button></div>
-  <ol class="steps">${TUTO.map(([k,t,ok])=>`<li class="${ok()?'ok':''}"><span class="ck" aria-hidden="true">${ok()?'✓':''}</span><span>${t}</span></li>`).join('')}</ol></section>`;
+  <ol class="steps">${TUTO.map(([k,t,ok])=>`<li class="${ok()?'ok':''}"><span class="ck" aria-hidden="true">${ok()?'✓':''}</span><span>${t}</span></li>`).join('')}</ol>${defisHtml()}</section>`;
 // ----- onglet Profil -----
 const NOTEI={eco:'journal',argent:'piece',famille:'bebe',coeur:'coeur',maison:'maison'};
 const st5=v=>v>=70?['Épanoui‧e','ok',1]:v>=45?['Ça va','',0]:v>=30?['Fatigué‧e','warn',0]:['Épuisé‧e','bad',-1];
@@ -3000,7 +3109,7 @@ function profilTab(){
     return `<button class="tile" data-act="achat" data-a="${id}" ${s.ok&&!s.done?'':'disabled'} title="${A.d()}"><b>${A.n}</b><span class="num">${fmt(s.c)}</span><small>${s.done?'Déjà fait cette année':!s.ok?'Budget insuffisant':eff+(s.recent?' (réduit)':'')}</small></button>`;}).join('');
   const goals=(S.goals||[]).map(g=>{const st=GOALS[g].st(false);return `<li class="${st>0?'ok':st<0?'ko':''}"><b>${st>0?'✓ ':st<0?'✗ ':''}${GOALS[g].n}</b><small>${st>0?'Atteint':st<0?'Raté':GOALS[g].d}</small></li>`;}).join('');
   const notes=(pg.notes||[]).filter(n=>!/^Au journal/.test(n.t));
-  return `<div class="g-profil ${goals||tutoOn()?'':'nogoals'}">
+  return `<div class="g-profil ${goals||tutoOn()||defisNow().length?'':'nogoals'}">
     <section class="card a-foyer"><div class="ch"><h3>Ton foyer</h3><span class="home">${homeIcon()}<small>${homeName()}${rpOf()?' · à toi':''}</small></span></div>${foyerList()}</section>
     <section class="card a-year"><div class="ch"><h2>${y}</h2><span class="kick">${head.t}</span></div>
       <ul class="news">${notes.map(n=>`<li><span class="ni">${icon(NOTEI[n.i]||'journal',20)}</span><span>${n.t}</span></li>`).join('')}${done.map(t=>`<li class="did"><span class="ni">${icon('outil',20)}</span><span>${t}</span></li>`).join('')}</ul></section>
@@ -3008,7 +3117,7 @@ function profilTab(){
       <ul class="advice">${conseils().map(x=>`<li><p>${x.t}</p>${adviceBtn(x.btn)}</li>`).join('')}</ul>${rappels().length?`<p class="small mut remind">${rappels().join(' · ')}</p>`:''}</section>
     <section class="card a-budget"><div class="ch"><h3>Ton budget du mois</h3></div>${budgetTable()}</section>
     <section class="card a-fun"><div class="ch"><h3>Se faire du bien</h3><span class="mut small">payé tout de suite</span></div><div class="tiles">${tiles}</div>${U.achErr?`<p class="err">${U.achErr}</p>`:''}</section>
-    ${tutoOn()?tutoCard():goals?`<section class="card a-goals"><div class="ch"><h3>Tes objectifs</h3></div><ul class="goals2">${goals}</ul></section>`:''}
+    ${tutoOn()?tutoCard():goals||defisNow().length?`<section class="card a-goals"><div class="ch"><h3>Tes objectifs</h3></div>${goals?`<ul class="goals2">${goals}</ul>`:''}${defisHtml()}</section>`:''}
   </div>`;
 }
 // ----- onglet Portefeuille -----
@@ -3454,6 +3563,13 @@ function bizBilan(z){
     ${row('Chiffre d’affaires',F.ca,R.ca)}${row('Charges',-(F.ops+F.pay+F.tax),-(R.ops+R.pay+R.tax))}${row('Résultat',F.res,R.res)}${row('Trésorerie',F.tre,R.tre)}</tbody></table></div>
     ${why.length?`<p class="small">Écart de chiffre d’affaires : ${why.map(([l,v])=>`${l} ${v>=0?'+':'−'}${fmt(Math.abs(v))}`).join(' ; ')}.</p>`:''}`;
 }
+// Bilan : la variation du patrimoine en deux barres. Marchés = variation des placements risqués et des biens (comme whyText) ; le reste = ce que tu as mis de côté (épargne, intérêts du Livret A, impôts, achats).
+function splitBars(b){
+  let mk=0;for(const l of b.lines)if(l.id!=='livret'&&l.id!=='euros')mk+=l.ev-l.sv;for(const pp of b.props)mk+=pp.ve-pp.vs;
+  const fl=b.netEnd-b.netStart-mk,m=Math.max(Math.abs(fl),Math.abs(mk),1);
+  const row=(l,v)=>`<div class="sb-row"><span>${l}</span><span class="sb-bar ${v<0?'neg':''}"><i style="width:${Math.max(2,Math.round(100*Math.abs(v)/m))}%"></i></span><b class="num ${v<0?'down':'up'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</b></div>`;
+  return `<div class="sbars" aria-label="D’où vient la variation de ton patrimoine">${row(fl>=0?'Ce que tu as mis de côté':'Ce que tu as puisé dans ton épargne',fl)}${row(mk>=0?'Ce que la Bourse et l’immobilier t’ont rapporté':'Ce que la Bourse et l’immobilier t’ont coûté',mk)}</div>`;
+}
 function bilanView(){
   const B=S.bilans,b=B[0];
   const d=b.netStart>0?b.netEnd/b.netStart-1:0;
@@ -3474,6 +3590,7 @@ function bilanView(){
       <div class="btns">${autoBtn()}${julyBtn()}<button class="primary next" data-act="next">${nextLbl}</button></div></div>
     <div class="g-bilan">
       <section class="card b-why"><div class="ch"><h3>Ce qui s’est passé</h3></div>${b.why?`<p class="pourquoi">${b.why}</p>`:''}
+        ${splitBars(b)}
         ${b.choice!=null&&Math.abs(b.choice)>=50?`<p class="choix ${b.choice>0?'good':'bad'}"><b>Tes choix de placement cette année : <span class="num">${b.choice>0?'+':'−'}${fmt(Math.abs(b.choice))}</span></b> par rapport à ne rien toucher en janvier${b.choice>0?'.':' (impôts de vente compris).'}</p>`:''}
         ${b.notes.length?`<ul class="news">${b.notes.map(n=>`<li><span class="ni">${icon('journal',20)}</span><span>${n}</span></li>`).join('')}</ul>`:''}
         ${b.me.relation!=null&&b.me.relation<30?'<p class="warn small">Ton couple s’use : pense à t’en occuper.</p>':''}</section>
@@ -3514,12 +3631,13 @@ function endView(){
   return `${moneyBar()}<main class="stage"><section class="bilan">
     <div class="une-mast"><span>Le Courrier de la Corbeille · Édition spéciale</span><span>31 décembre ${YN}</span></div>
     <p class="kicker">Fin de partie · ${profLabel()} · 75 ans${S.wseed!=null?` · monde n° ${seedTxt(S.wseed)}`:''}</p><p class="rank">${fs.title}</p>${S.story?biography().map(b=>`<p class="lede bio"><b>${b.n}</b> <span class="mut small">${b.yrs}</span><br>${b.t}</p>`).join(''):`<p class="lede">${epilogue()}</p>`}<p class="lede">${S.flags.faillite?'Tes dettes ont dépassé ce que tu pouvais vendre.':moneyTxt+' '+lifeTxt}</p>
-    <div class="bigline"><div><span class="lbl">Score</span><div class="v">${NF.format(fs.score)}</div></div>
+    ${S.recorded&&S.recordPrev!=null&&fs.score>S.recordPrev?`<p class="record">${S.recordPrev?`Nouveau record personnel ! Ton ancien meilleur score : ${NF.format(S.recordPrev)}.`:'Ta première partie terminée : ce score devient ton record à battre.'}</p>`:S.recorded&&S.recordPrev?`<p class="small mut">Ton record : ${NF.format(S.recordPrev)}.</p>`:''}<div class="bigline"><div><span class="lbl">Score</span><div class="v">${NF.format(fs.score)}</div></div>
       <div><span class="lbl">Patrimoine en € de ${Y0}</span><div class="v">${fmt(fs.real)}</div></div>
       <div><span class="lbl">Bien-être moyen</span><div class="v">${Math.round(fs.be)} / 100</div></div>
       <div><span class="lbl">Objectifs</span><div class="v">${fs.gl.filter(x=>x.st===1).length} / ${fs.gl.length}</div></div></div>
     ${fs.gl.length?`<div class="goals">${fs.gl.map(x=>`<span class="goal ${x.st>0?'ok':'ko'}" title="${GOALS[x.g].d}">${x.st>0?'✓':'✗'} ${GOALS[x.g].n}</span>`).join('')}</div>`:''}
-    <p class="mut small">Score = patrimoine en milliers d’euros de ${Y0} × bien-être (${f1(fs.mult)}) × objectifs atteints (${fs.gm.toFixed(2).replace('.',',')}) × difficulté de ton profil (${String(fs.coef).replace('.',',')}). Le bien-être moyen combine ton humeur et ton couple sur 51 ans.</p>
+    ${fs.dn?`<div class="goals">${S.defis.map(d=>`<span class="goal ${d.ok?'ok':'ko'}" title="${CHAPS[d.c]} : ${esc(defiTxt(d))}">${d.ok?'✓':'✗'} ${d.c+1}. ${DEFIS[d.id].n}</span>`).join('')}</div>`:''}
+    <p class="mut small">Score = patrimoine en milliers d’euros de ${Y0} × bien-être (${f1(fs.mult)}) × objectifs atteints (${fs.gm.toFixed(2).replace('.',',')})${fs.dn?` × défis relevés (${fs.dw} sur ${fs.dn} : ${fs.dm.toFixed(2).replace('.',',')})`:''} × difficulté de ton profil (${String(fs.coef).replace('.',',')}). Le bien-être moyen combine ton humeur et ton couple sur 51 ans.</p>
     <div class="share"><div class="btns"><button class="primary" data-act="copy">${U.copied===true?'Copié !':'Copier mon résultat'}</button><span class="small mut">Pour défier tes potes</span></div>${U.copied==='fallback'?`<textarea id="share-txt" readonly aria-label="Résultat à copier">${esc(shareText())}</textarea>`:''}</div>
     <div class="bigline"><div><span class="lbl">Patrimoine net ${YN}</span><div class="v">${fmt(n)}</div></div>
       <div><span class="lbl">Même vie, placements sur l’ETF Monde</span><div class="v mut">${fmt(trk)}</div></div>
@@ -3680,43 +3798,57 @@ function rulesModal(){
       <h3>Le score</h3>${li([`Patrimoine net en euros de ${Y0} (plus ce que tu as donné à tes enfants) × bien-être moyen × objectifs atteints × difficulté de ton profil.`,'Ton titre compare ton patrimoine à « la même vie, placements sur l’ETF Monde ou le Livret A », et ta qualité de vie.'])}
     </div></div></div>`;
 }
+// Création du profil : une question par fenêtre (U.setup.wz = étape en cours). Cliquer une réponse passe à la suivante ;
+// les étapes « Mes chiffres » et « Objectifs » ont un bouton Suivant ; « Retour » garde les réponses ; « Départ rapide » saute au récapitulatif.
+function wzSteps(st){return ['g','city','couple','mode',st.custom?'cust':'sal',...(st.custom?[]:['cap']),'job','world','goals','recap'];}
+function wzNext(){const st=U.setup,L=wzSteps(st);st.wz=Math.min(L.length-1,(st.wz||0)+1);}
+function wzRecap(st,er,c,s,cu,rentFirst,reste){
+  const lv=levelOf(c),L=wzSteps(st),go=(k,l,v)=>`<li><span class="mut">${l}</span><b>${v}</b><button class="link" data-act="wz-go" data-i="${L.indexOf(k)}">Modifier</button></li>`;
+  return `<ul class="wz-sum">${go('g','Tu es',st.g==='m'?'un homme':'une femme')}${go('city','Ville',CITIES[st.city].n)}${go('couple','Situation',st.couple?'en couple':'célibataire')}
+      ${cu?go('cust','Tes chiffres',`${fmt(+cu.sal||0)} par mois`):go('sal','Salaire',s.n+' par mois')}${cu?'':go('cap','Épargne',EPARGNES[st.cap].d)}
+      ${go('job','À la sortie de l’école',st.job?`ta boîte (${DOMS[st.job].n.toLowerCase()})`:'salarié‧e')}${go('world','Monde',st.world==='jour'?'monde du jour':st.world==='lien'?`n° ${seedTxt(st.seed)}`:'au hasard')}
+      ${go('goals','Objectifs',st.goals.map(g=>GOALS[g].n).join(' · ')||'aucun')}</ul>
+    <div class="kv"><span>Revenus du foyer</span><span>${fmt(cu?(+cu.sal||0)+(st.couple?+cu.salP||0:0):s.m*(st.couple?1.6:1))}/mois</span><span>Épargne de départ</span><span>${fmt(cu&&cu.cap!==''&&cu.cap!=null?+cu.cap||0:EPARGNES[st.cap].v)}</span>
+      <span>${cu?'Ton loyer':`Loyer d’un ${st.couple?'T2':'studio'}`}</span><span>${fmt(rentFirst/12)}/mois</span><span>Tu pourras mettre de côté</span><span class="${reste<100?'down':''}">${er?'—':`≈ ${fmt(reste)}/mois`}</span></div>
+    ${cu?'':`<p class="small mut">Tu mets de côté environ ${pc0(s.tx)} de ton salaire, et ta carrière progresse de ${f1(s.g[0]*100)} % par an en plus de l’inflation jusqu’à 45 ans.</p>`}
+    <div class="level"><span class="lbl">Difficulté</span><b>${lv}</b><span class="dots" aria-hidden="true">${[.75,1.35,2.4,99].map((x,i)=>`<i class="${c>=([0,.75,1.35,2.4][i])?'on':''}"></i>`).join('')}</span><span class="small mut">score × ${String(c).replace('.',',')}</span></div>
+    ${er?`<p class="err">${er}</p>`:''}${warnBox()}`;
+}
 function introView(){
   const st=U.setup,cu=st.custom&&st.cust,pp={city:st.city,sal:st.sal,cap:st.cap,couple:st.couple,cust:cu||null},s=SALAIRES[st.sal],er=cu?custErr(st):'',c=coefOf(er?{...pp,cust:null}:pp);
   const first=st.couple?CITIES[st.city].t2:Object.keys(BIENS).find(k=>BIENS[k].k==='rp'&&BIENS[k].v===st.city&&BIENS[k].cap===1);
   const rentFirst=cu?12*(+cu.rent||0):BIENS[first].rent,reste=er?0:startSave(pp)/12;
-  const opt=(k,v,lbl,d)=>`<button class="opt" data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${String(st[k])===String(v)}"><b>${lbl}</b>${d?`<span class="small mut">${d}</span>`:''}</button>`;
-  const goals=Object.entries(GOALS).map(([k,g])=>`<button class="pchip" aria-pressed="${st.goals.includes(k)}" data-act="goal" data-k="${k}" title="${g.d}">${g.n} · +${pc0(g.bonus)}</button>`).join('');
-  const L=U.legacy;
-  const legacy=L?`<div class="idle"><span><strong>Nouvelle saison.</strong> Ta partie de l’ancienne version (2000-2050) s’arrête ici, en ${L.year}, avec un patrimoine de ${fmt(L.net)}. Le jeu se joue désormais dans un monde inventé à chaque partie.</span><button class="secondary" data-act="legacy-ok">Compris</button></div>`:'';
-  const lv=levelOf(c);
-  return `<main class="stage">${legacy}<section class="setup2">
-    <div class="build-main card">
+  const opt=(k,v,lbl,d,act='set')=>`<button class="opt" data-act="${act}" ${act==='set'?`data-k="${k}" `:''}data-v="${v}" aria-pressed="${String(st[k])===String(v)}"><b>${lbl}</b>${d?`<span class="small mut">${d}</span>`:''}</button>`;
+  const L=wzSteps(st);if(st.wz==null||st.wz>=L.length)st.wz=0;const i=st.wz,step=L[i],last=L.length-1;
+  const LG=U.legacy;
+  const legacy=LG?`<div class="idle"><span><strong>Nouvelle saison.</strong> Ta partie de l’ancienne version (2000-2050) s’arrête ici, en ${LG.year}, avec un patrimoine de ${fmt(LG.net)}. Le jeu se joue désormais dans un monde inventé à chaque partie.</span><button class="secondary" data-act="legacy-ok">Compris</button></div>`:'';
+  const Q={
+    g:()=>['Tu es…','Le jeu accorde ses textes et ses personnages à ton choix.',`<div class="opts3">${opt('g','f','Une femme','',"setg")}${opt('g','m','Un homme','',"setg")}</div>`],
+    city:()=>['Où vis-tu ?','Ta ville fixe les loyers, les prix de l’immobilier et le rythme de ta carrière.',`<div class="opts3 cities">${Object.entries(CITIES).map(([k,x])=>opt('city',k,x.n,x.d)).join('')}</div>`],
+    couple:()=>['Ta situation','',`<div class="opts3">${opt('couple',false,'Célibataire','Tu décides seul‧e.')}${opt('couple',true,'En couple','Ton conjoint gagne 60 % de ton salaire.')}</div>`],
+    mode:()=>['Ton profil','Prends un profil tout fait, ou entre ta vraie situation.',`<div class="opts3"><button class="opt" data-act="custom" data-v="0" aria-pressed="${!st.custom}"><b>Profil type</b><span class="small mut">Une fourchette de salaire et une épargne de départ à choisir.</span></button><button class="opt" data-act="custom" data-v="1" aria-pressed="${!!st.custom}"><b>Mes propres chiffres</b><span class="small mut">Ton salaire, ton loyer, tes dépenses, ton épargne.</span></button></div>`],
+    sal:()=>['Ton salaire net par mois','Plus il est haut, plus tu mets de côté… et plus le score est dur à décrocher.',`<div class="opts3 col">${SALAIRES.map((x,j)=>`<button class="opt row" data-act="set" data-k="sal" data-v="${j}" aria-pressed="${st.sal===j}"><b>${x.n}</b><span class="small mut">tu mets de côté environ ${pc0(x.tx)} de ton salaire</span></button>`).join('')}</div>`],
+    cust:()=>['Tes chiffres','Montants par mois, en euros d’aujourd’hui.',`${cu?custFields(st):''}${er?`<p class="err">${er}</p>`:''}`],
+    cap:()=>['Ton épargne de départ','',`<div class="opts3">${EPARGNES.map((e,j)=>opt('cap',j,e.n,e.d)).join('')}</div>`],
+    job:()=>['À la sortie de l’école','Tu pourras toujours changer plus tard, depuis l’onglet Carrière.',`<div class="opts3"><button class="opt" data-act="job" data-v="" aria-pressed="${!st.job}"><b>Salarié‧e</b><span class="small mut">Tu entres dans une entreprise.${st.couple||st.custom?'':' Tu vis chez tes parents deux ou trois ans, le temps de mettre de côté.'}</span></button>${Object.entries(DOMS).map(([k,D])=>`<button class="opt" data-act="job" data-v="${k}" aria-pressed="${st.job===k}"><b>Ma boîte : ${D.n.toLowerCase()}</b><span class="small mut">${D.d}, ${fmt(D.cap)} d’apport</span></button>`).join('')}</div>`],
+    world:()=>['Ton monde','Cycles, krachs, élections : tout est inventé à chaque partie.',`<div class="opts3"><button class="opt" data-act="world" data-w="hasard" aria-pressed="${st.world==='hasard'}"><b>Au hasard</b><span class="small mut">Un monde neuf, rien que pour toi.</span></button><button class="opt" data-act="world" data-w="jour" aria-pressed="${st.world==='jour'}"><b>Monde du jour</b><span class="small mut">Aujourd’hui, tout le monde joue le monde n° ${seedTxt(daySeed(new Date()))} : compare ton score avec tes amis.</span></button>${st.seed!=null?`<button class="opt" data-act="world" data-w="lien" aria-pressed="${st.world==='lien'}"><b>Monde n° ${seedTxt(st.seed)}</b><span class="small mut">Partagé par un lien : le même que celui de ton ami.</span></button>`:''}</div>`],
+    goals:()=>['Tes deux objectifs de vie','Chaque objectif atteint augmente ton score de fin de partie.',`<div class="opts3 col">${Object.entries(GOALS).map(([k,g])=>`<button class="opt row" aria-pressed="${st.goals.includes(k)}" data-act="goal" data-k="${k}"><b>${g.n} · +${pc0(g.bonus)}</b><span class="small mut">${g.d}</span></button>`).join('')}</div><p class="small mut">${st.goals.length}/2 choisis.</p>`],
+    recap:()=>['Ton point de départ','Vérifie, puis lance ta vie.',wzRecap(st,er,c,s,cu,rentFirst,reste)]
+  }[step]();
+  const nextBtn=step==='recap'?`<button class="primary big" data-act="start" ${er?'disabled':''}>Commencer →</button>`:step==='cust'||step==='goals'?`<button class="primary" data-act="wz-next" ${step==='cust'&&er?'disabled':''}>Suivant →</button>`:'';
+  return `<main class="stage">${legacy}<section class="wz-hero card">
       <div class="intro-h"><p class="kicker">1er janvier ${Y0} · tu as ${A0} ans · diplômé‧e d’école de commerce</p><h2>Crée ton profil.</h2>
       <p class="mut small">Le monde est inventé à chaque partie : cycles, krachs, élections, révolutions technologiques. Chaque année, tu décides de ta vie et de ton argent, jusqu’à tes 75 ans.</p></div>
-      <fieldset><legend>Tu es</legend><div class="chips"><button class="pchip" data-act="setg" data-v="f" aria-pressed="${st.g==='f'}">Une femme</button><button class="pchip" data-act="setg" data-v="m" aria-pressed="${st.g==='m'}">Un homme</button></div></fieldset>
-      <fieldset><legend>Où vis-tu ?</legend><div class="opts3 cities">${Object.entries(CITIES).map(([k,x])=>opt('city',k,x.n,x.d)).join('')}</div></fieldset>
-      <div class="seg mode" role="group" aria-label="Type de profil"><button data-act="custom" data-v="0" aria-pressed="${!st.custom}">Profil type</button><button data-act="custom" data-v="1" aria-pressed="${!!st.custom}">Mes propres chiffres</button></div>
-      ${cu?`<fieldset><legend>Tes chiffres</legend>${custFields(st)}${er?`<p class="err">${er}</p>`:''}</fieldset>`:`<fieldset><legend>Ton salaire net par mois</legend><div class="chips">${SALAIRES.map((x,i)=>`<button class="pchip" data-act="set" data-k="sal" data-v="${i}" aria-pressed="${st.sal===i}">${x.n}</button>`).join('')}</div>
-        <p class="small mut">Tu mets de côté environ ${pc0(s.tx)} de ton salaire, et ta carrière progresse de ${f1(s.g[0]*100)} % par an en plus de l’inflation jusqu’à 45 ans.</p></fieldset>`}
-      <fieldset><legend>À la sortie de l’école</legend><div class="chips"><button class="pchip" data-act="job" data-v="" aria-pressed="${!st.job}">Salarié‧e</button>${Object.entries(DOMS).map(([k,D])=>`<button class="pchip" data-act="job" data-v="${k}" aria-pressed="${st.job===k}">Ma boîte : ${D.n.toLowerCase()}</button>`).join('')}</div>
-        <p class="small mut">${st.job?`Tu montes ta boîte : ${DOMS[st.job].d}, dès janvier, avec ${fmt(DOMS[st.job].cap)} d’apport (la banque prête le reste si besoin). Au début, tu te verses le minimum : le salaire indiqué plus haut est celui que tu retrouverais en redevenant salarié‧e.`:`Tu entres dans une entreprise. ${st.couple||st.custom?'':'Tu vis chez tes parents deux ou trois ans, le temps de mettre de côté. '}Tu pourras créer ta boîte ou rejoindre une start-up plus tard, depuis l’onglet Carrière.`}</p></fieldset>
-      <div class="two">${cu?'':`<fieldset><legend>Ton épargne de départ</legend><div class="opts3 col">${EPARGNES.map((e,i)=>opt('cap',i,e.n,e.d)).join('')}</div></fieldset>`}
-      <fieldset><legend>Ta situation</legend><div class="opts3 col">${opt('couple',false,'Célibataire','Tu décides seul‧e.')}${opt('couple',true,'En couple','Ton conjoint gagne 60 % de ton salaire.')}</div></fieldset></div>
-    </div>
-    <aside class="build-side card"><div class="who">${figure('me',1)}${st.couple?figure('partner',1):''}<div><b>Ton point de départ</b><small>${CITIES[st.city].n} · ${cu?`${fmt(+cu.sal||0)} par mois`:s.n}</small></div></div>
-      <div class="kv"><span>Revenus du foyer</span><span>${fmt(cu?(+cu.sal||0)+(st.couple?+cu.salP||0:0):s.m*(st.couple?1.6:1))}/mois</span><span>Épargne de départ</span><span>${fmt(cu&&cu.cap!==''&&cu.cap!=null?+cu.cap||0:EPARGNES[st.cap].v)}</span>
-        <span>${cu?'Ton loyer':`Loyer d’un ${st.couple?'T2':'studio'}`}</span><span>${fmt(rentFirst/12)}/mois</span><span>Tu pourras mettre de côté</span><span class="${reste<100?'down':''}">${er?'—':`≈ ${fmt(reste)}/mois`}</span></div>
-      <div class="level"><span class="lbl">Difficulté</span><b>${lv}</b><span class="dots" aria-hidden="true">${[.75,1.35,2.4,99].map((x,i)=>`<i class="${c>=([0,.75,1.35,2.4][i])?'on':''}"></i>`).join('')}</span><span class="small mut">score × ${String(c).replace('.',',')}</span></div>
-      <fieldset><legend>Ton monde</legend><div class="chips"><button class="pchip" data-act="world" data-w="hasard" aria-pressed="${st.world==='hasard'}">Au hasard</button><button class="pchip" data-act="world" data-w="jour" aria-pressed="${st.world==='jour'}">Monde du jour</button>${st.seed!=null?`<button class="pchip" data-act="world" data-w="lien" aria-pressed="${st.world==='lien'}">Monde n° ${seedTxt(st.seed)}</button>`:''}</div>
-        <p class="small mut">${st.world==='jour'?`Aujourd’hui, tout le monde joue le monde n° ${seedTxt(daySeed(new Date()))} : mêmes cycles, mêmes krachs, mêmes élections. Compare ton score avec tes amis.`:st.world==='lien'?`Le monde n° ${seedTxt(st.seed)}, partagé par un lien : le même que celui de ton ami.`:'Un monde neuf, rien que pour toi.'}</p></fieldset>
-      <fieldset><legend>Tes deux objectifs de vie</legend><div class="chips">${goals}</div>
-        <p class="small mut">${st.goals.map(g=>`<b>${GOALS[g].n}</b> : ${GOALS[g].d}`).join('<br>')||'Aucun objectif choisi.'}</p></fieldset>
-      <button class="primary big" data-act="start" ${er?'disabled':''}>Commencer →</button>
-      <p class="small mut">Un tour = une année. Rien n’est placé à ta place : c’est toi qui choisis où investir.</p>
-      ${warnBox()}
-      <button class="secondary" data-act="lb-open">Voir le classement entre amis</button>
-      <p class="small"><a href="https://malaraxx.github.io/la-corbeille/saison4/" target="_blank" rel="noopener">Essayer la Saison 4 →</a></p>
-    </aside></section></main>`;
+      ${(()=>{const P0=palmares();return P0.n?`<p class="small palm">Tes parties dans ce navigateur : <b>${P0.n}</b> · meilleur score <b>${NF.format(P0.best)}</b>${P0.bestTitle?` (${P0.bestTitle})`:''} · ${P0.defis} défi${P0.defis>1?'s':''} relevé${P0.defis>1?'s':''}.</p>`:'';})()}
+      <div class="btns"><button class="secondary" data-act="lb-open">Voir le classement entre amis</button></div>
+    </section>
+    <div class="overlay wz-ov" role="dialog" aria-modal="true" aria-labelledby="wz-t"><div class="dmodal wz">
+      <div class="wz-top"><span class="lbl">Ton profil · ${step==='recap'?'récapitulatif':`question ${i+1} sur ${last}`}</span>${i===0?`<button class="link" data-act="wz-go" data-i="${last}">Départ rapide →</button>`:''}</div>
+      <div class="wz-bar" aria-hidden="true"><i style="width:${Math.round(100*i/last)}%"></i></div>
+      <h2 id="wz-t">${Q[0]}</h2>${Q[1]?`<p class="mut small">${Q[1]}</p>`:''}
+      <div class="dm-body">${Q[2]}</div>
+      <div class="btns wz-nav">${i>0?`<button class="secondary" data-act="wz-back">← Retour</button>`:'<span></span>'}${nextBtn}</div>
+    </div></div></main>`;
 }
 function animHtml(){
   const b=(U.animList||S.bilans)[U.anim.i];if(!b)return '';
@@ -3768,7 +3900,7 @@ function render(){
   }catch(e){if(!S)throw e;console.error(e);stash();U.broken=true;U.anim=null;body=brokenView();}
   if(U.broken)S=null;
   // Un clic re-dessine tout : on garde la position de défilement de chaque zone tant qu'on reste sur le même écran.
-  const SCR='.card,.stage,.dm-body,.dmodal,.tbl-wrap',scKey=S?[S.phase,S.year,S.half,U.view,U.dossier&&U.dossier.t,U.rules,U.lb].join('|'):'intro',same=scKey===U.scKey;
+  const SCR='.card,.stage,.dm-body,.dmodal,.tbl-wrap',scKey=S?[S.phase,S.year,S.half,U.view,U.dossier&&U.dossier.t,U.rules,U.lb].join('|'):'intro'+U.setup.wz,same=scKey===U.scKey;
   const scr=same?[...app.querySelectorAll(SCR)].map(el=>el.scrollTop):[],wy=typeof window!=='undefined'?window.scrollY:0;
   app.className='wrap'+(U.fx?' fx':'');
   app.innerHTML=gTxt(header()+body+(U.anim&&S?animHtml():'')+(U.rules?rulesModal():U.lb?lbModal():''),S&&S.me?S.me.g:U.setup.g);
@@ -3800,18 +3932,22 @@ function onClick(ev_){
   if(a!=='achat')U.achErr='';if(a!=='life')U.lifeErr='';if(a!=='home-rent')U.homeMsg=null;if(!['dos-buy','dos-use','home-rent'].includes(a))U.dosMsg=null;
   const [e,id]=key?key.split(':'):[];
   switch(a){
-    case 'start':{const st=U.setup,cu=st.custom&&st.cust;if(cu&&custErr(st))break;dropLegacy();U.legacy=null;U.view='profil';U.dossier=null;U.city=null;U.dur=null;U.fresh={};U.fx=true;
+    case 'start':{const st=U.setup,cu=st.custom&&st.cust;if(cu&&custErr(st))break;st.wz=0;dropLegacy();U.legacy=null;U.view='profil';U.dossier=null;U.city=null;U.dur=null;U.fresh={};U.fx=true;
       newGame({city:st.city,g:st.g,sal:st.sal,cap:st.cap,couple:st.couple,cust:cu?{...cu}:null,seed:st.world==='jour'?daySeed(new Date()):st.world==='lien'?st.seed:null},st.goals,true);
       if(st.world==='jour')S.daily=new Date().toISOString().slice(0,10);
       if(st.job&&DOMS[st.job]){const er=bizCreate(st.job);if(!er){U.view='boite';U.bizMsg={t:`${S.biz.name} est née. Choisis d’abord ton logement, puis pilote ta boîte ici.`};}}
       if(S.cust){const o=homeOptions().find(x=>x.type==='perso');if(o)S.onbHome=o.n;}save();break;}
-    case 'world':U.setup.world=t.dataset.w;break;
-    case 'custom':{const st=U.setup;st.custom=t.dataset.v==='1';if(st.custom&&!st.cust)st.cust=custDefaults(st);break;}
-    case 'job':U.setup.job=t.dataset.v||'';break;
-    case 'setg':U.setup.g=t.dataset.v==='m'?'m':'f';break;
+    case 'world':U.setup.world=t.dataset.w;wzNext();break;
+    case 'custom':{const st=U.setup;st.custom=t.dataset.v==='1';if(st.custom&&!st.cust)st.cust=custDefaults(st);wzNext();break;}
+    case 'job':U.setup.job=t.dataset.v||'';wzNext();break;
+    case 'setg':U.setup.g=t.dataset.v==='m'?'m':'f';wzNext();break;
+    case 'wz-next':if(!(U.setup.custom&&U.setup.cust&&custErr(U.setup)))wzNext();break;
+    case 'wz-back':U.setup.wz=Math.max(0,(U.setup.wz||0)-1);break;
+    case 'wz-go':U.setup.wz=+t.dataset.i||0;break;
     case 'set':{const st=U.setup,k=t.dataset.k,v=t.dataset.v;st[k]=k==='city'?v:k==='couple'?v==='true':+v;
       if(k==='sal')st.custom=false;
-      if(st.cust&&k==='couple'){if(st[k]&&!(+st.cust.salP))st.cust.salP=Math.round(.6*(+st.cust.sal||0)/10)*10;if(st[k]&&+st.cust.dep<CUSTMIN(true))st.cust.dep=CUSTMIN(true);}break;}
+      if(st.cust&&k==='couple'){if(st[k]&&!(+st.cust.salP))st.cust.salP=Math.round(.6*(+st.cust.sal||0)/10)*10;if(st[k]&&+st.cust.dep<CUSTMIN(true))st.cust.dep=CUSTMIN(true);}
+      if(S==null&&st.wz!=null)wzNext();break;}
     case 'view':U.view=t.dataset.view;(U.seen||(U.seen={}))[U.view]=true;U.dossier=null;U.fx=true;break;
     case 'tuto-off':S.tutoDone=true;save();break;
     case 'icity':U.city=t.dataset.c;U.dossier=null;break;

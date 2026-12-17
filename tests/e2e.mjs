@@ -59,7 +59,7 @@ async function step(pg) {
 }
 
 const errors = [];
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 720 }, 'light'], ['mobile', { width: 390, height: 844 }, 'dark']]) {
   const ctx = await browser.newContext({ viewport, colorScheme });
   const pg = await ctx.newPage();
@@ -68,12 +68,25 @@ for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 
   pg.on('requestfailed', r => { if (!/fonts\.(googleapis|gstatic)/.test(r.url())) errors.push(`${name} : échec de chargement ${r.url()}`); });
   await pg.goto(url);
   // création du profil
+  // une question par fenêtre : chaque réponse passe à la suivante
+  await pg.screenshot({ path: join(out, `${name}-0a-question1.png`), fullPage: false });
+  await pg.click(`[data-act=setg][data-v=${name === 'desktop' ? 'm' : 'f'}]`);
   await pg.click('[data-act=set][data-k=city][data-v=lyon]');
-  if (name === 'desktop') await pg.click('[data-act=setg][data-v=m]');
-  await pg.click('[data-act=set][data-k=sal][data-v="2"]');
   await pg.click('[data-act=set][data-k=couple][data-v=true]');
+  await pg.click('[data-act=custom][data-v="0"]');
+  await pg.click('[data-act=set][data-k=sal][data-v="2"]');
+  await pg.click('[data-act=wz-back]');
+  if (!(await pg.$('[data-act=set][data-k=sal][data-v="2"][aria-pressed=true]'))) errors.push(`${name} : Retour ne garde pas le salaire choisi`);
+  await pg.click('[data-act=set][data-k=sal][data-v="2"]');
+  await pg.click('[data-act=set][data-k=cap][data-v="1"]');
+  await pg.click('[data-act=job][data-v=""]');
+  await pg.click('[data-act=world][data-w=hasard]');
+  await pg.screenshot({ path: join(out, `${name}-0b-objectifs.png`), fullPage: false });
+  await modalFits(pg, name + ' objectifs');
+  await pg.click('[data-act=wz-next]');
   await pg.screenshot({ path: join(out, `${name}-0-depart.png`), fullPage: false });
   await noScroll(pg, name, 'création du profil');
+  if (!(await pg.isVisible('[data-act=start]'))) errors.push(`${name} : bouton Commencer caché au récapitulatif`);
   if (!(await pg.$('.warnbox'))) errors.push(`${name} : avertissement absent de l’écran de départ`);
   await pg.click('.warnbox [data-act=rules]'); await pg.waitForTimeout(300);
   await pg.screenshot({ path: join(out, `${name}-0b-regles.png`), fullPage: false });
@@ -143,6 +156,8 @@ for (const [name, viewport] of [['perso-desktop', { width: 1280, height: 720 }],
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
   await pg.goto(url);
+  await pg.click('[data-act=setg][data-v=f]');
+  await pg.click('[data-act=set][data-k=city][data-v=lille]');
   await pg.click('[data-act=set][data-k=couple][data-v=true]');
   await pg.click('[data-act=custom][data-v="1"]');
   for (const [k, v] of [['sal', '2800'], ['salP', '2100'], ['rent', '1150'], ['dep', '2300'], ['car', '250'], ['debt', '180'], ['debtN', '3'], ['cap', '60000']]) { await pg.fill(`[data-cu=${k}]`, v); await pg.dispatchEvent(`[data-cu=${k}]`, 'change'); }
@@ -150,8 +165,10 @@ for (const [name, viewport] of [['perso-desktop', { width: 1280, height: 720 }],
   await noScroll(pg, name, 'profil sur mesure');
   await pg.screenshot({ path: join(out, `${name}-0-profil.png`) });
   await pg.fill('[data-cu=rent]', '9000'); await pg.dispatchEvent('[data-cu=rent]', 'change');
-  if (!(await pg.$('[data-act=start][disabled]'))) errors.push(`${name} : un budget dans le rouge laisse commencer`);
+  if (!(await pg.$('[data-act=wz-next][disabled]'))) errors.push(`${name} : un budget dans le rouge laisse continuer`);
   await pg.fill('[data-cu=rent]', '1150'); await pg.dispatchEvent('[data-cu=rent]', 'change');
+  await pg.click('[data-act=wz-next]'); await pg.click('[data-act=job][data-v=""]'); await pg.click('[data-act=world][data-w=hasard]'); await pg.click('[data-act=wz-next]');
+  if (!(await pg.$('[data-act=start]:not([disabled])'))) errors.push(`${name} : récapitulatif du profil sur mesure sans bouton Commencer`);
   await pg.click('[data-act=start]');
   await pg.screenshot({ path: join(out, `${name}-1-logement.png`) });
   await pg.click('[data-act=onb-next]');
@@ -174,7 +191,8 @@ for (const [name, viewport, colorScheme] of [['petit-1280x600', { width: 1280, h
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
   await pg.goto(url);
-  await pg.click('[data-act=set][data-k=couple][data-v=true]');
+  for (const sel of ['[data-act=setg][data-v=f]', '[data-act=set][data-k=city][data-v=lille]', '[data-act=set][data-k=couple][data-v=true]', '[data-act=custom][data-v="0"]', '[data-act=set][data-k=sal][data-v="2"]', '[data-act=set][data-k=cap][data-v="1"]', '[data-act=job][data-v=""]', '[data-act=world][data-w=hasard]']) await pg.click(sel);
+  await modalFits(pg, name + ' objectifs'); await pg.click('[data-act=wz-next]'); await modalFits(pg, name + ' récapitulatif');
   await pg.click('[data-act=start]'); await modalFits(pg, name + ' logement');
   await pg.screenshot({ path: join(out, `${name}-logement.png`) });
   await pg.click('.opt.reco'); await pg.click('[data-act=onb-next]');

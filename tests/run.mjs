@@ -238,7 +238,8 @@ test('Onglets : notes, conseils, budget, portefeuille, immobilier et patrimoine,
 
 test('Création du profil et choix du logement, pour chaque salaire, épargne, ville et situation', () => {
   let buys = 0, n = 0, explained = 0, parents = 0;
-  T.S = null; const intro = T.introView(); check(intro.includes('Crée ton profil') && intro.includes('Ton salaire net par mois'), 'écran de création absent');
+  T.S = null; T.U.setup.wz = 0; const intro = T.introView(); check(intro.includes('Crée ton profil') && intro.includes('Tu es…') && intro.includes('Départ rapide'), 'écran de création absent');
+  T.U.setup.wz = 4; check(T.introView().includes('Ton salaire net par mois'), 'question du salaire absente'); T.U.setup.wz = 99; check(T.introView().includes('Tu es…'), 'étape hors bornes non ramenée au début'); T.U.setup.wz = 9; check(T.introView().includes('Ton point de départ') && T.introView().includes('data-act="start"'), 'récapitulatif absent'); T.U.setup.wz = 0;
   for (let sal = 0; sal < T.SALAIRES.length; sal++) for (let cap = 0; cap < T.EPARGNES.length; cap++) for (const city of Object.keys(T.CITIES)) for (const couple of [false, true]) {
     T.newGame({ city, sal, cap, couple }, [], true); const S = T.S; n++;
     if (!couple) { // jeune diplômé·e seul·e : deux ou trois ans chez ses parents, sans fenêtre de logement
@@ -784,8 +785,8 @@ if (BALANCE) {
   console.log('\nRapport d’équilibrage (avertissements seulement)\n');
   const warn = (ok, label, val, target) => console.log(`${ok ? '  OK  ' : ' WARN '} ${label.padEnd(52)} ${String(val).padStart(10)}   cible ${target}`);
   const choose = map => (id, ch) => { const w = map[id]; return w && ch.includes(w) ? w : (id === 'retraite' ? ch[Math.min(1, ch.length - 1)] : ch[0]); };
-  const BAL = { diner: 'rdv', promo: 'oui', vacances: 'oui', mariage: 'oui', enfant: 'non', sport: 'oui', ami: 'non', weekend: 'partir', burnout: 'arret', rupture: 'ok', panique: 'tenir', rencontre: 'oui', logement: 'louer', panne: 'reparer', fire: 'non', licenciement: 'chercher', startupJob: 'non' };
-  const MONEY = { ...BAL, diner: 'diner', vacances: 'non', mariage: 'non', sport: 'non', weekend: 'ecrans', rencontre: 'non' };
+  const BAL = { diner: 'rdv', promo: 'oui', vacances: 'oui', mariage: 'oui', enfant: 'non', sport: 'oui', ami: 'non', weekend: 'partir', burnout: 'arret', rupture: 'ok', panique: 'tenir', rencontre: 'oui', logement: 'louer', panne: 'reparer', fire: 'non', licenciement: 'chercher', startupJob: 'non', nego: 'petit', formation: 'non', offre: 'non', mission: 'non', prime: 'moitie' };
+  const MONEY = { ...BAL, diner: 'diner', vacances: 'non', mariage: 'non', sport: 'non', weekend: 'ecrans', rencontre: 'non', nego: 'gros', formation: 'oui', offre: 'oui', mission: 'oui', prime: 'garder' };
   const peaMonde = S => { const room = T.peaCap() - S.acc.pea.vers, a = Math.min(S.cash + S.acc.pea.cash, Math.max(0, room) + S.acc.pea.cash); if (a > 1) T.buyIn('pea', 'monde', a); if (S.cash > 1) T.buyIn('cto', 'monde', S.cash); };
   // Partie i de chaque stratégie : même graine, donc même monde et même départ. Les écarts mesurés viennent des choix, pas de la chance.
   const run = (arch, pol, n = 100) => { const r = []; for (let i = 0; i < n; i++) { RR = mulberry(seed * 7919 + i); const S = play(arch, [], pol); r.push({ real: T.finalScore().real, score: T.finalScore().score, ratio: T.benchRef().trk > 1000 ? T.net() / T.benchRef().trk : 1 }); } return r; };

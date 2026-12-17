@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 4.0 · le jeu de patrimoine reprend la main (17 décembre 2026)
+Suite du brief `docs/BRIEF_AMELIORATION_PATRIMOINE.md`, après une partie test : on pouvait finir sans rien gérer, il fallait environ 360 clics, et les événements se répétaient.
+- **Création du profil en fenêtres** : une question à la fois (genre, ville, situation, profil type ou tes chiffres, salaire, épargne, sortie d'école, monde, objectifs), avec une barre de progression, « Retour », « Départ rapide » et un récapitulatif modifiable. « Commencer » reste toujours visible, même sur un petit téléphone.
+- **Moins de clics** : le point de juillet est désactivé par défaut (deux clics par an au lieu de quatre), et réactivable au bilan.
+- **Opportunités** : entretien annuel, formation, offre d'un concurrent, mission en freelance et prime, avec des effets chiffrés. Elles se tirent sur la graine du monde. La partie passe d'environ 39 à 52 fenêtres.
+- **Défis de chapitre** : deux par chapitre (actions, argent qui dort, coussin, PEA, assurance-vie, propriétaire, locatif, croissance, moral), à +3 % de score chacun. Ils apparaissent sur la carte du chapitre, dans l'onglet Profil et à la fin de partie.
+- **Variété** :
+  - « Vendre un quart de mes actions » pendant un krach ou une pandémie ;
+  - six titres de krach et huit rencontres ;
+  - la fenêtre « prendre ton envol » ne revient plus chaque année.
+- **Bilan en deux barres** : ce que tu as mis de côté face à ce que la Bourse et l'immobilier ont rapporté.
+- **Palmarès** dans le navigateur : parties terminées, record, titres et défis, avec l'annonce d'un nouveau record.
+- **Tests** : création du profil pas à pas dans les tests rapides et dans l'e2e (Retour, récapitulatif, profil sur mesure, petits écrans). L'e2e accepte `PW_CHROME`. Équilibrage : un seul WARN, Élève de Sophie / acheteur naïf à ×1,13 et ×1,09 (voir CLAUDE.md, section 7).
+
 ## Saison 4 · étape 2, session 2 : événements d'entreprise et dilemmes de vie (15 novembre 2026)
 - **Événements d'entreprise** : 43 dilemmes et paris au trimestre en 7 familles, effets chiffrés avant le choix, filtrés par la boîte, jamais deux fois en 5 ans ; 14 ouvrent un dossier dénoué 1 à 3 ans plus tard, visible sur l'accueil ; « Passer des années » les tranche prudemment et les résume.
 - **Dilemmes de vie** : 60, étiquetés par âge et situation, avec des chaînes (Karim et sa startup, les parents, l'amour et la famille) ; les parents ne paient jamais, sauf le billet de Noël et l'héritage.

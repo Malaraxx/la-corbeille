@@ -1,6 +1,6 @@
 # La Corbeille : brief pour Claude Code
 
-> **Version 3.15 gelée** (14 novembre 2026) : plus de retouche, sauf bug. Le travail continue sur la Saison 4 (`saison4/`, référence unique : `saison4/CAHIER_UNIQUE_SAISON4.md`).
+> **Version 4.0** (17 décembre 2026, décision de Flo) : le jeu de patrimoine redevient le chantier principal. Sa feuille de route est `docs/BRIEF_AMELIORATION_PATRIMOINE.md` (expérience utilisateur et densité de la partie) ; la 4.0 en a livré les chantiers A à E (voir le journal des versions et la section 10). La Saison 4 (`saison4/`) est en pause : ne la modifie pas sans l'accord de Flo.
 
 Ce fichier est lu au début de chaque session. Il décrit le jeu, son architecture, ses règles chiffrées, ce qui ne doit jamais casser et la façon de travailler. **Lis-le en entier avant toute modification**, puis relis la section concernée avant de toucher au code.
 
@@ -37,7 +37,7 @@ La Corbeille est un simulateur de gestion de patrimoine **au tour par tour**, en
    - pas d'`alert`, de `confirm` ni de `prompt` : les confirmations se font dans la page, en deux clics ;
    - pas de téléchargement de fichier, pas de `window.open`, pas d'iframe ;
    - scripts externes seulement depuis cdnjs, jsdelivr ou unpkg, avec une version exacte (aujourd'hui, aucun n'est utilisé) ;
-   - `localStorage` est réservé à la sauvegarde de la partie, toujours dans un `try/catch` ;
+   - `localStorage` est réservé à la sauvegarde de la partie et au palmarès de ce navigateur (`PKEY`), toujours dans un `try/catch` ;
    - le hook `window.claude?.hot` sert à la mise à jour à chaud : garde-le.
 4. **Thème clair et sombre** : toutes les couleurs sont des variables CSS définies sur `:root`, redéfinies sous `@media (prefers-color-scheme: dark)` avec la garde `:root:not([data-theme="light"])`, puis sous `:root[data-theme="dark"]`. Aucune couleur en dur dans les composants. Seule exception : l'overlay d'animation (`.anim`), volontairement nocturne dans les deux thèmes.
 5. **Mobile d'abord, un seul écran** : tout doit fonctionner à 390 px de large, sans défilement horizontal de la page. Sur ordinateur (1280 × 720), la page ne défile jamais : chaque carte (`.card`) défile seule si besoin ; sur téléphone, seule la scène (`.stage`) défile. `npm run e2e` le vérifie. Les tableaux larges défilent dans leur propre conteneur, ou passent en fiches sur mobile (voir `table.inv`).
@@ -70,7 +70,7 @@ Commandes :
 | `npm run monde -- --seed=42` | affiche un monde généré, année par année | instantané |
 | `node tests/run.mjs --seed=42` | rejoue exactement la même série de parties | |
 
-`npm run e2e` exige une installation unique, sans l'enregistrer dans `package.json` : `npm i --no-save playwright@1.49.1 && npx playwright install chromium`. N'ajoute pas Playwright aux dépendances commitées sans l'accord de Flo.
+`npm run e2e` accepte `PW_CHROME=/chemin/vers/chrome` pour utiliser un Chromium déjà installé. Sinon, il exige une installation unique, sans l'enregistrer dans `package.json` : `npm i --no-save playwright@1.49.1 && npx playwright install chromium`. N'ajoute pas Playwright aux dépendances commitées sans l'accord de Flo.
 
 ---
 
@@ -169,7 +169,7 @@ La difficulté (`coefOf`) égalise les scores : potentiel = épargne de départ 
 rp35 : résidence principale achetée au plus tard à 35 ans (+20 %) · fire : plus de travail au plus tard à 55 ans et jamais ruiné (+40 %) · million : ≥ 2,5 M€ en euros de 2026 à 75 ans (+40 %) · famille : finir en couple avec au moins 2 enfants (+30 %) · serein : aucune vente panique, aucun burn-out, jamais une humeur sous 40 en fin d'année (+10 %) · rentier : deux biens locatifs en même temps (+25 %). Chaque objectif a une fonction `st(fin)` qui renvoie 1 (atteint), 0 (en cours) ou −1 (raté).
 
 ### Score
-`score = (patrimoine net en k€ de 2026 + ce que tu as donné à tes enfants de ton vivant, en k€ de 2026) × (0,4 + 1,2 × bien-être/100) × (1 + Σ bonus des objectifs atteints) × coefficient du profil` (`realNet`, décision de Flo du 8 novembre 2026 : sans cela, donner ferait perdre des points). L'objectif « Transmettre 2,5 millions » compte aussi les donations.
+`score = (patrimoine net en k€ de 2026 + ce que tu as donné à tes enfants de ton vivant, en k€ de 2026) × (0,4 + 1,2 × bien-être/100) × (1 + Σ bonus des objectifs atteints) × (1 + 0,03 × défis de chapitre relevés) × coefficient du profil` (`realNet`, décision de Flo du 8 novembre 2026 : sans cela, donner ferait perdre des points). L'objectif « Transmettre 2,5 millions » compte aussi les donations.
 
 Le bien-être moyen est calculé chaque année : 0,6 × humeur + 0,4 × couple (30 si célibataire). Le titre combine le niveau financier et le niveau de vie (bien-être ≥ 62 / ≥ 48), selon une grille 3×3 dans `finalScore`.
 
@@ -189,6 +189,8 @@ Le bien-être moyen est calculé chaque année : 0,6 × humeur + 0,4 × couple (
 - **Cibles statistiques** (test « Monde généré ») : Bourse de Paris 3,5-7,5 %/an, ETF Monde 4,5-8,5 %/an, volatilité 14-25 %, inflation moyenne 1,5-3 % avec au moins un épisode au-delà de 5 %, 2 à 6 crises par partie, 6 à 22 % d'années de récession.
 
 ### Issues imposées (`setPending`) et produits spéciaux
+- **Krach et pandémie (4.0)** : si tu détiens au moins 1 000 € d'actions, un choix « Vendre un quart de mes actions » (`sellQuarterCh`, `sellQuarterAct`) vend 25 % de chaque ligne d'actions, dans chaque enveloppe ; il compte comme une vente dans la panique (`S.flags.panicSold`, objectif « serein »). Les titres de krach ont six versions.
+- **Chez tes parents** : répondre « Rester » à « Il est temps de prendre ton envol » repousse la question de deux ans (`parentsUntil`), au lieu de la reposer chaque année.
 La « valeur en chute » (`geant`) et la « bulle » (`bulle`) arrivent **au plus deux fois chacune** par partie, avec trois versions du texte (`p.v`).
 - géant en chute (−40 % d'un coup) : +60 % (55 %) ou −50 % sur le reste de l'année ;
 - bulle sur une action (+60 %) : −45 % (50 %) ou +30 % ;
@@ -291,7 +293,7 @@ Le monde (`genYear`, `makeThemes`, dérives `S.drift`) tire son hasard dans un f
 Coupés par défaut, bouton haut-parleur dans la barre du haut. Synthétisés (WebAudio, aucun fichier) : cloche à chaque nouvelle année, grondement à l'ouverture d'un krach, carillon pour un succès. Réglage rangé dans la partie (`S.sound`), pas dans le navigateur.
 
 ### Point de juillet (`halfYear`, `h1Split`, `julyModal`)
-- Le bouton « Passer à juillet → » remplace « Passer à … » tant que le semestre n'est pas joué (`S.half`), sauf si `S.julyOn === false` (case « Faire le point chaque juillet », dans la fenêtre et au bilan).
+- **Désactivé par défaut depuis la 4.0** pour les nouvelles parties (`julyOn:false` dans `newGame`, pour enlever deux clics par an) ; les anciennes sauvegardes gardent leur réglage. Le bouton « Passer à juillet → » remplace « Passer à … » tant que le semestre n'est pas joué (`S.half`), sauf si `S.julyOn === false` (case « Faire le point chaque juillet », dans la fenêtre et au bilan).
 - `halfYear()` applique à chaque actif la part de son rendement de l'année vécue au premier semestre : `h1Split(k,y,r)` = √(1+r) × e^(±vol) − 1, fixé par un hachage de la graine du monde, de l'année et de l'actif (aucun tirage, vol 2 % pour OAT et obligations d'entreprise, 4 % or et SCPI, 8 % actions et fonds). Il verse la moitié de `yearlySave()` (`ext`) et garde dans `S.h1` les valeurs de janvier, les rendements du semestre, l'épargne versée et le patrimoine de départ.
 - `simulateYear` applique ensuite le reste : (1+r)/(1+r₁) − 1 par actif, le gain de l'année se mesure depuis la valeur de janvier, l'épargne déjà versée est retirée du versement de décembre. Une année jouée avec ou sans juillet finit au centime près au même endroit si l'on ne touche à rien (test « Point de juillet »).
 - `julyModal()` : budget du semestre (moitié de chaque poste annuel), placements depuis janvier (4 plus grosses lignes), « Voir mon portefeuille » ou « Continuer ». L'annulation d'ordre est effacée au passage en juillet. `startTurn` remet `S.half = 0` et `S.h1 = null`. Champs nouveaux sans migration : absents, ils valent « pas encore juillet » et « point activé ».
@@ -339,6 +341,25 @@ Coupés par défaut, bouton haut-parleur dans la barre du haut. Synthétisés (W
 - **Glossaire** (`GLOSS`, `gl(terme)`) : mots soulignés en pointillé, définition au survol ou au toucher (fiche analyste, dossier de crédit, conseils, rendement) et liste complète dans les règles.
 - **Graphique annoté** : bandes rouges pour les années de krach, losanges pour les présidentielles (avec le nom de l'élu·e au survol).
 
+### Opportunités (4.0, `LIFE[id].opp`, `pickOpp`)
+Des choix d'ambition et d'argent pour qu'aucune année ne soit vide. Quand le tirage habituel ne donne aucun dilemme (82 % des années sans fil ni famille), une opportunité sort une fois sur deux. **Tout se tire sur la graine du monde** (`hash01` de `wseed:année:…`, aussi pour le choix pondéré et les réussites), sans consommer `rnd()` : le reste de la partie est identique à la 3.15, et deux joueurs du même monde voient la même opportunité la même année. Réservées aux salarié·e·s en activité (pas à la retraite, pas quand le salaire vient de ta boîte). Jamais une des trois dernières vies perso ; plafonds par partie.
+| Id | Âges | Plafond | Choix et effets |
+|---|---|---|---|
+| `nego` (entretien annuel) | 23-59 | 4 | rien (+1 humeur) · demander 3 % (70 %, 35 % en récession ou crise ; sinon −3 humeur) · demander 8 % avec une offre en main (35 %, 10 % en mauvaise passe ; sinon −7 humeur, −2 couple) |
+| `formation` (diplôme du soir) | 24-45 | 1 | 9 000 € indexés, salaire +10 %, humeur −10, couple −8 · ou rien |
+| `offre` (débauchage) | 26-55 | 2 | accepter : +10 %, humeur −6, couple −3 · contre-offre : 50 % de +5 % (sinon −5 humeur) · rester : +2 / +1 |
+| `mission` (freelance) | 25-61 | 3 | +15 % du salaire annuel sur le compte (net), humeur −9, couple −7 · ou refuser (+2 / +2) |
+| `prime` | dès 2027 | 5 | un mois de salaire : tout épargner · moitié épargne (+6 / +4) · tout pour le plaisir (+12 / +8) |
+Bots d'équilibrage : l'équilibré choisit `nego: petit`, refuse formation, offre et mission, et prend la prime à moitié ; le carriériste (`MONEY`) demande 8 %, accepte formation, offre et mission, et garde la prime.
+
+### Défis de chapitre (4.0, `DEFIS`, `defisTick`, `defisClose`)
+Deux défis par chapitre, tirés au 1er janvier du chapitre sur la graine du monde (`hash01`, pondérés, sans répétition dans le chapitre ni reprise d'un défi du chapitre précédent quand il en reste assez) parmi ceux possibles, avec leur cible figée au tirage (`S.defis = [{c, id, t, ok}]`). Ils sont jugés au 1er janvier du chapitre suivant (une note de l'année le dit, et la biographie le retient) et à la fin de la partie (`defisClose(99)` dans `nextBilan`). **Chaque défi relevé : +3 % de score** (`DEFI_BONUS`).
+- `actions` : ≥ 50 % d'actions et ≥ 10 000 € (indexés) placés · `dort` : rien qui dort (`!isIdle()`) · `coussin` : ≥ 3 mois de dépenses (en activité) · `pea` : versements ≥ versés au tirage + 20 000 € indexés · `av` (dès le chapitre 2) : assurance-vie ≥ valeur au tirage + 15 000 € · `proprio` (chapitres 1-3, sans résidence principale) · `locatif` (chapitres 2-4, sans bien loué) · `croissance` : patrimoine en euros constants × 3 / 1,8 / 1,5 / 1,25 selon le chapitre · `humeur` : ≥ 60.
+- Affichage : la carte du chapitre (`chapModal`), la carte « Tes objectifs » de l'onglet Profil (et la carte « Premiers pas » les deux premières années) avec l'état du jour (`defisHtml`), et la fin de partie (pastilles et formule du score).
+
+### Palmarès (4.0, `PKEY`, `palmares`, `recordGame`)
+À la fin de chaque partie (une seule fois, `S.recorded`), le navigateur garde : parties terminées, meilleur score et son titre, titres obtenus, défis relevés. Affiché derrière la création du profil ; la fin de partie annonce un nouveau record personnel (`S.recordPrev`). Survit à « Nouvelle partie ».
+
 ### Histoire (`S.story`)
 - **Chapitres** : 2026, 2036, 2046, 2056, 2066. Le début de chaque chapitre ouvre une carte de titre (`chapModal`, une fois, avant les décisions ; elle arrête l'enchaînement des années calmes) avec une phrase tirée de l'état réel (`chapSnap`, `chapLine`). Chaque chapitre compte au moins deux moments racontés : sinon, ses deux dernières années ajoutent des scènes de la vie des tiens (`chapFill`).
 - **Distribution** (`storyInit`) : un meilleur ami (prénom et genre tirés), deux parents (prénoms, nés vers 1966-1972 ; le premier s'éteint entre 78 et 86 ans, le second entre 84 et 93 ans, au plus tard en 2073), un patrimoine des parents tiré entre 80 000 et 200 000 € de 2026, un caractère pour chaque conjoint (économe ou dépensier, casanier ou voyageur : il colore les textes ; les vacances d'un dépensier coûtent 40 % de plus).
@@ -351,7 +372,7 @@ Coupés par défaut, bouton haut-parleur dans la barre du haut. Synthétisés (W
   - Profil sur mesure : la fin de l'autre crédit devient un moment raconté (`creditFin`).
 - **Krachs** : une note sur un collègue licencié, le stage annulé d'un enfant de 18 à 22 ans, Kévin ruiné.
 - **Textes** : jamais deux fois le même texte de fenêtre dans une partie. Les événements récurrents ont 3 versions ou plus (`V`, choisies selon le nombre d'occurrences) ; au-delà, la fenêtre rappelle les années déjà vécues (`deja`, filet appliqué à tous les `EVT` et `LIFE`).
-- **Rythme** : environ 37 fenêtres par partie (52 en 3.6). Les Unes non forcées laissent une année calme avec un poids de 25 face aux événements possibles (`pickEvent`).
+- **Rythme** : environ 52 fenêtres par partie en 4.0 (37 en 3.15, grâce aux opportunités). Les Unes non forcées laissent une année calme avec un poids de 25 face aux événements possibles (`pickEvent`).
 - **Présidentielle** : par défaut une note dans l'année et une ligne au journal. Elle devient une fenêtre seulement si l'écart entre les deux programmes pèse chez toi au moins 1 000 € (indexés) ou 1 % du patrimoine (`elecStake` : flat tax sur les plus-values latentes, prélèvements sociaux sur les gains du PEA et de l'assurance-vie, impôt sur 5 ans de loyers, une année de retraite après 50 ans, Livret A plein), et 3 fois par partie au plus. La fenêtre affiche ce montant.
 - **Biographie** (`biography`) : un paragraphe par chapitre, à partir de `snap` et des moments racontés (`beats`) ; puis « Ce que sont devenus les tiens » (`threadEnds`).
 - **Logement** (`logement`) : forcé à 30 ans chez les parents, ou quand le logement est trop petit depuis un an (au plus tous les 2 ans) ; tiré aussi quand le couple locataire rêve d'acheter. Choix : louer plus grand (`bestRental`), acheter (`bestBuy`, en vendant l'actuel si besoin), rester.
@@ -363,7 +384,7 @@ Coupés par défaut, bouton haut-parleur dans la barre du haut. Synthétisés (W
 - **Notes de l'année** (`makeNotes`, au plus 6, à la première personne, ton tendre) : le gros titre au journal, l'augmentation ou le gel du salaire et le surcoût des courses, un enfant (phrase selon son âge), le couple ou la vie de célibataire, le logement (trop petit, chez les parents, mensualité restante, loyer), l'imprévu, la fatigue si l'humeur est basse.
 - **Pense-bête** (`rappels()`) : prêt à un ami, revente de la start-up, produit bloqué, 5 ans du PEA, 8 ans de l'assurance-vie, âge de la retraite.
 - **Se faire du bien** (`ACHATS`, `achatState`, `acheter`) : restos et sorties, week-end à deux (en couple, baby-sitting en plus avec des enfants), vacances (1 500 € par personne du foyer), sport, cadeau (en couple), sortie en famille (avec enfants), voiture neuve (peu utile à Paris : effet × 0,4). Une fois par an chacun, payé tout de suite (compte courant puis Livret A), prix en euros de 2026 indexés. L'effet sur l'humeur et le couple est divisé par 1 + le nombre de fois où l'achat a été fait les deux années précédentes. Des sorties en célibataire font passer la chance de rencontre de 25 à 45 % l'année suivante.
-- **Bilan** : `whyText` cite les deux plus gros contributeurs de l'année avec leur cause, ce qui a été mis de côté (ou puisé), et ce que le choc de janvier avait déjà coûté. Une ligne chiffre **ce que tes choix de placement ont rapporté** (`movesGain`) : chaque euro déplacé en janvier aurait suivi la ligne d'où il venait (croissance réelle de la ligne sur l'année, frais compris ; le compte courant ne rapporte rien), moins les impôts payés pour vendre.
+- **Bilan** : deux barres (`splitBars`, 4.0) séparent la variation du patrimoine en « ce que tu as mis de côté » et « ce que la Bourse et l'immobilier t'ont rapporté » (variation des placements risqués et des biens, comme `whyText` ; le reste va dans la première barre). `whyText` cite les deux plus gros contributeurs de l'année avec leur cause, ce qui a été mis de côté (ou puisé), et ce que le choc de janvier avait déjà coûté. Une ligne chiffre **ce que tes choix de placement ont rapporté** (`movesGain`) : chaque euro déplacé en janvier aurait suivi la ligne d'où il venait (croissance réelle de la ligne sur l'année, frais compris ; le compte courant ne rapporte rien), moins les impôts payés pour vendre.
 - **Années calmes** (`autoPass`) : après le bilan, si l'année suivante n'a ni événement ni dilemme, elle est jouée tout de suite, et ainsi de suite jusqu'à la prochaine décision. L'animation fait défiler ces années, puis `quietModal` les résume (économie, variation du patrimoine, une note). `S.autoPass === false` coupe ce passage automatique.
 - **Candidats** : prénom et portrait accordés au genre, jamais deux finalistes du même nom.
 
@@ -376,7 +397,10 @@ Coupés par défaut, bouton haut-parleur dans la barre du haut. Synthétisés (W
 - **Immobilier** (`immoTab`, `dossierHtml`) : ton logement, tes biens (vendre, renégocier), puis le catalogue par ville (studio, T2, maison, bureaux). Chaque bien ouvre un **dossier de crédit** en fenêtre (Fermer ou Échap) : pour y vivre ou pour le louer (bureaux : louer seulement), durée, apport, montant emprunté, PTZ, taux, mensualité, charges, loyer attendu et impôt pour un bien loué, taux d'effort, ce qui restera chaque mois, et la réponse de la banque avec sa raison. On n'achète pour y vivre que dans sa ville.
 - **Patrimoine** (`patrimoineTab`) : bilan chiffré (liquidités, placements par enveloppe, immobilier moins crédits), répartition, courbe depuis 2026, détail et TRI de chaque investissement.
 ### Départ (`S.onb` = 1 tant que le logement n'est pas choisi)
-L'écran de départ (`introView`) crée le profil : ville, fourchette de salaire, épargne de départ, célibataire ou en couple, deux objectifs. Un encadré résume le point de départ (revenus du foyer, loyer, épargne possible par mois, difficulté).
+**Création du profil en fenêtres (4.0, demande de Flo)** : l'écran de départ (`introView`) pose **une question par fenêtre**, dans l'ordre de `wzSteps(st)` : tu es → ville → situation → profil type ou « Mes propres chiffres » → salaire (ou la saisie de tes chiffres) → épargne de départ (profil type seulement) → à la sortie de l'école → ton monde → tes deux objectifs → récapitulatif « Ton point de départ ». L'étape en cours est `U.setup.wz` (non sauvegardée, remise à 0 au lancement d'une partie, ramenée à 0 si elle dépasse).
+- Cliquer une réponse passe à la question suivante (`wzNext` dans les cas `set`, `setg`, `custom`, `job`, `world`). « Mes chiffres » et « Objectifs » ont un bouton « Suivant » (`wz-next`, désactivé si `custErr`). « ← Retour » (`wz-back`) garde les réponses ; « Départ rapide → » (première question) et chaque « Modifier » du récapitulatif passent par `wz-go`.
+- Le récapitulatif reprend tous les choix (avec « Modifier »), les revenus, le loyer, l'épargne possible, la difficulté, l'avertissement et « Commencer → ». La barre de boutons du bas reste collée en bas de la fenêtre (`.wz-nav`, sticky) : « Commencer » est toujours visible, même sur 360 × 640.
+- Derrière la fenêtre : le titre, le palmarès de ce navigateur et le classement entre amis.
 Puis une seule fenêtre, **Ton logement** (`homeOptions`, `recoHome`, `sophieHome`, `onbHome`, `onbNext`) : parents (avant 30 ans), colocation (célibataire), louer ou acheter chaque logement de la ville. Une option impossible ou qui mettrait le budget dans le rouge reste visible avec sa raison. Sophie conseille l'achat le moins cher assez grand si le taux d'effort est ≤ 33 %, s'il reste au moins 3 mois de dépenses après l'apport et 150 € par mois ; sinon la location adaptée la moins chère ; sinon les parents ou la colocation. **Rien n'est jamais placé à la place du joueur** : ni Livret A, ni portefeuille.
 
 Les parties lancées sans accueil (tests) commencent locataires du logement le moins cher assez grand dans leur ville (`bestRental`).
@@ -436,6 +460,8 @@ diamant (≥ 80 % d'actions et ≥ 100 000 € investis à la fin d'une année d
 | Objectifs visés : rp35 ≥ 80 %, famille ≥ 40 % (infirmier) et ≥ 25 % (héritier), fire 25 – 70 %, 2,5 millions 15 – 60 % | | 100 / 54 / 45 / 44-51 / 49-53 % |
 | Sophie ≥ 70 %, Kévin ≤ 60 % | | 78-80 % / 58-61 % (Kévin se mesure sur des joueurs aléatoires, non appariés : 61 % sur la graine 4242 est du bruit) |
 
+**Mesures 4.0 (17 décembre 2026, graines 11 et 4242)** : tout est OK sauf **Élève de Sophie / acheteur naïf (même profil) : ×1,13 et ×1,09** (cible ≥ ×1,15, **WARN à surveiller**). Les opportunités ne touchent pas le hasard du joueur et l'élève de Sophie finit au même patrimoine médian qu'en 3.15 (graine 4242 : 2,43 M€ dans les deux cas). C'est l'acheteur naïf qui gagne à la marge, avec les primes placées à 80 % d'actions (médiane 2,04 → 2,23 M€). Le rapport partie par partie bouge peu : ×1,13 → ×1,11. Autres valeurs : élève de Sophie / passif ×1,1 ; lecteur de fiches ×1,24 – ×1,28 ; entrepreneur médian ×1,20 – ×1,28, 90e centile ×1,96 – ×1,66, faillites 34 – 30 % ; libre à 55 ans 38 – 40 % ; famille 66 – 73 % ; 2,5 millions 53 – 56 % ; Sophie 81 – 82 %, Kévin 57 – 59 %.
+
 Si tu modifies un paramètre de jeu, lance `npm run balance` avec deux graines différentes, corrige les WARN et mets à jour ce tableau.
 
 ---
@@ -494,6 +520,10 @@ Si tu modifies un paramètre de jeu, lance `npm run balance` avec deux graines d
 ---
 
 ## 10. Feuille de route (par priorité)
+
+Fait en 4.0 (brief du 17 décembre 2026) : création du profil en fenêtres, point de juillet désactivé par défaut, opportunités de carrière et d'argent, défis de chapitre, krach et pandémie avec « vendre un quart », titres de krach et rencontres plus variés, « rester chez tes parents » reposé tous les deux ans, barres du bilan, palmarès.
+
+À faire ensuite (brief) : des fenêtres de marché encore plus variées (se couvrir, rééquilibrer, acheter de l'immobilier à prix bradés) ; des déblocages entre parties (villes, profils, modes de difficulté), qui demandent des règles et un équilibrage dédiés ; une carte « Cette année » plus guidée.
 
 Fait en 3.7-3.12 : carrière et entreprise, point de juillet, style journal ; histoire en chapitres et fils narratifs, années calmes enchaînées, classement entre amis (version officielle), monde du jour et graine partageable, premiers pas et glossaire, annulation du dernier ordre, graphique annoté, SCPI, LMNP, obligations d'entreprise, IFI, Bordeaux et Marseille, DPE, sons.
 

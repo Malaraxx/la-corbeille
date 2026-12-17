@@ -4,7 +4,7 @@
 
 ▶ **Jouer** : [version officielle sur Claude](https://claude.ai/artifact/GpZGGZupMd8fPAfZKjrozN) · [version GitHub Pages](https://malaraxx.github.io/la-corbeille/)
 
-🚧 **Saison 4 en construction** : un jeu de création et de gestion d'entreprise au trimestre, avec ta vie perso et ton patrimoine autour. [L'essayer](https://malaraxx.github.io/la-corbeille/saison4/) · [cahier des charges](saison4/CAHIER_UNIQUE_SAISON4.md). La version 3.15 ci-dessous est gelée (plus de retouche, sauf bug).
+🚧 **Saison 4 en construction** : un jeu de création et de gestion d'entreprise au trimestre, avec ta vie perso et ton patrimoine autour. [L'essayer](https://malaraxx.github.io/la-corbeille/saison4/) · [cahier des charges](saison4/CAHIER_UNIQUE_SAISON4.md). En pause depuis décembre 2026 : le jeu de patrimoine ci-dessous redevient le chantier principal (version 4.0).
 
 ## Ce qu'il y a dedans
 
@@ -22,7 +22,7 @@
 
 ## Développement
 
-La version 3.15 tient dans un seul fichier : [`src/la-corbeille.html`](src/la-corbeille.html), sans framework ni dépendance. La Saison 4 vit dans [`saison4/`](saison4/) (brief : [`saison4/CLAUDE.md`](saison4/CLAUDE.md) ; commandes `npm run build:s4`, `test:s4`, `balance:s4`, `e2e:s4`).
+La version 4.0 tient dans un seul fichier : [`src/la-corbeille.html`](src/la-corbeille.html), sans framework ni dépendance. La Saison 4 vit dans [`saison4/`](saison4/) (brief : [`saison4/CLAUDE.md`](saison4/CLAUDE.md) ; commandes `npm run build:s4`, `test:s4`, `balance:s4`, `e2e:s4`).
 
 ```bash
 npm run build                 # génère index.html (GitHub Pages) depuis la source
