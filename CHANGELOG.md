@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.1 (en cours) · vague V2 : carrière salariée et domaines liés au monde (19 décembre 2026)
+- **Cinq métiers salariés** au choix (« À la sortie de l'école ») : commerce et vente, finance, tech et données, industrie et énergie, service public. Chacun affiche ses chiffres avant de choisir : progression, risque de licenciement en crise, plafond de salaire, stress, primes, indexation, retraite. Le monde décide lequel paie : la finance touche une prime selon la Bourse et trinque la première en crise, la tech suit les vagues technologiques, l'industrie l'inflation et le prix de l'énergie, le service public n'est jamais licencié mais gèle les salaires quand la dette dépasse 120 % du PIB, et sa retraite vaut 75 % du dernier salaire.
+- **Licenciement à la française** : indemnité légale d'un quart de mois par année d'ancienneté jusqu'à 10 ans, un tiers au-delà, au moins 3 mois ; retrouver un poste (5 % moins payé en pleine crise) ou se reconvertir vers le métier que le monde favorise (salaire −8 %).
+- **Changer de métier** depuis l'onglet Carrière, après 5 ans dans le métier actuel : salaire −15 % pour repartir.
+- **Opportunités recalibrées** : chances de la négociation affichées (45 % pour 8 %), formation qui accélère aussi la carrière de 30 %, débauchage à +12 %, missions à 20 % du salaire ; leur coût porte davantage sur l'humeur et moins sur le couple.
+- **Domaines d'entreprise liés au monde** : le BTP suit le crédit immobilier, la restauration souffre de l'inflation, le logiciel des vagues technologiques, l'e-commerce du pétrole et de la croissance, le conseil de la croissance. Les fiches de création montrent croissance de base, marché maximal, marge visée, cycle, risque de coup dur, valorisation et ce que le monde fait au domaine cette année. Paramètres revus (logiciel moins dominant et moins de faillites, restauration, conseil et BTP plus rentables).
+- **Sauvegardes** : une partie d'avant reçoit le métier « commerce et vente » (même comportement que la 4.0, hors primes et indemnités).
+- **Équilibrage** : `npm run balance` mesure le carriériste (mêmes choix de vie que l'équilibré, seuls les choix de carrière changent) et, pour chaque domaine, la médiane, les faillites et la part des mondes où il finit premier. 38 tests réussis. Détail graine par graine : CLAUDE.md, section 7.
+
 ## 4.1 (en cours) · score net de l'impôt latent (19 décembre 2026)
 - **Le score compte le patrimoine net de l'impôt latent**, comme si tu vendais tous tes placements à 75 ans : flat tax sur les plus-values du compte-titres, prélèvements sociaux sur le PEA, règles de l'assurance-vie après 8 ans. Avant, un compte-titres jamais vendu ne payait jamais son impôt dans le score.
 - **Fin de partie** : patrimoine brut, impôt latent par enveloppe et patrimoine net compté dans le score.

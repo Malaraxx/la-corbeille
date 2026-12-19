@@ -39,7 +39,7 @@ vm.runInContext(js + `;globalThis.T={get S(){return S},set S(v){S=v},newGame,sta
   buyProp,sellProp,reneg,canReneg,answerEvent,answerLife,evDef,LIFE,EVT,net,tradable,ORDER,ENVS,META,EQUITY,STOCKS,THEMES,PRESETS,GOALS,ACH,ADV,PHASES,GOOD,Y0,get YN(){return YN},get A0(){return A0},setA0,age,AY,gTxt,
   eligEnvs,peaCap,envTotal,turnReady,finalScore,placeIdle,rebalance,dry,alloc,eqShare,irr,invData,coups,epilogue,shareText,genYear,peekR,hv,ev,conseils,rappels,pct,f1,
   homeOptions,recoHome,onbHome,onbNext,onbView,budgetTable,kidsCost,rpOf,PRESETS,EPARGNES,SALAIRES,coefOf,BIENS,dossierHtml,acheter,achatState,ACHATS,migrate,bestRental,bestBuy,buyHome,moveTo,propQuote,coussin,yearlySave,monthlySpend,CITIES,loanLeft,
-  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,latentTax,palmares,recordGame,
+  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,latentTax,palmares,recordGame,METIERS,metierAdj,indemLic,jobAnc,metierChange,domWorld,migrate,
   halfYear,buyHomeKeep,ifiTax,benchRef,biography,threadEnds,chapOf,boot,endView,envTotal,custErr,custLeft,custDefaults,homeName,startSave,turnView,bilanView,endView,introView,moneyBar,profilTab,portefeuilleTab,immoTab,patrimoineTab,animHtml,toastsHtml,advHtml,spark,save,load,legacyGame,U};`, ctx);
 const T = ctx.T;
 const ctxStore = f => f(store);
@@ -710,6 +710,22 @@ test('Sophie conseille selon l’horizon, allège quand les voyants sont à l’
   check(S.rng === r0, 'conseils impurs');
 });
 
+test('Métiers salariés (4.1) : indemnité légale, service public jamais licencié, reconversion, migration', () => {
+  RR = mulberry(4101); T.newGame({ city: 'lille', g: 'f', sal: 2, cap: 1, couple: false, metier: 'finance' }, ['rp35', 'fire']); const S = T.S;
+  check(S.job && S.job.k === 'finance' && S.job.since === T.Y0, 'le métier choisi n’est pas gardé');
+  for (const k in T.METIERS) { const a = T.metierAdj(k); check(Number.isFinite(a.adj), `climat non fini pour ${k}`); }
+  S.year = T.Y0 + 14; S.revenu = 48000; const m = 4000;
+  check(Math.abs(T.indemLic(S.year) - m * (.25 * 10 + 4 / 3)) < 1e-6, 'indemnité légale fausse au-delà de 10 ans');
+  S.job.since = S.year - 2; check(Math.abs(T.indemLic(S.year) - m * 3) < 1e-6, 'plancher de 3 mois absent');
+  check(T.metierChange('tech') !== null, 'reconversion acceptée avant 5 ans');
+  S.job.since = S.year - 6; const r0 = S.revenu; check(T.metierChange('public') === null && S.job.k === 'public' && Math.abs(S.revenu - r0 * .85) < 1, 'reconversion mal appliquée');
+  check(T.METIERS.public.cyc === 0, 'le service public peut être licencié');
+  const old = JSON.parse(JSON.stringify(S)); delete old.job; check(T.migrate(old).job.k === 'commerce', 'ancienne partie sans métier par défaut');
+  for (const d in T.DOMS) { const o = T.domWorld(d, { ...S.w, credit: 6, infl: 6, oil: 120, g: -1 }, S.w, S.year); check(Number.isFinite(o.g) && o.cm > 0 && typeof o.t === 'string', `effet du monde invalide pour ${d}`); }
+  const b = T.domWorld('btp', { ...S.w, credit: S.w.credit + 1.5 }, S.w, S.year); check(b.g < 0, 'le BTP ne souffre pas d’une hausse du crédit');
+  const r = T.domWorld('resto', { ...S.w, infl: 6 }, S.w, S.year); check(r.cm > 1, 'l’inflation ne pèse pas sur la restauration');
+});
+
 test('Score net d’impôt latent : compte-titres, PEA, assurance-vie, comme si l’on vendait tout', () => {
   T.newGame({ city: 'lille', sal: 2, cap: 2, couple: false, seed: 810 }, []); const S = T.S, eq = (a, b) => Math.abs(a - b) < 1e-6, r0 = S.rng;
   S.acc.cto.hold.monde = { v: 15000, b: 10000 }; S.lossCarry = 1000;
@@ -826,7 +842,8 @@ if (BALANCE) {
   const warn = (ok, label, val, target) => console.log(`${ok ? '  OK  ' : ' WARN '} ${label.padEnd(52)} ${String(val).padStart(10)}   cible ${target}`);
   const choose = map => (id, ch) => { const w = map[id]; return w && ch.includes(w) ? w : (id === 'retraite' ? ch[Math.min(1, ch.length - 1)] : ch[0]); };
   const BAL = { diner: 'rdv', promo: 'oui', vacances: 'oui', mariage: 'oui', enfant: 'non', sport: 'oui', ami: 'non', weekend: 'partir', burnout: 'arret', rupture: 'ok', panique: 'tenir', rencontre: 'oui', logement: 'louer', panne: 'reparer', fire: 'non', licenciement: 'chercher', startupJob: 'non', nego: 'petit', formation: 'non', offre: 'non', mission: 'non', prime: 'moitie' };
-  const MONEY = { ...BAL, diner: 'diner', vacances: 'non', mariage: 'non', sport: 'non', weekend: 'ecrans', rencontre: 'non', nego: 'gros', formation: 'oui', offre: 'oui', mission: 'oui', prime: 'garder' };
+  // Carriériste (4.1) : la même vie que l'équilibré, seuls les choix de carrière changent (dîner d'affaires, 8 % demandés, formation, débauchage, missions, prime gardée).
+  const MONEY = { ...BAL, diner: 'diner', nego: 'gros', formation: 'oui', offre: 'oui', mission: 'oui', prime: 'garder' };
   const peaMonde = S => { const room = T.peaCap() - S.acc.pea.vers, a = Math.min(S.cash + S.acc.pea.cash, Math.max(0, room) + S.acc.pea.cash); if (a > 1) T.buyIn('pea', 'monde', a); if (S.cash > 1) T.buyIn('cto', 'monde', S.cash); };
   // Partie i de chaque stratégie : même graine, donc même monde et même départ. Les écarts mesurés viennent des choix, pas de la chance.
   const run = (arch, pol, n = 100) => { const r = []; for (let i = 0; i < n; i++) { RR = mulberry(seed * 7919 + i); const S = play(arch, [], pol); r.push({ real: T.finalScore().real, score: T.finalScore().score, ratio: T.benchRef().trk > 1000 ? T.net() / T.benchRef().trk : 1 }); } return r; };
@@ -880,7 +897,9 @@ if (BALANCE) {
   warn(gn >= 1.15, 'Élève de Sophie / acheteur naïf (même profil)', '×' + gn.toFixed(2), '≥ ×1,15');
   const fr = med(fiche.map(x => x.real)) / med(naive.map(x => x.real));
   warn(fr >= 1.15, 'Lecteur de fiches / acheteur naïf de paniques', '×' + fr.toFixed(2), '≥ ×1,15');
-  warn(med(career.map(x => x.score)) < med(passive.map(x => x.score)), 'Score carriériste < score équilibré', `${med(career.map(x => x.score))} < ${med(passive.map(x => x.score))}`, 'vrai');
+  const cp = med(career.map(x => x.real)) / med(passive.map(x => x.real)), cs = med(career.map(x => x.score)) / med(passive.map(x => x.score));
+  warn(cp >= 1.15, 'Carriériste / équilibré (patrimoine)', '×' + cp.toFixed(2), '≥ ×1,15');
+  warn(cs >= .85 && cs <= 1, 'Carriériste / équilibré (score)', '×' + cs.toFixed(2), '0,85 – 1');
   // Entrepreneur : crée sa boîte dès le départ (un domaine sur cinq), la pilote simplement, place le reste comme le passif.
   let bizI = 0, bizFail = 0;
   const founder = S => {
@@ -901,6 +920,17 @@ if (BALANCE) {
   warn(er >= .75 && er <= 1.33, 'Entrepreneur / salarié passif (médiane)', '×' + er.toFixed(2), '0,75 – 1,33');
   warn(e90 >= 1.3, 'Entrepreneur / salarié passif (90e centile)', '×' + e90.toFixed(2), '≥ ×1,3');
   warn(bizFail >= 15 && bizFail <= 50, 'Entrepreneurs dont la boîte a fait faillite', bizFail + ' %', '15 – 50 %');
+  // 4.1 : chaque domaine sur les mêmes 60 mondes. Médiane face au salarié passif, faillites, part des mondes où il finit premier.
+  { const ND = 60, per = [], dl = Object.keys(T.DOMS), res = {};
+    for (const d of dl) { const r = []; let fl = 0; for (let i = 0; i < ND; i++) { RR = mulberry(seed * 7919 + i); bizI = dl.indexOf(d);
+      play('heritier', [], { life: choose(BAL), port: S => { if (S.year === T.Y0 && !S.biz && !S.bizPast) T.bizCreate(d); founder(S); } });
+      const v = T.finalScore().real; r.push(v / Math.max(1, passive[i].real)); (per[i] = per[i] || {})[d] = v; if ((T.S.bizPast || []).some(x => x.txt === 'en faillite')) fl++; }
+      res[d] = { m: med(r), f: Math.round(fl / ND * 100) }; }
+    const best = {}; per.forEach(o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]; best[e] = (best[e] || 0) + 1; });
+    for (const d of dl) { const bs = Math.round((best[d] || 0) / ND * 100), x = res[d];
+      warn(x.m >= 1.1 && x.m <= 1.4, `Domaine ${T.DOMS[d].n.toLowerCase()} / salarié passif (médiane)`, '×' + x.m.toFixed(2), '1,1 – 1,4');
+      warn(x.f >= 10 && x.f <= 50, `Domaine ${T.DOMS[d].n.toLowerCase()} : faillites`, x.f + ' %', '10 – 50 %');
+      warn(bs >= 10 && bs <= 40, `Domaine ${T.DOMS[d].n.toLowerCase()} : meilleur domaine du monde`, bs + ' %', '10 – 40 %'); } }
   const p10 = passive.map(x => x.real).sort((a, b) => a - b)[Math.floor(passive.length * .1)];
   warn(p10 > 0, `Patrimoine au 10e centile, joueur passif (€ de ${T.Y0})`, Math.round(p10 / 1000) + ' k€', '> 0');
 

@@ -79,7 +79,8 @@ for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 
   if (!(await pg.$('[data-act=set][data-k=sal][data-v="2"][aria-pressed=true]'))) errors.push(`${name} : Retour ne garde pas le salaire choisi`);
   await pg.click('[data-act=set][data-k=sal][data-v="2"]');
   await pg.click('[data-act=set][data-k=cap][data-v="1"]');
-  await pg.click('[data-act=job][data-v=""]');
+  await pg.waitForTimeout(300); await pg.screenshot({ path: join(out, `${name}-0c-metier.png`), fullPage: false });
+  await pg.click(`[data-act=job][data-m=${name === 'desktop' ? 'tech' : 'finance'}]`);
   await pg.click('[data-act=world][data-w=hasard]');
   await pg.screenshot({ path: join(out, `${name}-0b-objectifs.png`), fullPage: false });
   await modalFits(pg, name + ' objectifs');

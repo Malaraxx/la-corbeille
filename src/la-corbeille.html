@@ -976,7 +976,7 @@ function newGame(spec,goals,guided){
   // Le monde a sa propre graine (S.wseed) et son propre flux de hasard (S.wr) : même graine, même monde, quels que soient tes choix.
   const ws=spec&&spec.seed!=null?+spec.seed:Math.floor(Math.random()*1e6),seed=(ws*2654435761+97)|0;
   setA0(20);
-  S={v:3,a0:20,rng:seed,phase:'turn',year:Y0,month:'Janvier',cash,liv:0,arch:key,p:{city:pp.city,sal:pp.sal,cap:pp.cap,couple:!!pp.couple},coef:coefOf(pp),goals:(goals||[]).filter(g=>GOALS[g]).slice(0,2),start:cash,ach:{},achNew:[],advRec:{},flair:0,city:pp.city,home:{type:'t2rp',own:false,since:Y0},onb:guided?1:null,buyHist:{},page:null,
+  S={v:3,a0:20,rng:seed,job:{k:spec&&METIERS[spec.metier]?spec.metier:'commerce',since:Y0},phase:'turn',year:Y0,month:'Janvier',cash,liv:0,arch:key,p:{city:pp.city,sal:pp.sal,cap:pp.cap,couple:!!pp.couple},coef:coefOf(pp),goals:(goals||[]).filter(g=>GOALS[g]).slice(0,2),start:cash,ach:{},achNew:[],advRec:{},flair:0,city:pp.city,home:{type:'t2rp',own:false,since:Y0},onb:guided?1:null,buyHist:{},page:null,
     acc:{cto:{hold:{},cash:0},pea:{hold:{},cash:0,vers:0,open:null},av:{hold:{},cash:0,vers:0,open:null}},
     px:{...PX0},lastR:{},props:[],fut:{},
     idx:Object.fromEntries(Object.entries(BIENS).map(([k,b])=>[k,{price:b.price,rent:b.rent}])),
@@ -1010,12 +1010,24 @@ function newGame(spec,goals,guided){
 // coûts fixes (F, par an), CA possible par personne (cpp), coût d'un salarié (sc), volatilité (sd), risque de coup dur par an (f) et sa gravité (hs),
 // sensibilité au cycle (cyc), valorisation en multiple du CA (mult), salariés au départ (st0), ouverte aux investisseurs (vc).
 const DOMS={
-  logiciel:{n:'Logiciel',d:'une application vendue sur abonnement',cap:10000,ca0:40000,g:.45,v:.10,F:12000,cpp:120000,sc:70000,sd:.22,f:.10,hs:.35,cyc:.8,mult:3.5,st0:0,vc:true,el:1.2,mkS:1,mg:'−20 à +25 %',M:6,gR:.23,m0:.15,risk:'élevé',win:'Investir dans le produit et lever des fonds : la valeur vient de la croissance.',ex:{l:'Attaquer un nouveau pays',c:60000,m:.6,ca:0,Fx:10000,st:0},names:['Codalis','Nuvio','Logikar','Tessera']},
+  logiciel:{n:'Logiciel',d:'une application vendue sur abonnement',cap:10000,ca0:40000,g:.30,v:.10,F:12000,cpp:120000,sc:70000,sd:.15,f:.07,hs:.28,cyc:.8,mult:3.5,st0:0,vc:true,el:1.2,mkS:1,mg:'−20 à +25 %',M:5,gR:.2,m0:.15,risk:'élevé',win:'Investir dans le produit et lever des fonds : la valeur vient de la croissance.',ex:{l:'Attaquer un nouveau pays',c:60000,m:.6,ca:0,Fx:10000,st:0},names:['Codalis','Nuvio','Logikar','Tessera']},
   ecom:{n:'E-commerce',d:'une boutique en ligne',cap:15000,ca0:150000,g:.27,v:.65,F:15000,cpp:300000,sc:45000,sd:.18,f:.10,hs:.3,cyc:1.2,mult:1,st0:0,vc:true,el:2.5,mkS:1.2,mg:'≈ 5 %',M:2.8,gR:.16,m0:.08,risk:'élevé',win:'Le commercial paie, mais les clients comparent les prix : la marge est fine.',ex:{l:'Vendre dans un nouveau pays européen',c:30000,m:.6,ca:0,Fx:8000,st:0},names:['Panier Malin','Maison Brune','Atelier Volt','Comptoir Vert']},
-  resto:{n:'Restauration',d:'un restaurant',cap:60000,ca0:250000,g:.05,v:.28,F:40000,cpp:110000,sc:38000,sd:.10,f:.06,hs:.18,cyc:1.1,mult:.8,st0:2,el:3,mkS:.5,mg:'≈ 8 %',M:1.2,gR:.09,m0:.08,risk:'moyen',win:'Un restaurant plafonne vite : on grandit en ouvrant d’autres adresses.',ex:{l:'Ouvrir un autre restaurant',c:150000,m:1,ca:.8,Fx:40000,st:2},names:['La Table d’à côté','Le Comptoir','Chez Nous','L’Ardoise']},
-  conseil:{n:'Conseil',d:'un cabinet de conseil',cap:5000,ca0:90000,g:.12,v:.10,F:8000,cpp:160000,sc:75000,sd:.12,f:.05,hs:.25,cyc:.9,mult:1,st0:0,el:.8,mkS:.4,mg:'≈ 20 %',M:1.5,gR:.11,m0:.16,risk:'modéré',win:'Ton équipe est ta capacité : chaque consultant embauché ajoute du chiffre.',ex:{l:'Ouvrir un bureau dans une autre ville',c:40000,m:.7,ca:0,Fx:15000,st:0},names:['Cap Conseil','Boussole Partners','Arpège Conseil','Lumen']},
-  btp:{n:'Artisanat et BTP',d:'une entreprise du bâtiment',cap:20000,ca0:200000,g:.07,v:.36,F:15000,cpp:130000,sc:45000,sd:.10,f:.05,hs:.18,cyc:1.1,mult:.6,st0:1,el:2,mkS:.4,mg:'≈ 10 %',M:1.4,gR:.1,m0:.09,risk:'modéré',win:'Des équipes pour tenir les chantiers, des agences pour en trouver d’autres.',ex:{l:'Ouvrir une nouvelle agence',c:60000,m:.8,ca:.3,Fx:15000,st:1},names:['Bâti Nord','Les Compagnons','Atelier Pierre','Rénov’Plus']},
+  resto:{n:'Restauration',d:'un restaurant',cap:60000,ca0:250000,g:.065,v:.265,F:40000,cpp:110000,sc:38000,sd:.10,f:.06,hs:.18,cyc:1.1,mult:.8,st0:2,el:3,mkS:.5,mg:'≈ 8 %',M:1.2,gR:.09,m0:.08,risk:'moyen',win:'Un restaurant plafonne vite : on grandit en ouvrant d’autres adresses.',ex:{l:'Ouvrir un autre restaurant',c:150000,m:1,ca:.8,Fx:40000,st:2},names:['La Table d’à côté','Le Comptoir','Chez Nous','L’Ardoise']},
+  conseil:{n:'Conseil',d:'un cabinet de conseil',cap:5000,ca0:90000,g:.18,v:.10,F:8000,cpp:160000,sc:75000,sd:.12,f:.08,hs:.25,cyc:.9,mult:1,st0:0,el:.8,mkS:.4,mg:'≈ 20 %',M:1.5,gR:.11,m0:.16,risk:'modéré',win:'Ton équipe est ta capacité : chaque consultant embauché ajoute du chiffre.',ex:{l:'Ouvrir un bureau dans une autre ville',c:40000,m:.7,ca:0,Fx:15000,st:0},names:['Cap Conseil','Boussole Partners','Arpège Conseil','Lumen']},
+  btp:{n:'Artisanat et BTP',d:'une entreprise du bâtiment',cap:20000,ca0:200000,g:.105,v:.32,F:15000,cpp:130000,sc:45000,sd:.11,f:.07,hs:.18,cyc:1.1,mult:.75,st0:1,el:2,mkS:.4,mg:'≈ 10 %',M:1.4,gR:.1,m0:.09,risk:'modéré',win:'Des équipes pour tenir les chantiers, des agences pour en trouver d’autres.',ex:{l:'Ouvrir une nouvelle agence',c:60000,m:.8,ca:.3,Fx:15000,st:1},names:['Bâti Nord','Les Compagnons','Atelier Pierre','Rénov’Plus']},
 };
+// Ce que le monde fait à chaque domaine (4.1, fonction pure de l'économie de l'année m et de celle d'avant p) :
+// g = croissance en plus ou en moins, cm = coûts variables multipliés, t = phrase pour le joueur.
+function domWorld(dom,m,p,y){
+  const o={g:0,cm:1,t:''};if(!m||!p)return o;
+  if(dom==='btp'){const dc=m.credit-p.credit;o.g=clamp(-.05*dc-.012*(m.credit-3.5),-.08,.06);o.t=`le crédit immobilier à ${f1(m.credit)} %${Math.abs(dc)>=.3?(dc>0?' en hausse : moins de chantiers':' en baisse : les chantiers repartent'):''}`;}
+  if(dom==='resto'){o.cm=clamp(1+.025*(m.infl-2),.97,1.2);o.g=clamp(.01*(m.g-1.3),-.03,.03);o.t=`inflation à ${f1(m.infl)} %${m.infl>3?' : matières premières et salaires grignotent la marge':m.infl<1.5?' : les coûts restent sages':''}`;}
+  if(dom==='logiciel'&&S.th){let up=0,dn=0;S.th.forEach(T=>{const st=themeStage(T,y);if(T.ok&&(st==='adoption'||st==='bulle'))up++;if(st==='krach'||st==='echec')dn++;});
+    o.g=Math.min(.1,.07*up)-.07*Math.min(1,dn);o.t=up?'une révolution technologique décolle : les clients signent':dn?'une technologie a déçu : les budgets informatiques se resserrent':'pas de vague technologique en ce moment';}
+  if(dom==='ecom'){const d=p.oil?m.oil/p.oil-1:0;o.g=clamp(.015*(m.g-1.3)-.12*d,-.06,.04);o.t=`baril à ${Math.round(m.oil)} $${Math.abs(d)>.15?(d>0?' : livraisons plus chères, clients plus prudents':' : livraisons moins chères'):''}, croissance ${f1(m.g)} %`;}
+  if(dom==='conseil'){o.g=clamp(.02*(m.g-1.3),-.06,.04);o.t=`croissance ${f1(m.g)} % : ${m.g>2?'les entreprises investissent et consultent':m.g<0?'les budgets de conseil sont coupés en premier':'les budgets de conseil suivent l’économie'}`;}
+  return o;
+}
 const HITS={logiciel:['un gros client résilie son abonnement','un concurrent étranger casse les prix','une panne géante fait fuir des clients'],ecom:['un fournisseur lâche en pleine saison','la plateforme change ses règles et ton trafic s’effondre','un stock invendable à solder'],
   resto:['des travaux bloquent la rue pendant des mois','le chef part chez un concurrent','une mauvaise critique fait le tour des réseaux'],conseil:['ton plus gros client internalise la mission','un associé part avec deux clients','les budgets de conseil sont gelés'],
   btp:['un chantier tourne au litige','la hausse des matériaux mange les marges','un client fait faillite sans payer']};
@@ -1174,14 +1186,52 @@ const bizMkt=B=>{const D=DOMS[B.dom];return D.ca0*D.M*(1+(B.ex||0)*D.ex.m);};
 const bizRoom=(B,d)=>{const D=DOMS[B.dom],sh=B.ca/((B.dl||d)*bizMkt(B)),s0=1/D.M; // B.dl : l'indice des prix du dernier bilan (B.ca est en euros de ce moment-là)
   return clamp((1-sh)/(1-s0),.12,1.5);};
 const PHG={expansion:.03,surchauffe:.05,recession:-.08,crise:-.2,reprise:.03};
+// Métiers salariés (4.1) : progression (× la progression de ta fourchette), sensibilité au cycle (augmentations et licenciements),
+// plafond (salaire réel au plus « cap » fois celui de départ), stress (humeur par an), primes. Le monde décide lequel paie le mieux.
+const METIERS={
+  commerce:{n:'Commerce et vente',prog:1,cyc:1,cap:3.5,stress:0,idx:.8,bon:'cycle',d:'Des primes qui suivent l’économie : belles en expansion, maigres en récession.'},
+  finance:{n:'Finance',prog:1.05,cyc:1.6,cap:4,stress:-2,idx:.8,bon:'bourse',d:'Banque, assurance, gestion : primes liées à la Bourse, premier à trinquer en crise, et beaucoup de pression.'},
+  tech:{n:'Tech et données',prog:1,cyc:1.2,cap:4.5,stress:-.5,idx:.8,theme:true,d:'Les salaires s’envolent quand une révolution technologique décolle, et se tassent quand elle déçoit.'},
+  industrie:{n:'Industrie et énergie',prog:1.1,cyc:1.2,cap:3.5,stress:0,idx:1,oil:true,d:'Salaires indexés sur l’inflation par les accords de branche, mais sensibles au prix de l’énergie.'},
+  public:{n:'Service public',prog:.9,cyc:0,cap:3,stress:1,idx:.8,pens:.75,d:'Jamais licencié‧e, carrière lente et sereine, salaires gelés quand l’État doit faire des économies, retraite calculée sur tes derniers salaires.'},
+};
+// Les chiffres d'un métier, affichés avant de choisir.
+const metierFacts=k=>{const J=METIERS[k];return `Progression ×${String(J.prog).replace('.',',')} · licenciement en crise ${J.cyc?`×${String(J.cyc).replace('.',',')}`:'jamais'} · plafond ${String(J.cap).replace('.',',')} fois ton salaire de départ · ${J.stress<0?`stress (humeur ${String(J.stress).replace('.',',').replace('-','−')} par an)`:J.stress>0?`sérénité (humeur +${String(J.stress).replace('.',',')} par an)`:'humeur neutre'}${J.idx!==.8?` · salaire indexé à ${Math.round(J.idx*100)} % sur l’inflation`:''}${J.pens?` · retraite à ${Math.round(J.pens*100)} % du dernier salaire`:''}${J.bon==='bourse'?' · prime de 0 à 10 % selon la Bourse':J.bon==='cycle'?' · prime de 0 à 8 % selon l’économie':''}.`;};
+// Changer de métier depuis l'onglet Carrière (4.1) : salaire −15 % pour repartir, une fois tous les 5 ans.
+const canMetier=()=>!retired(S.year)&&!bizWork()&&S.me.chomY!==S.year&&jobAnc(S.year)>=5;
+function metierChange(k){if(!METIERS[k]||k===jobK())return 'Choisis un autre métier.';if(!canMetier())return 'Une reconversion demande d’avoir passé au moins 5 ans dans ton métier actuel.';
+  S.job={...S.job,k,since:S.year};raiseSal(.85);mood(-5,-3);logIt('Carrière',`Reconversion : ${METIERS[k].n.toLowerCase()}, salaire −15 % pour repartir.`);logBeat(`Une reconversion à ${age(S.year)} ans : ${METIERS[k].n.toLowerCase()}.`);return null;}
+const jobK=()=>S.job&&METIERS[S.job.k]?S.job.k:'commerce';
+const jobAnc=y=>Math.max(0,y-(S.job&&S.job.since!=null?S.job.since:Y0));
+const sal0=()=>(S.cust?+S.cust.sal||0:SALAIRES[(S.p||PRESETS.heritier).sal].m)*12;
+// Climat de l'emploi propre au métier, lu dans l'état connu du monde (fonction pure) : {adj, why}.
+function metierAdj(k){
+  const J=METIERS[k],w=S.w,wp=S.wPrev,base={expansion:.004,surchauffe:.012,recession:-.012,crise:-.025,reprise:0}[w.phase]||0;
+  let adj=base*J.cyc,why='';
+  if(k==='public'){adj=w.debt>120?-.01:.002;why=w.debt>120?`dette publique à ${Math.round(w.debt)} % : points d’indice gelés`:'';}
+  if(J.theme&&S.th){const y=S.year;let up=0,dn=0;S.th.forEach(T=>{const st=themeStage(T,y-1);if(T.ok&&(st==='adoption'||st==='bulle'))up++;if(st==='krach'||st==='echec')dn++;});
+    adj+=Math.min(.06,.04*up)-.03*Math.min(1,dn);why=up?'une révolution technologique décolle : les profils tech s’arrachent':dn?'une technologie a déçu : les recrutements tech ralentissent':'';}
+  if(J.oil&&wp&&wp.oil){const d=w.oil/wp.oil-1;adj+=clamp(-.4*d,-.04,.03);if(Math.abs(d)>.15)why=d>0?`baril à ${Math.round(w.oil)} $ : l’industrie serre les coûts`:'énergie moins chère : l’industrie respire';}
+  if(J.cyc>1&&(w.phase==='crise'||w.phase==='recession'))why=why||'ton secteur est parmi les premiers touchés';
+  return {adj,why};
+}
+// Prime de janvier (finance : selon la Bourse de l'an dernier ; commerce : selon l'économie), en fraction du salaire.
+function bonusRate(k){
+  const J=METIERS[k];if(J.bon==='bourse'){const r=S.lastR&&S.lastR.tracker!=null?S.lastR.tracker:0;return clamp(.25*r,0,.1);}
+  if(J.bon==='cycle')return {expansion:.05,surchauffe:.08,reprise:.03,recession:.01,crise:0}[S.w.phase]||0;return 0;
+}
+// Le métier vers lequel le monde du moment pousse (fonction pure) : le meilleur climat, hors métier actuel.
+function recoMetier(){const k0=jobK();return Object.keys(METIERS).filter(k=>k!==k0).sort((a,b)=>(metierAdj(b).adj+.01*METIERS[b].prog)-(metierAdj(a).adj+.01*METIERS[a].prog))[0];}
+// Indemnité de licenciement (salaire mensuel × ¼ par année d'ancienneté jusqu'à 10 ans, ⅓ au-delà), au moins 3 mois en plan social.
+const indemLic=y=>{const a=jobAnc(y),m=S.revenu/12;return m*Math.max(3,.25*Math.min(a,10)+(1/3)*Math.max(0,a-10));};
 const budOf=B=>B.role==='own'?{...BUD0,...(B.bud||{})}:BUD0;
 // Le calcul d'une année, sans rien modifier : o = {phase, z (aléa, en écarts-types), hit (coup dur), infl (inflation de l'année, en fraction)}.
 function bizCalc(B,o,bud){
   const D=DOMS[B.dom],d=S.defl,y=S.year,ag=y-B.born,first=!B.hist.length&&B.role==='own',bu=bud||budOf(B),own=B.role==='own';
   const room=bizRoom(B,d),K=B.K??.25,cf=clamp(1+.6*(K-.25),.8,1.3),vf=clamp(1-.5*(K-.25),.75,1.15),gm=m=>.55*Math.sqrt(Math.max(0,m))*D.mkS*clamp(room,.3,1);
   const staff=own?B.staff:Math.max(B.staff,Math.ceil(B.ca*1.1/(D.cpp*d))-1);
-  const ph=(PHG[o.phase]||0)*D.cyc;
-  let g=first?o.z*D.sd*.5:D.g*room+ph+o.z*D.sd+(B.hired===y?.06:0);
+  const ph=(PHG[o.phase]||0)*D.cyc,dw=domWorld(B.dom,o.m,o.p,y);
+  let g=first?o.z*D.sd*.5:D.g*room+ph+dw.g+o.z*D.sd+(B.hired===y?.06:0);
   if(own)g+=gm(bu.mk)-gm(.05);
   if(o.hit)g-=D.hs;
   const pm=own?Math.pow((1+bu.px)/(1+(B.pxA||0)),1-D.el):1;
@@ -1189,7 +1239,7 @@ function bizCalc(B,o,bud){
   const capa=D.cpp*cf*(staff+1)*d*(1+(own?bu.px:0)); // capacité exprimée en CA, au prix pratiqué
   if(ca>capa)ca=capa+(ca-capa)*.15;
   ca=Math.max(B.ca*.3,ca);
-  const vol=ca/(1+(own?bu.px:0)),cv=Math.max(0,D.v-.1)*vf*vol,mk=bu.mk*ca,pr=bu.pr*ca,fixe=(D.F*(1+.1*staff)+(B.Fx||0))*d,team=staff*D.sc*d;
+  const vol=ca/(1+(own?bu.px:0)),cv=Math.max(0,D.v-.1)*vf*dw.cm*vol,mk=bu.mk*ca,pr=bu.pr*ca,fixe=(D.F*(1+.1*staff)+(B.Fx||0))*d,team=staff*D.sc*d;
   const intr=B.debt*(S.w.credit+2)/100,burn=B.burn&&ag<8?B.burn*ca:0,pay=own?B.payV*1.45:0;
   const ops=cv+mk+pr+fixe+team+intr+burn,ebit=ca-ops-pay,tax=ebit>0?ebit*.25:0,res=ebit-tax,rep=Math.min(B.debt,B.debt0/5);
   const tre=B.tre+res-rep,gr=first?0:ca/B.ca-1;
@@ -1201,7 +1251,7 @@ function bizCalc(B,o,bud){
   return {ca,g:gr,cv,mk,pr,fixe,team,intr,burn,pay,ops,tax,res,rep,tre,val,staff,capa,first,room,g3,mg,fg,fm,fk,mult};
 }
 // Prévisionnel : l'économie de l'an dernier continue, aucun aléa ni coup dur, inflation de l'an dernier.
-const bizForecast=bud=>bizCalc(S.biz,{phase:S.w.phase,z:0,hit:false,infl:S.w.infl/100},bud);
+const bizForecast=bud=>bizCalc(S.biz,{phase:S.w.phase,z:0,hit:false,infl:S.w.infl/100,m:S.w,p:S.wPrev},bud);
 // L'année de la boîte, au 31 décembre : la même formule avec l'économie réelle, un aléa et peut-être un coup dur
 // (risque ×2 en crise, ×1,4 en récession, ×0,6 après 5 ans). Deux ans de suite à découvert, ou un trou de plus d'un quart
 // du CA : dépôt de bilan. Le bilan garde le prévisionnel et l'écart, expliqué (cycle, coup dur, aléas).
@@ -1210,9 +1260,9 @@ function bizYear(y,f,b){
   const B=S.biz,D=DOMS[B.dom],ag=y-B.born,first=!B.hist.length&&B.role==='own',own=B.role==='own';
   const z=gauss(),hit=!first&&rnd()<D.f*(f.phase==='crise'?2:f.phase==='recession'?1.4:1)*(ag<5?1:ag<10?.6:.35);
   const fc=own?bizForecast():null,bu=budOf(B);
-  const R=bizCalc(B,{phase:f.phase,z,hit,infl:f.mac.infl/100});
+  const R=bizCalc(B,{phase:f.phase,z,hit,infl:f.mac.infl/100,m:f.mac,p:S.w});
   if(own&&fc){ // l'écart de CA, décomposé : cycle (économie réelle au lieu de celle supposée), coup dur, aléas
-    const cyc=bizCalc(B,{phase:f.phase,z:0,hit:false,infl:f.mac.infl/100}).ca-fc.ca,hd=hit?R.ca-bizCalc(B,{phase:f.phase,z,hit:false,infl:f.mac.infl/100}).ca:0;
+    const cyc=bizCalc(B,{phase:f.phase,z:0,hit:false,infl:f.mac.infl/100,m:f.mac,p:S.w}).ca-fc.ca,hd=hit?R.ca-bizCalc(B,{phase:f.phase,z,hit:false,infl:f.mac.infl/100,m:f.mac,p:S.w}).ca:0;
     b.biz={name:B.name,fc,R,why:{cyc,hit:hd,alea:R.ca-fc.ca-cyc-hd},hitT:hit?pick(HITS[B.dom]):null};
   }
   B.staff=R.staff;B.debt-=R.rep;B.tre=R.tre;B.ca=R.ca;B.val=R.val;B.exB=0;B.dl=S.defl;B.vm={g3:R.g3,mg:R.mg,fg:R.fg,fm:R.fm,fk:R.fk,mult:R.mult};
@@ -1287,8 +1337,10 @@ const rpOf=()=>S.props.find(isRP);
 const housingOut=()=>{const rp=rpOf();if(rp)return S.idx[rp.type].rent*.15+loanAnn(rp);return homeCost();};
 // Ce qu'il reste à mettre de côté chaque année (négatif : on puise dans le patrimoine).
 // Ce qu'un retraité puise cette année, en anticipant le premier départ et l'arrivée de la pension après une retraite anticipée.
-const besoinYear=()=>{if(!retired(S.year))return 0;let b=S.me.pension?S.me.besoin:S.revenu*S.me.gap;if(S.me.early&&age(S.year)>=S.pol.ageLegal&&!S.me.pension62)b*=.5;return b;};
-const pensionYear=()=>S.me.pension?S.revenu:S.revenu*.6;
+const besoinYear=()=>{if(!retired(S.year))return 0;let b=S.me.pension?S.me.besoin:S.revenu*Math.max(0,S.me.gap-(pensR()-.6));if(S.me.early&&age(S.year)>=S.pol.ageLegal&&!S.me.pension62)b*=.5;return b;};
+// Taux de pension : 60 %, 75 % dans le service public (4.1, calculée sur les derniers salaires) ; le prélèvement sur le patrimoine baisse d'autant.
+const pensR=()=>(!bizWork()&&METIERS[jobK()].pens)||.6;
+const pensionYear=()=>S.me.pension?S.revenu:S.revenu*pensR();
 const yearlySave=()=>{const base=retired(S.year)?-besoinYear():epargneYear();return base+refRent()+carRef()-housingOut()-carCost()-kidsCost()-debtCost()-famCost();};
 const monthlySpend=()=>Math.max(500*S.defl,(retired(S.year)?pensionYear()+besoinYear():foyerRev()-epargneYear())/12-(refRent()+carRef())/12+(housingOut()+carCost()+kidsCost()+debtCost()+famCost())/12);
 const coussin=()=>(Math.max(0,S.cash)+S.liv)/monthlySpend();
@@ -1986,8 +2038,11 @@ const LIFE={
     choices:[{id:'vendre',label:'Tout vendre pour retrouver le sommeil',desc:'Toutes tes actions et fonds actions sont vendus, humeur en hausse'},{id:'tenir',label:'Tenir bon',desc:'Tu ne vends rien, mais ton moral s’effondre encore'}]}),
     act(c){if(c==='vendre'){const r=sellEverywhere(EQUITY);S.flags.panicSold=true;mood(10,0);return {msg:`Tu vends ${fmt(r.t)} d’actions${r.tax>0.5?` (impôt ${fmt(r.tax)})`:''}. Dans le PEA et l’assurance-vie, l’argent reste en liquidités dans l’enveloppe.`};}mood(-12,0);return {msg:'Tu serres les dents.'};}},
   licenciement:{view:()=>({kicker:'Emploi',title:V('L:licenciement',['Ton entreprise supprime ton poste','Plan social : ton nom est sur la liste','Convoqué‧e aux ressources humaines']),body:V('L:licenciement',[`La crise frappe ton secteur. Tu as droit à une indemnité et au chômage, mais tu n’épargneras rien cette année.`,'La direction coupe dans les effectifs. Une indemnité, le chômage, et une année sans épargne.','Un entretien de dix minutes, une enveloppe, un badge rendu. Cette année, pas d’épargne.']),
-    choices:[{id:'chercher',label:'Retrouver vite un poste équivalent',desc:`Indemnité de ${fmt(S.revenu*.5)}, humeur en baisse`},{id:'formation',label:'Te reconvertir pendant un an',desc:`Indemnité de ${fmt(S.revenu*.25)}, salaire +10 % ensuite, humeur en hausse`}]}),
-    act(c){S.me.chomY=S.year;const ind=S.revenu*(c==='chercher'?.5:.25);ext(ind);if(c==='formation'){raiseSal(1.1);mood(5,0);}else mood(-10,-4);return {msg:`Tu touches ${fmt(ind)} d’indemnité. Pas d’épargne cette année.`};}},
+    choices:(()=>{const y=S.year,a=jobAnc(y),ind=indemLic(y),cr=S.w.phase==='crise',rk=recoMetier();return [{id:'chercher',label:'Retrouver vite un poste équivalent',desc:`Indemnité légale de ${fmt(ind)} (${a} an${a>1?'s':''} d’ancienneté)${cr?', nouveau salaire 5 % plus bas en pleine crise':', même salaire chez un autre employeur'}, humeur en baisse`},
+      {id:'formation',label:`Te reconvertir : ${METIERS[rk].n.toLowerCase()}`,desc:`Indemnité de ${fmt(ind)}, salaire −8 % pour repartir, puis la carrière de ce métier (progression ×${String(METIERS[rk].prog).replace('.',',')}, plafond ×${String(METIERS[rk].cap).replace('.',',')}), humeur en hausse`}];})()}),
+    act(c){const y=S.year,ind=indemLic(y),rk=recoMetier();S.me.chomY=y;ext(ind);
+      if(c==='formation'){S.job={...S.job,k:rk,since:y};raiseSal(.92);mood(5,0);logIt('Carrière',`Reconversion : ${METIERS[rk].n.toLowerCase()}.`);return {msg:`Tu touches ${fmt(ind)} d’indemnité et tu te reconvertis : ${METIERS[rk].n.toLowerCase()}. Pas d’épargne cette année.`};}
+      S.job={...S.job,k:jobK(),since:y};if(S.w.phase==='crise')raiseSal(.95);mood(-10,-4);return {msg:`Tu touches ${fmt(ind)} d’indemnité légale. Pas d’épargne cette année, puis un nouveau poste${S.w.phase==='crise'?', 5 % moins payé':''}.`};}},
   startupJob:{can:()=>!S.biz&&!retired(S.year)&&age(S.year)>=27&&age(S.year)<=50,view:()=>{const n=S.life&&S.life.sname||'Orbital';return {kicker:'Carrière',title:`${n} veut te recruter`,
     body:`Une jeune pousse du logiciel en pleine croissance (${fmt(1.5e6*S.defl)} de chiffre d’affaires, 12 salariés) te propose un poste. Salaire 20 % plus bas, mais 1 % du capital, acquis en quatre ans. Si elle réussit, ces actions peuvent valoir une fortune ; si elle échoue, rien.`,
     choices:[{id:'oui',label:'Rejoindre la start-up',desc:`Salaire −20 % (${fmt(S.revenu*.2)} de moins par an), 1 % du capital en 4 ans`},{id:'non',label:'Rester à ton poste',desc:'La sécurité'}]};},
@@ -2052,27 +2107,27 @@ const LIFE={
   fire:{view:()=>{const f=finLiquid();return {kicker:'Indépendance financière',title:'Tu pourrais arrêter de travailler',body:`Ton épargne financière (${fmt(f)}) couvre 30 ans de dépenses. Sans salaire, il faudra y puiser environ ${fmt(baseSal()*.5)} par an jusqu’à ta retraite légale (${S.pol.ageLegal} ans aujourd’hui), puis deux fois moins une fois ta pension versée.`,
     choices:[{id:'stop',label:`Arrêter maintenant (${age(S.year)} ans)`,desc:'Humeur en forte hausse, plus aucune épargne'},{id:'non',label:'Continuer à travailler',desc:'Tu repasseras la question plus tard'}]};},
     act(c){if(c==='stop'){bizRetire();S.me.retireYear=S.year;S.me.gap=.5;S.me.early=true;mood(15,5);if(age(S.year)<60)unlock('libre');return {msg:`Tu quittes le salariat à ${age(S.year)} ans.`};}return {msg:'Tu continues à travailler.'};}},
-  retraite:{view:()=>{const opts=retireOpts();return {kicker:'Retraite',title:'Quand veux-tu arrêter de travailler ?',body:`L’âge légal est aujourd’hui de ${S.pol.ageLegal} ans. Une fois à la retraite, ton salaire est remplacé par une pension à 60 %. Pour garder ton train de vie, tu devras puiser chaque année dans ton patrimoine. Partir avant l’âge légal coûte une décote.`,
+  retraite:{view:()=>{const opts=retireOpts();return {kicker:'Retraite',title:'Quand veux-tu arrêter de travailler ?',body:`L’âge légal est aujourd’hui de ${S.pol.ageLegal} ans. Une fois à la retraite, ton salaire est remplacé par une pension à ${Math.round(pensR()*100)} %. Pour garder ton train de vie, tu devras puiser chaque année dans ton patrimoine. Partir avant l’âge légal coûte une décote.`,
     choices:opts.map(o=>({id:String(o.y),label:o.y===S.year?`Partir maintenant (${age(o.y)} ans)`:`Partir en ${o.y} (${age(o.y)} ans)`,desc:`Prélèvement de ${pc0(o.gap)} de ton dernier salaire par an${o.dh>0?', humeur en hausse':o.dh<0?', humeur en baisse':''}`}))};},
     act(c){const o=retireOpts().find(x=>String(x.y)===c);S.me.retireYear=o.y;S.me.gap=o.gap;mood(o.dh,0);return {msg:`Départ à la retraite prévu en ${o.y}, à ${age(o.y)} ans.`};}},
   // ----- opportunités (4.0) : des choix d'ambition et d'argent, pour qu'aucune année ne soit vide -----
   nego:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=23&&age(S.year)<60,view:()=>({kicker:'Carrière',title:V('L:nego',['Ton entretien annuel','Le moment de demander une augmentation','Ton manager te reçoit pour ton bilan']),body:V('L:nego',['Ton année a été bonne, et ton manager le sait. Il te demande ce que tu attends pour l’an prochain.','Bilan de fin d’année : objectifs atteints. La porte est ouverte, à toi de dire ton prix.','Ton manager a une enveloppe d’augmentations à répartir. Ceux qui ne demandent rien n’ont souvent rien.'])+(['crise','recession'].includes(S.w.phase)?' Mais l’économie va mal : les budgets sont serrés.':''),
-    choices:[{id:'rien',label:'Ne rien demander',desc:'Tu gardes l’augmentation prévue, sans risque'},{id:'petit',label:'Demander 3 %',desc:'Ça passe le plus souvent'},{id:'gros',label:'Demander 8 %, une offre concurrente en main',desc:'Ça passe ou ça casse'}]}),
+    choices:[{id:'rien',label:'Ne rien demander',desc:'Tu gardes l’augmentation prévue, sans risque'},{id:'petit',label:'Demander 3 %',desc:`Accordé ${(['recession','crise'].includes(S.w.phase))?'une fois sur trois en ce moment':'sept fois sur dix'} ; sinon humeur −3`},{id:'gros',label:'Demander 8 %, une offre concurrente en main',desc:`Accordé ${(['recession','crise'].includes(S.w.phase))?'environ une fois sur sept en ce moment':'un peu moins d’une fois sur deux'} ; sinon humeur −7 et couple −2`}]}),
     act(c){const bad=['crise','recession'].includes(S.w.phase);if(c==='rien'){mood(1,0);return {msg:'Tu ne demandes rien. Rien ne change.'};}
       if(c==='petit'){if(oppLuck('nego')<(bad?.35:.7)){raiseSal(1.03);mood(4,0);return {msg:'Accordé : +3 % sur ta fiche de paie.'};}mood(-3,0);return {msg:'« Pas cette année. » Tu repars bredouille.'};}
-      if(oppLuck('nego')<(bad?.1:.35)){raiseSal(1.08);mood(8,0);return {msg:'Ton patron s’aligne : +8 %. Bien joué.',bio:`Une augmentation de 8 % arrachée à ${age(S.year)} ans.`};}
+      if(oppLuck('nego')<(bad?.15:.45)){raiseSal(1.08);mood(8,0);return {msg:'Ton patron s’aligne : +8 %. Bien joué.',bio:`Une augmentation de 8 % arrachée à ${age(S.year)} ans.`};}
       mood(-7,-2);return {msg:'Refusé, et ton manager l’a mal pris. L’ambiance au bureau se tend.'};}},
-  formation:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=24&&age(S.year)<=45,view:()=>{const c=Math.round(9000*S.defl/100)*100;return {kicker:'Carrière',title:V('L:formation',['Un diplôme en cours du soir','Reprendre les études ?','Une formation qui ouvre des portes']),body:V('L:formation',[`Un master exécutif en finance, le soir et le samedi pendant deux ans. Coût : ${fmt(c)}. À la sortie, les postes mieux payés s’ouvrent.`,`Ton entreprise ne finance pas, mais une certification reconnue coûte ${fmt(c)} et prend deux ans de soirées.`,`${ami()} te parle de sa formation : deux ans difficiles, puis 10 % de salaire en plus. Coût : ${fmt(c)}.`]),
-    choices:[{id:'oui',label:'M’inscrire',desc:`${fmt(c)} tout de suite, humeur et couple en baisse, salaire +10 %`},{id:'non',label:'Pas maintenant',desc:'Tu gardes ton temps et ton argent'}]};},
-    act(c){if(c!=='oui')return {msg:'Pas maintenant. Tes soirées restent à toi.'};const x=Math.round(9000*S.defl/100)*100;raiseSal(1.10);mood(-10,-8);return {msg:`Deux ans de soirées, et un salaire en hausse de 10 %.`+spend(x,true),bio:`Un diplôme en cours du soir à ${age(S.year)} ans.`};}},
-  offre:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=26&&age(S.year)<=55,view:()=>({kicker:'Carrière',title:V('L:offre',['Un concurrent veut te débaucher','Une offre que tu n’attendais pas','On te fait les yeux doux']),body:V('L:offre',['Une entreprise concurrente t’offre 10 % de plus pour le même métier. Il faudrait tout reprendre à zéro : nouveaux collègues, période d’essai.','Un ancien collègue te recommande chez son employeur : 10 % de plus, mais une équipe à conquérir.','Le concurrent d’en face recrute et pense à toi : 10 % de plus, plus de pression.']),
-    choices:[{id:'oui',label:'Accepter l’offre',desc:'Salaire +10 %, humeur en baisse cette année'},{id:'contre',label:'Négocier une contre-offre',desc:'Ton patron s’aligne… ou te laisse filer'},{id:'non',label:'Rester',desc:'Tu restes où tu es'}]}),
-    act(c){if(c==='oui'){raiseSal(1.10);mood(-6,-3);return {msg:'Nouveau poste, +10 %. Tout est à prouver.',bio:`Un nouvel employeur à ${age(S.year)} ans, 10 % mieux payé.`};}
+  formation:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=24&&age(S.year)<=45,view:()=>{const c=Math.round(9000*S.defl/100)*100;return {kicker:'Carrière',title:V('L:formation',['Un diplôme en cours du soir','Reprendre les études ?','Une formation qui ouvre des portes']),body:V('L:formation',[`Un master exécutif en finance, le soir et le samedi pendant deux ans. Coût : ${fmt(c)}. À la sortie, les postes mieux payés s’ouvrent.`,`Ton entreprise ne finance pas, mais une certification reconnue coûte ${fmt(c)} et prend deux ans de soirées.`,`${ami()} te parle de sa formation : deux ans difficiles, puis 10 % de salaire en plus et une carrière 30 % plus rapide. Coût : ${fmt(c)}.`]),
+    choices:[{id:'oui',label:'M’inscrire',desc:`${fmt(c)} tout de suite, humeur et couple en baisse, salaire +10 %, progression de carrière +30 %`},{id:'non',label:'Pas maintenant',desc:'Tu gardes ton temps et ton argent'}]};},
+    act(c){if(c!=='oui')return {msg:'Pas maintenant. Tes soirées restent à toi.'};const x=Math.round(9000*S.defl/100)*100;raiseSal(1.10);mood(-10,-4);S.job={...(S.job||{k:jobK(),since:Y0}),fb:(S.job&&S.job.fb||0)+.3};return {msg:`Deux ans de soirées, un salaire en hausse de 10 % et une carrière 30 % plus rapide.`+spend(x,true),bio:`Un diplôme en cours du soir à ${age(S.year)} ans.`};}},
+  offre:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=26&&age(S.year)<=55,view:()=>({kicker:'Carrière',title:V('L:offre',['Un concurrent veut te débaucher','Une offre que tu n’attendais pas','On te fait les yeux doux']),body:V('L:offre',['Une entreprise concurrente t’offre 12 % de plus pour le même métier. Il faudrait tout reprendre à zéro : nouveaux collègues, période d’essai.','Un ancien collègue te recommande chez son employeur : 12 % de plus, mais une équipe à conquérir.','Le concurrent d’en face recrute et pense à toi : 12 % de plus, plus de pression.']),
+    choices:[{id:'oui',label:'Accepter l’offre',desc:'Salaire +12 %, humeur en baisse cette année'},{id:'contre',label:'Négocier une contre-offre',desc:'Ton patron s’aligne… ou te laisse filer'},{id:'non',label:'Rester',desc:'Tu restes où tu es'}]}),
+    act(c){if(c==='oui'){raiseSal(1.12);mood(-8,-3);S.job={...S.job,k:jobK(),since:S.year};return {msg:'Nouveau poste, +12 %. Tout est à prouver.',bio:`Un nouvel employeur à ${age(S.year)} ans, 12 % mieux payé.`};}
       if(c==='contre'){if(oppLuck('contre')<.5){raiseSal(1.05);mood(3,0);return {msg:'Ton patron ne veut pas te perdre : +5 % pour rester.'};}mood(-5,0);return {msg:'Ton patron refuse de s’aligner, et l’offre a expiré entre-temps. Ambiance glaciale.'};}
       mood(2,1);return {msg:'Tu restes. La fidélité a du bon.'};}},
-  mission:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=25&&age(S.year)<62,view:()=>{const a=Math.round(.15*S.revenu/100)*100;return {kicker:'Argent',title:V('L:mission',['Une mission en freelance','Des soirées bien payées','Un client te veut, toi']),body:V('L:mission',[`Un ancien client te propose une mission le soir et le week-end pendant trois mois : ${fmt(a)} nets d’impôts.`,`${ami()} cherche un renfort pour un projet urgent : trois mois de soirées, ${fmt(a)} pour toi.`,`Une PME a besoin de tes compétences pour un audit ponctuel : ${fmt(a)}, payés à la fin, mais tes week-ends y passent.`]),
+  mission:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&age(S.year)>=25&&age(S.year)<62,view:()=>{const a=Math.round(.2*S.revenu/100)*100;return {kicker:'Argent',title:V('L:mission',['Une mission en freelance','Des soirées bien payées','Un client te veut, toi']),body:V('L:mission',[`Un ancien client te propose une mission le soir et le week-end pendant trois mois : ${fmt(a)} nets d’impôts.`,`${ami()} cherche un renfort pour un projet urgent : trois mois de soirées, ${fmt(a)} pour toi.`,`Une PME a besoin de tes compétences pour un audit ponctuel : ${fmt(a)}, payés à la fin, mais tes week-ends y passent.`]),
     choices:[{id:'oui',label:'Accepter',desc:`+${fmt(a)} sur ton compte, humeur et couple en baisse`},{id:'non',label:'Refuser',desc:'Tes week-ends restent à toi'}]};},
-    act(c){if(c!=='oui'){mood(2,2);return {msg:'Tu refuses. Tes week-ends restent à toi.'};}const a=Math.round(.15*S.revenu/100)*100;ext(a);mood(-9,-7);return {msg:`${fmt(a)} de plus sur ton compte courant. À toi de les placer.`};}},
+    act(c){if(c!=='oui'){mood(2,2);return {msg:'Tu refuses. Tes week-ends restent à toi.'};}const a=Math.round(.2*S.revenu/100)*100;ext(a);mood(-9,-3);return {msg:`${fmt(a)} de plus sur ton compte courant. À toi de les placer.`};}},
   prime:{opp:1,can:()=>!retired(S.year)&&!bizWork()&&S.year>Y0,view:()=>{const a=Math.round(S.revenu/12/100)*100;return {kicker:'Argent',title:V('L:prime',['Une prime exceptionnelle','Un mois de salaire en plus','L’entreprise partage ses bénéfices']),body:V('L:prime',[`Ton entreprise a battu ses records : ${fmt(a)} de prime pour toi. Que fais-tu de cet argent ?`,`Intéressement record cette année : ${fmt(a)} tombent sur ton compte.`,`Ton travail sur le grand dossier de l’année est récompensé : ${fmt(a)} de prime.`]),
     choices:[{id:'garder',label:'Tout mettre de côté',desc:`+${fmt(a)} sur ton compte, à placer`},{id:'moitie',label:'Moitié plaisir, moitié épargne',desc:`+${fmt(a/2)}, humeur en hausse`},{id:'plaisir',label:'Tout pour se faire plaisir',desc:'Humeur et couple en forte hausse'}]};},
     act(c){const a=Math.round(S.revenu/12/100)*100;if(c==='garder'){ext(a);return {msg:`${fmt(a)} arrivent sur ton compte courant. Pense à les placer.`};}
@@ -2541,7 +2596,7 @@ const CHW={startupJob:[1.2,1,.4,0,0],diner:[1.2,1,.6,.3,0],promo:[1.5,1,.4,0,0],
 let lifeTid=null;
 // Une opportunité au hasard (carrière, argent), pas deux fois de suite la même, chacune un nombre limité de fois.
 function pickOpp(){
-  const count=id=>S.usedLife.filter(x=>x===id).length,recent=S.usedLife.slice(-3),cap={nego:4,formation:1,offre:2,mission:3,prime:5},w={nego:1.4,formation:1,offre:1,mission:1,prime:1.2};
+  const count=id=>S.usedLife.filter(x=>x===id).length,recent=S.usedLife.slice(-3),cap={nego:4,formation:1,offre:3,mission:5,prime:5},w={nego:1.4,formation:1,offre:1,mission:1,prime:1.2};
   const el=Object.keys(cap).filter(id=>!recent.includes(id)&&count(id)<cap[id]&&LIFE[id].can()).map(id=>({id,w:w[id]}));
   if(!el.length)return null;const tot=el.reduce((a,x)=>a+x.w,0);let r=hash01(`${S.wseed||0}:${S.year}:oppw`)*tot;for(const x of el){r-=x.w;if(r<=0)return x.id;}return el[el.length-1].id;
 }
@@ -2554,7 +2609,7 @@ function pickLife(crash){
   if(S.me.retireYear==null&&y>=AY(43)&&y<AY(62)&&(!S.flags.fireAsked||y-S.flags.fireAsked>=5)&&finLiquid()>=30*baseSal()*(1+pRatio())*.5){S.flags.fireAsked=y;return 'fire';}
   const count=id=>S.usedLife.filter(x=>x===id).length;
   if(crash){if(S.me.humeur<35)return 'panique';if(P()&&count('weekend')<2&&rnd()<.7)return 'weekend';}
-  if(['crise','recession'].includes(f.phase)&&!retired(y)&&!bizBoss()&&y-(S.me.chomY||0)>5&&rnd()<(f.phase==='crise'?.15:.07))return 'licenciement';
+  if(['crise','recession'].includes(f.phase)&&!retired(y)&&!bizBoss()&&y-(S.me.chomY||0)>5&&rnd()<(f.phase==='crise'?.15:.07)*METIERS[jobK()].cyc)return 'licenciement';
   if(y===Y0)return null;
   // logement : chez les parents à 30 ans, ou trop petit depuis un an (au plus tous les deux ans)
   if(!retired(y)&&S.home){
@@ -2584,11 +2639,15 @@ function startTurn(y){
   S.shockEur=0;
   const defJ=defisTick();
   // Augmentation négociée en janvier : 80 % de l'inflation de l'an dernier + carrière + climat de l'emploi (gel en récession et en crise).
-  if(y>Y0&&!retired(y)){const A=prof(),adj={expansion:.004,surchauffe:.012,recession:-.012,crise:-.025,reprise:0}[S.w.phase];
-    S.me.raise=Math.max(0,.8*S.w.infl/100+(age(y)<45?A.g[0]+(cityOf().g||0):A.g[1])+adj);
+  if(y>Y0&&!retired(y)){const A=prof(),J=METIERS[jobK()],ma=metierAdj(jobK()),adj=ma.adj;S.me.why=ma.why;
+    // 4.1 : la progression de carrière dépend du métier, et s'arrête au plafond du métier (salaire réel).
+    let car=(age(y)<45?A.g[0]+(cityOf().g||0):A.g[1])*J.prog*(1+(S.job&&S.job.fb||0));if(baseSal()/S.defl>=J.cap*sal0())car=Math.min(car,0);
+    S.me.raise=Math.max(0,J.idx*S.w.infl/100+car+adj);
     if(bizWork()&&S.salRef!=null){S.salRef*=1+S.me.raise;if(S.biz.role==='own'){bizPay(S.biz.pay);S.me.raise=null;}else S.revenu=Math.round(.8*S.salRef);}
     else S.revenu*=1+S.me.raise;
-    if(!bizWork()&&rankOf()===0&&age(y)>=25&&rnd()<.3){S.me.rank=1;S.revenu*=1.08;S.me.promoY=y;}}else S.me.raise=null;
+    if(!bizWork()&&rankOf()===0&&age(y)>=25&&rnd()<.3){S.me.rank=1;S.revenu*=1.08;S.me.promoY=y;}
+    // Prime de janvier (4.1) : versée sur le compte, selon le métier et l'année écoulée.
+    S.me.bonus=null;if(!bizWork()&&S.me.chomY!==y-1){const br=bonusRate(jobK());if(br>0.001){const a=Math.round(S.revenu*br);ext(a);S.me.bonus={y,a,r:br};}}}else S.me.raise=null;
   THEMES.forEach((id,i)=>{if(themeStage(S.th[i],y)==='lancement'){S.px[id]=100;S.ph[id]=[100];if(S.pxPrev)S.pxPrev[id]=null;}});
   const id=pickEvent(y,f);let d=null;
   if(id){d=EVT[id];const p=d.make(y,f)||{};S.event={id,p,answered:false,result:null};S.usedFut.push(id);}else S.event=null;
@@ -2613,6 +2672,8 @@ function startTurn(y){
   S.page={head,imp,spent:0,notes:[]};S.page.notes=makeNotes(y,head,imp);
   if(defJ.length){const w=defJ.filter(d=>d.ok).length;S.page.notes.splice(1,0,{i:'argent',t:`Défis du chapitre passé : ${w} sur ${defJ.length} réussi${w>1?'s':''}${w?` (${defJ.filter(d=>d.ok).map(d=>DEFIS[d.id].n.toLowerCase()).join(', ')}), soit +${pc0(w*DEFI_BONUS)} de score`:''}.`});if(w)logBeat(`${w} défi${w>1?'s':''} relevé${w>1?'s':''} sur ce chapitre.`);}
   if(y>Y0&&S.plans&&Object.keys(S.plans).length){const r=runPlans();if(r.length)S.page.notes.splice(1,0,{i:'piece',t:`Mes versements automatiques : ${r.join(' ; ')}.`});}
+  if(S.me.bonus&&S.me.bonus.y===y)S.page.notes.splice(1,0,{i:'argent',t:`Ma prime de janvier : ${fmt(S.me.bonus.a)} (${pc0(S.me.bonus.r)} de mon salaire), virée sur mon compte.`});
+  if(S.me.why&&!retired(y)&&!bizWork())S.page.notes.splice(1,0,{i:'journal',t:`Dans mon métier (${METIERS[jobK()].n.toLowerCase()}) : ${S.me.why}.`});
   if(S.me.promoY===y){S.page.notes.splice(1,0,{i:'argent',t:'On me nomme manager : une équipe à moi, et 8 % de plus sur ma fiche de paie.'});logBeat(`Nommé‧e manager à ${age(y)} ans.`);}
   if(S.story)storyYear(y,f,d);
   save();
@@ -2817,7 +2878,7 @@ function simulateYear(y){
   if(S.flags.pretAmi&&S.flags.pretAmi.y===y){ext(S.flags.pretAmi.a);b.notes.push(`Ton ami te rembourse ${fmt(S.flags.pretAmi.a)}.`);S.flags.pretAmi=null;}
   const ret=retired(y);
   if(ret){
-    if(!S.me.pension){S.me.pension=true;S.me.besoin=S.revenu*S.me.gap;S.revenu*=0.6;b.notes.push(`Tu prends ta retraite à ${age(y)} ans. Il faudra puiser ${fmt(S.me.besoin)} par an dans ton patrimoine.`);}
+    if(!S.me.pension){S.me.pension=true;S.me.besoin=S.revenu*Math.max(0,S.me.gap-(pensR()-.6));S.revenu*=pensR();b.notes.push(`Tu prends ta retraite à ${age(y)} ans. Il faudra puiser ${fmt(S.me.besoin)} par an dans ton patrimoine.`);}
     if(S.me.early&&age(y)>=S.pol.ageLegal&&!S.me.pension62){S.me.pension62=true;S.me.besoin*=.5;b.notes.push(`Tu as ${age(y)} ans : ta pension arrive. Tu puises désormais ${fmt(S.me.besoin)} par an.`);}
     const v=-S.me.besoin+ref+cref;ext(v);b.flows.retraite=v;
   }else{
@@ -2857,6 +2918,7 @@ function simulateYear(y){
   if(P()){dh+=S.me.relation>=60?3:S.me.relation<30?-3:0;dr-=S.me.marie?1:2;}else dh-=2;
   if(S.me.enfants)dh+=1;if(ret)dh+=2;
   if(!ret){
+    if(!bizWork()&&S.me.chomY!==y)dh+=METIERS[jobK()].stress;
     if(S.home.type==='parents'){dh-=3;dr-=8;}
     if(homeCap()<need()){dh-=3;dr-=5;S.flags.small=(S.flags.small||0)+1;b.notes.push(`${homeName()} est trop petit pour ${need()} : on se marche dessus.`);}else S.flags.small=0;
     if(!S.me.car&&cityOf().car)dh-=1;
@@ -3049,7 +3111,7 @@ function decisionModal(){
 // ----- point de juillet : les comptes du semestre -----
 // Le semestre de ta boîte : à mi-année, l'économie de l'année se voit ; la moitié du CA attendu avec elle, contre le prévisionnel.
 function julyBiz(){
-  if(!bizBoss())return '';const B=S.biz,f=S.fut[S.year],F=bizForecast(),A=bizCalc(B,{phase:f.phase,z:0,hit:false,infl:f.mac.infl/100});
+  if(!bizBoss())return '';const B=S.biz,f=S.fut[S.year],F=bizForecast(),A=bizCalc(B,{phase:f.phase,z:0,hit:false,infl:f.mac.infl/100,m:f.mac,p:S.w});
   return `<h3>${B.name} au 30 juin</h3><table><tbody><tr><td>Chiffre d’affaires du semestre</td><td class="n">${fmt(A.ca/2)}</td></tr><tr><td>Prévu en janvier</td><td class="n">${fmt(F.ca/2)}</td></tr><tr><td>Résultat de l’année, à ce rythme</td><td class="n ${cls(A.res)}">${sgn(A.res)}</td></tr></tbody></table>
     <p class="small mut">${PHASES[f.phase].n} cette année${f.phase!==S.w.phase?`, pas ${PHASES[S.w.phase].n.toLowerCase()} comme prévu`:''}. Il reste six mois pour ajuster.</p><div class="btns"><button class="secondary sm" data-act="july-bud">Ajuster mon budget</button></div>`;
 }
@@ -3369,19 +3431,25 @@ function careerView(msg){
   const rows=Object.entries(DOMS).map(([k,D])=>{const er=late||used?null:dry(()=>bizCreate(k)),d=S.defl,need=D.cap*d;
     return `<article class="dom ${conf===k?'on':''}"><div class="dom-h"><b>${D.n}</b><span class="risk ${D.risk==='élevé'?'r2':'r1'}">Risque ${D.risk}</span></div>
       <p class="mut">${D.d[0].toUpperCase()+D.d.slice(1)}</p>
-      <div class="kv"><span>Projet</span><span>${fmt(need)}</span><span>Ton apport minimum</span><span>${fmt(need/3)}</span><span>Chiffre de départ</span><span>${fmt(D.ca0*d)}/an</span><span>Équipe</span><span>${D.st0?`toi + ${D.st0}`:'toi seul‧e'}</span></div>
-      <p>${D.win}</p>
+      <div class="kv"><span>Projet</span><span>${fmt(need)}</span><span>Ton apport minimum</span><span>${fmt(need/3)}</span><span>Chiffre de départ</span><span>${fmt(D.ca0*d)}/an</span><span>Équipe</span><span>${D.st0?`toi + ${D.st0}`:'toi seul‧e'}</span>
+        <span>Croissance de base</span><span>${pc0(D.g)} par an au début, moins quand le marché se remplit</span><span>Marché maximal</span><span>${fmt(D.ca0*D.M*d)}/an</span>
+        <span>Marge visée</span><span>${pc0(D.m0)} du chiffre</span><span>Sensibilité au cycle</span><span>×${String(D.cyc).replace('.',',')}</span>
+        <span>Coup dur</span><span>${pc0(D.f)} de risque par an, ${pc0(D.hs)} de chiffre perdu</span><span>Valorisation</span><span>environ ${String(D.mult).replace('.',',')} fois le chiffre, plus si tu grandis vite</span></div>
+      <p>${D.win}</p><p class="small mut">Dans ce monde : ${domWorld(k,S.w,S.wPrev,S.year).t||'rien de particulier'}.</p>
       <button class="${conf===k?'primary':'secondary'}" data-act="biz-create" data-d="${k}" ${late||used||er?'disabled':''} ${er?`title="${er}"`:''}>${conf===k?'Confirmer la création':'Créer'}</button>
       ${er&&!late&&!used?`<span class="small warn">${er}</span>`:''}</article>`;}).join('');
   const D=conf&&DOMS[conf],need=D?D.cap*S.defl:0,own=D?Math.min(need,Math.max(0,S.cash)+S.liv):0;
   const sure=D?`<div class="idle"><span>Tu quittes ton poste pour lancer ${D.d} : ${fmt(own)} d’apport${need>own+.5?`, ${fmt(need-own)} prêtés par la banque`:''}. Au début, ta boîte te verse le minimum (${fmt(16800*S.defl/12)}/mois) : ton budget va se serrer. Il te restera ${fmt(Math.max(0,S.cash)+S.liv-own)} de côté.</span><button class="ghost sm" data-act="biz-create" data-d="">Annuler</button></div>`:'';
   return `<div class="g-boite emp">
     <section class="card bz-car"><div class="ch"><h3>Ta carrière</h3></div>
-      <table class="sheet"><tbody><tr><td>Ton poste</td><td class="n">${statusName()}</td></tr><tr><td>Salaire net</td><td class="n">${fmt(S.revenu/12)}/mois</td></tr>
+      <table class="sheet"><tbody><tr><td>Ton poste</td><td class="n">${statusName()}</td></tr><tr><td>Ton métier</td><td class="n">${METIERS[jobK()].n}, ${jobAnc(y)} an${jobAnc(y)>1?'s':''} d’ancienneté</td></tr><tr><td>Salaire net</td><td class="n">${fmt(S.revenu/12)}/mois</td></tr>
+        <tr><td>Plafond du métier</td><td class="n">${fmt(METIERS[jobK()].cap*sal0()*S.defl/12)}/mois</td></tr>${S.me.bonus&&S.me.bonus.y===y?`<tr><td>Prime de janvier</td><td class="n up">+${fmt(S.me.bonus.a)}</td></tr>`:''}
         <tr><td>Augmentation de janvier</td><td class="n">${S.me.raise!=null?pct(S.me.raise):'—'}</td></tr>
         <tr><td>Progression de carrière</td><td class="n">${age(y)<45?`+${f1((A.g[0]+(cityOf().g||0))*100)} %`:`+${f1(A.g[1]*100)} %`} par an</td></tr>
         <tr><td>Ce que tu mets de côté</td><td class="n">${fmt(yearlySave()/12)}/mois</td></tr></tbody></table>
-      <p class="small mut">En plus de l’inflation et du climat de l’emploi. ${rankOf()===0?'Au sortir de l’école, tu passes manager en quelques années (+8 %).':rankOf()<3?`Prochaine marche : ${RANKN()[rankOf()+1].toLowerCase()} (+25 %), si on te le propose.`:'Tu es au sommet de l’entreprise.'} Reconversion et licenciements arrivent avec la vie.</p>
+      <p class="small mut">En plus de l’inflation et du climat de l’emploi. ${rankOf()===0?'Au sortir de l’école, tu passes manager en quelques années (+8 %).':rankOf()<3?`Prochaine marche : ${RANKN()[rankOf()+1].toLowerCase()} (+25 %), si on te le propose.`:'Tu es au sommet de l’entreprise.'} Reconversion et licenciements arrivent avec la vie.${S.me.why?` Cette année : ${S.me.why}.`:''}</p>
+      ${retired(y)?'':`<h4>Changer de métier</h4><p class="small mut">Salaire −15 % pour repartir, puis la progression du nouveau métier. ${canMetier()?'':'Possible après 5 ans dans ton métier actuel.'}</p>
+      <div class="doms">${Object.keys(METIERS).filter(k=>k!==jobK()).map(k=>`<div class="dom"><b>${METIERS[k].n}</b><span class="small mut">${METIERS[k].d} ${metierFacts(k)}</span><button class="${U.metConf===k?'primary':'secondary'} sm" data-act="metier" data-k="${k}" ${canMetier()?'':'disabled'}>${U.metConf===k?'Confirmer la reconversion':'Me reconvertir'}</button></div>`).join('')}</div>${U.metMsg?`<p class="${U.metMsg.err?'err':'ok'}">${U.metMsg.t}</p>`:''}`}
       ${past.length?`<h4>Tes aventures</h4><ul class="plain small">${past.map(x=>`<li>${x.name} (${DOMS[x.dom].n.toLowerCase()}), ${x.born} → ${x.end} : ${x.txt}.</li>`).join('')}</ul>`:''}</section>
     <section class="card bz-new"><div class="ch"><h3>Créer ta boîte</h3></div>${msg}
       <p class="small"><b>Aucun chiffre n’est écrit d’avance.</b> Ta croissance, ta marge et la valeur de ta boîte viennent de tes décisions : ton budget commercial, tes prix, tes embauches, les marchés que tu ouvres. Pas de plafond : quand ton marché sature, tu en ouvres un autre. Si ta boîte fait faillite, tu retrouves un poste avec 10 % de salaire en moins. ${late?'<b>À ton âge, place à la transmission.</b>':used?'<b>Une seule création par chapitre de ta vie : attends le prochain.</b>':'Une création par chapitre de ta vie.'}</p>
@@ -3846,7 +3914,7 @@ function wzRecap(st,er,c,s,cu,rentFirst,reste){
   const lv=levelOf(c),L=wzSteps(st),go=(k,l,v)=>`<li><span class="mut">${l}</span><b>${v}</b><button class="link" data-act="wz-go" data-i="${L.indexOf(k)}">Modifier</button></li>`;
   return `<ul class="wz-sum">${go('g','Tu es',st.g==='m'?'un homme':'une femme')}${go('city','Ville',CITIES[st.city].n)}${go('couple','Situation',st.couple?'en couple':'célibataire')}
       ${cu?go('cust','Tes chiffres',`${fmt(+cu.sal||0)} par mois`):go('sal','Salaire',s.n+' par mois')}${cu?'':go('cap','Épargne',EPARGNES[st.cap].d)}
-      ${go('job','À la sortie de l’école',st.job?`ta boîte (${DOMS[st.job].n.toLowerCase()})`:'salarié‧e')}${go('world','Monde',st.world==='jour'?'monde du jour':st.world==='lien'?`n° ${seedTxt(st.seed)}`:'au hasard')}
+      ${go('job','À la sortie de l’école',st.job?`ta boîte (${DOMS[st.job].n.toLowerCase()})`:`salarié‧e, ${METIERS[st.metier||'commerce'].n.toLowerCase()}`)}${go('world','Monde',st.world==='jour'?'monde du jour':st.world==='lien'?`n° ${seedTxt(st.seed)}`:'au hasard')}
       ${go('goals','Objectifs',st.goals.map(g=>GOALS[g].n).join(' · ')||'aucun')}</ul>
     <div class="kv"><span>Revenus du foyer</span><span>${fmt(cu?(+cu.sal||0)+(st.couple?+cu.salP||0:0):s.m*(st.couple?1.6:1))}/mois</span><span>Épargne de départ</span><span>${fmt(cu&&cu.cap!==''&&cu.cap!=null?+cu.cap||0:EPARGNES[st.cap].v)}</span>
       <span>${cu?'Ton loyer':`Loyer d’un ${st.couple?'T2':'studio'}`}</span><span>${fmt(rentFirst/12)}/mois</span><span>Tu pourras mettre de côté</span><span class="${reste<100?'down':''}">${er?'—':`≈ ${fmt(reste)}/mois`}</span></div>
@@ -3870,7 +3938,7 @@ function introView(){
     sal:()=>['Ton salaire net par mois','Plus il est haut, plus tu mets de côté… et plus le score est dur à décrocher.',`<div class="opts3 col">${SALAIRES.map((x,j)=>`<button class="opt row" data-act="set" data-k="sal" data-v="${j}" aria-pressed="${st.sal===j}"><b>${x.n}</b><span class="small mut">tu mets de côté environ ${pc0(x.tx)} de ton salaire</span></button>`).join('')}</div>`],
     cust:()=>['Tes chiffres','Montants par mois, en euros d’aujourd’hui.',`${cu?custFields(st):''}${er?`<p class="err">${er}</p>`:''}`],
     cap:()=>['Ton épargne de départ','',`<div class="opts3">${EPARGNES.map((e,j)=>opt('cap',j,e.n,e.d)).join('')}</div>`],
-    job:()=>['À la sortie de l’école','Tu pourras toujours changer plus tard, depuis l’onglet Carrière.',`<div class="opts3"><button class="opt" data-act="job" data-v="" aria-pressed="${!st.job}"><b>Salarié‧e</b><span class="small mut">Tu entres dans une entreprise.${st.couple||st.custom?'':' Tu vis chez tes parents deux ou trois ans, le temps de mettre de côté.'}</span></button>${Object.entries(DOMS).map(([k,D])=>`<button class="opt" data-act="job" data-v="${k}" aria-pressed="${st.job===k}"><b>Ma boîte : ${D.n.toLowerCase()}</b><span class="small mut">${D.d}, ${fmt(D.cap)} d’apport</span></button>`).join('')}</div>`],
+    job:()=>['À la sortie de l’école','Tu pourras toujours changer plus tard, depuis l’onglet Carrière.',`<div class="opts3">${Object.entries(METIERS).map(([k,J])=>`<button class="opt" data-act="job" data-v="" data-m="${k}" aria-pressed="${!st.job&&(st.metier||'commerce')===k}"><b>Salarié‧e : ${J.n.toLowerCase()}</b><span class="small mut">${J.d} ${metierFacts(k)}${k==='commerce'&&!st.couple&&!st.custom?' Tu vis chez tes parents deux ou trois ans, le temps de mettre de côté.':''}</span></button>`).join('')}${Object.entries(DOMS).map(([k,D])=>`<button class="opt" data-act="job" data-v="${k}" aria-pressed="${st.job===k}"><b>Ma boîte : ${D.n.toLowerCase()}</b><span class="small mut">${D.d}, ${fmt(D.cap)} d’apport</span></button>`).join('')}</div>`],
     world:()=>['Ton monde','Cycles, krachs, élections : tout est inventé à chaque partie.',`<div class="opts3"><button class="opt" data-act="world" data-w="hasard" aria-pressed="${st.world==='hasard'}"><b>Au hasard</b><span class="small mut">Un monde neuf, rien que pour toi.</span></button><button class="opt" data-act="world" data-w="jour" aria-pressed="${st.world==='jour'}"><b>Monde du jour</b><span class="small mut">Aujourd’hui, tout le monde joue le monde n° ${seedTxt(daySeed(new Date()))} : compare ton score avec tes amis.</span></button>${st.seed!=null?`<button class="opt" data-act="world" data-w="lien" aria-pressed="${st.world==='lien'}"><b>Monde n° ${seedTxt(st.seed)}</b><span class="small mut">Partagé par un lien : le même que celui de ton ami.</span></button>`:''}</div>`],
     goals:()=>['Tes deux objectifs de vie','Chaque objectif atteint augmente ton score de fin de partie.',`<div class="opts3 col">${Object.entries(GOALS).map(([k,g])=>`<button class="opt row" aria-pressed="${st.goals.includes(k)}" data-act="goal" data-k="${k}"><b>${g.n} · +${pc0(g.bonus)}</b><span class="small mut">${g.d}</span></button>`).join('')}</div><p class="small mut">${st.goals.length}/2 choisis.</p>`],
     recap:()=>['Ton point de départ','Vérifie, puis lance ta vie.',wzRecap(st,er,c,s,cu,rentFirst,reste)]
@@ -3961,7 +4029,7 @@ function onClick(ev_){
   const a=t.dataset.act,key=t.dataset.key;
   U.toast=null;
   // Annuler le dernier ordre du tour : on garde l'état d'avant chaque ordre (non sauvegardé, effacé à la fin de l'année).
-  const UNDO={buy:'l’achat',sell:'la vente',wd:'le retrait','pea-close':U.confirmClose&&'la clôture du PEA',place:'le placement',['rebal-ok']:'le rééquilibrage',['dos-buy']:'l’achat immobilier',['home-rent']:'le déménagement',['prop-sell']:U.confirmSell===+t.dataset.u&&'la vente du bien',reneg:'la renégociation',achat:'l’achat plaisir',['city-move']:U.cityConf===t.dataset.c&&'le déménagement',['biz-create']:U.bizConf===t.dataset.d&&'la création',['biz-pay']:'le changement de salaire',['biz-hire']:'la décision d’équipe',['biz-raise']:'la levée de fonds',['biz-div']:'le dividende',['biz-leave']:'le changement de poste',['biz-part']:'la cession de parts',bud:'le changement de budget',['biz-plan']:U.bizConf==='plan'&&'le plan social',['plan-set']:'le versement automatique',['plan-stop']:'l’arrêt du versement',['rent-lvl']:'le changement de loyer',['biz-sell']:U.bizConf==='sell'&&'la vente',['biz-exp']:U.bizConf==='exp'&&'l’ouverture',['biz-close']:U.bizConf==='close'&&'la fermeture'}[a];
+  const UNDO={buy:'l’achat',sell:'la vente',wd:'le retrait','pea-close':U.confirmClose&&'la clôture du PEA',place:'le placement',['rebal-ok']:'le rééquilibrage',['dos-buy']:'l’achat immobilier',['home-rent']:'le déménagement',['prop-sell']:U.confirmSell===+t.dataset.u&&'la vente du bien',reneg:'la renégociation',achat:'l’achat plaisir',['city-move']:U.cityConf===t.dataset.c&&'le déménagement',['biz-create']:U.bizConf===t.dataset.d&&'la création',metier:U.metConf===t.dataset.k&&'la reconversion',['biz-pay']:'le changement de salaire',['biz-hire']:'la décision d’équipe',['biz-raise']:'la levée de fonds',['biz-div']:'le dividende',['biz-leave']:'le changement de poste',['biz-part']:'la cession de parts',bud:'le changement de budget',['biz-plan']:U.bizConf==='plan'&&'le plan social',['plan-set']:'le versement automatique',['plan-stop']:'l’arrêt du versement',['rent-lvl']:'le changement de loyer',['biz-sell']:U.bizConf==='sell'&&'la vente',['biz-exp']:U.bizConf==='exp'&&'l’ouverture',['biz-close']:U.bizConf==='close'&&'la fermeture'}[a];
   const snap=UNDO&&S&&S.phase==='turn'?JSON.stringify(S):null;
   if(['end','next','start','reset','replay','broken-new','july'].includes(a)){U.undo=null;U.undoS=null;U.bizMsg=null;U.bizConf=null;U.budEdit=false;}
   if(a!=='reset')U.confirmReset=false;
@@ -3973,13 +4041,13 @@ function onClick(ev_){
   const [e,id]=key?key.split(':'):[];
   switch(a){
     case 'start':{const st=U.setup,cu=st.custom&&st.cust;if(cu&&custErr(st))break;st.wz=0;dropLegacy();U.legacy=null;U.view='profil';U.dossier=null;U.city=null;U.dur=null;U.fresh={};U.fx=true;
-      newGame({city:st.city,g:st.g,sal:st.sal,cap:st.cap,couple:st.couple,cust:cu?{...cu}:null,seed:st.world==='jour'?daySeed(new Date()):st.world==='lien'?st.seed:null},st.goals,true);
+      newGame({city:st.city,g:st.g,sal:st.sal,cap:st.cap,couple:st.couple,metier:st.metier||'commerce',cust:cu?{...cu}:null,seed:st.world==='jour'?daySeed(new Date()):st.world==='lien'?st.seed:null},st.goals,true);
       if(st.world==='jour')S.daily=new Date().toISOString().slice(0,10);
       if(st.job&&DOMS[st.job]){const er=bizCreate(st.job);if(!er){U.view='boite';U.bizMsg={t:`${S.biz.name} est née. Choisis d’abord ton logement, puis pilote ta boîte ici.`};}}
       if(S.cust){const o=homeOptions().find(x=>x.type==='perso');if(o)S.onbHome=o.n;}save();break;}
     case 'world':U.setup.world=t.dataset.w;wzNext();break;
     case 'custom':{const st=U.setup;st.custom=t.dataset.v==='1';if(st.custom&&!st.cust)st.cust=custDefaults(st);wzNext();break;}
-    case 'job':U.setup.job=t.dataset.v||'';wzNext();break;
+    case 'job':U.setup.job=t.dataset.v||'';if(!U.setup.job)U.setup.metier=t.dataset.m||'commerce';wzNext();break;
     case 'setg':U.setup.g=t.dataset.v==='m'?'m':'f';wzNext();break;
     case 'wz-next':if(!(U.setup.custom&&U.setup.cust&&custErr(U.setup)))wzNext();break;
     case 'wz-back':U.setup.wz=Math.max(0,(U.setup.wz||0)-1);break;
@@ -4052,6 +4120,7 @@ function onClick(ev_){
       sfx(S.phase==='turn'&&S.event&&EVT[S.event.id].crash?'krach':'bell');
       if(q.length&&canAnim()){U.animList=q;U.anim={i:0};render();runAnim();return;}break;}
     case 'quiet-ok':U.quiet=null;U.fx=true;break;
+    case 'metier':{const k=t.dataset.k;U.metMsg=null;if(U.metConf!==k){U.metConf=k;break;}U.metConf=null;const er=metierChange(k);U.metMsg=er?{err:1,t:er}:{t:`Reconversion lancée : ${METIERS[k].n.toLowerCase()}.`};save();break;}
     case 'biz-create':{const k=t.dataset.d;U.bizMsg=null;if(!k||U.bizConf!==k){U.bizConf=k||null;break;}U.bizConf=null;const er=bizCreate(k);U.bizMsg=er?{err:1,t:er}:{t:`${S.biz.name} est née. À toi de jouer : ton salaire, ton équipe, ta trésorerie.`};if(!er)sfx('bell');break;}
     case 'biz-pay':{const er=bizPay(t.dataset.v);U.bizMsg=er?{err:1,t:er}:{t:`Ton salaire : ${S.revenu?fmt(S.revenu/12)+' par mois':'rien'} cette année.`};break;}
     case 'biz-exp':{U.bizMsg=null;if(U.bizConf!=='exp'){U.bizConf='exp';break;}U.bizConf=null;const er=bizExpand();U.bizMsg=er?{err:1,t:er}:{t:`C’est parti : ${DOMS[S.biz.dom].ex.l.toLowerCase()}. Plus de marché, plus de charges : à toi de le remplir.`};if(!er)sfx('bell');break;}
@@ -4103,6 +4172,7 @@ function migrate(o){
   if(!o)return o;
   for(const k in BIENS){if(!o.idx[k])o.idx[k]={price:BIENS[k].price*o.defl,rent:BIENS[k].rent*o.defl};if(o.drift&&o.drift['b_'+k]==null)o.drift['b_'+k]=0;}
   if(!o.city)o.city='lille';
+  if(!o.job)o.job={k:'commerce',since:Y0}; // 4.1 : métier salarié (les parties d'avant sont dans le commerce)
   for(const id in PX0)if(o.px&&o.px[id]==null){o.px[id]=PX0[id];(o.ph||(o.ph={}))[id]=[PX0[id]];} // nouveaux placements (SCPI, obligations d'entreprise)
   if(!o.p){const old={heritier:[2,2,1],ingenieure:[4,1,.66],infirmier:[1,1,2.3],fondatrice:[2,1,1.1]}[o.arch]||[2,2,1];o.p={city:o.city,sal:old[0],cap:old[1],couple:!!o.me.first};if(o.coef==null)o.coef=old[2];}
   if(!o.home){const rp=o.props.find(p=>BIENS[p.type]&&BIENS[p.type].k==='rp');o.home=rp?{type:rp.type,own:true,since:rp.buyYear}:{type:'t2rp',own:false,since:o.year};if(rp)o.flags.ownedRP=true;}
