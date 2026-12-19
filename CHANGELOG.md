@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.1 (en cours) · vague V0 : chiffres justes et textes cohérents (19 décembre 2026)
+Début de la reconceptualisation mobile validée par Flo (voir CLAUDE.md, section 10).
+- **Bilan juste avec une boîte** : la variation de valeur de ta part de boîte a sa propre barre (« Ta part de boîte a pris de la valeur »). Avant, elle gonflait « Ce que tu as mis de côté » : on pouvait lire +262 910 € dans la barre et +6 672 € dans le texte juste au-dessus. Le texte, les barres et l'animation de l'année disent maintenant le même « mis de côté » (`splitParts`).
+- **« De 20 à 75 ans » partout** : fin de partie (« bien-être… sur 51 ans »), description du dépôt, balises de partage, README. Les tests du monde annualisent sur toute la partie (56 années) au lieu de 51.
+- **Présidentielles** : plus jamais deux finalistes du même prénom.
+- **CLAUDE.md** : 5 villes dans le modèle de données ; règle de style assouplie (bilan récompense et annonces ludiques, fondus et compteurs, sans emoji, chiffres exacts) ; décisions et cibles du chantier 4.1.
+- **Tests** : 36 réussis (nouveau test « Bilan : la valeur de ta boîte a sa barre ») ; `npm run balance` sur 5 graines identique ligne pour ligne à la 4.0 (aucun montant ne change).
+
 ## 4.0 · le jeu de patrimoine reprend la main (17 décembre 2026)
 Suite du brief `docs/BRIEF_AMELIORATION_PATRIMOINE.md`, après une partie test : on pouvait finir sans rien gérer, il fallait environ 360 clics, et les événements se répétaient.
 - **Création du profil en fenêtres** : une question à la fois (genre, ville, situation, profil type ou tes chiffres, salaire, épargne, sortie d'école, monde, objectifs), avec une barre de progression, « Retour », « Départ rapide » et un récapitulatif modifiable. « Commencer » reste toujours visible, même sur un petit téléphone.

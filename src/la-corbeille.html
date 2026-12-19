@@ -970,7 +970,7 @@ function themeStage(T,y){
 }
 const thd=T=>T.d||'du secteur '+T.n.toLowerCase(); // « de la robotique »
 const themeOpen=i=>{const st=themeStage(S.th[i],S.year);return !!st&&st!=='rumeur';};
-function newPres(party,avoid){const g=rnd()<.5?'f':'m',nom=pick(NOMS.filter(n=>n!==avoid));return {name:pick(PRENOMS[g])+' '+nom,nom,g,party,desc:pick(PORTRAITS[party])[g==='f'?1:0]};}
+function newPres(party,avoid,avoidPre){const g=rnd()<.5?'f':'m',nom=pick(NOMS.filter(n=>n!==avoid)),pre=pick(PRENOMS[g].filter(n=>n!==avoidPre));return {name:pre+' '+nom,nom,pre,g,party,desc:pick(PORTRAITS[party])[g==='f'?1:0]};}
 function newGame(spec,goals,guided){
   const key=typeof spec==='string'&&PRESETS[spec]?spec:'perso',pp={...PRESETS.heritier,...(typeof spec==='string'?PRESETS[spec]||{}:spec||{})},sl=SALAIRES[pp.sal],cash=spec&&spec.cust&&spec.cust.cap!=null&&spec.cust.cap!==''?Math.max(0,Math.round(+spec.cust.cap)||0):EPARGNES[pp.cap].v;
   // Le monde a sa propre graine (S.wseed) et son propre flux de hasard (S.wr) : même graine, même monde, quels que soient tes choix.
@@ -1721,7 +1721,7 @@ function crisisRisk(w){return .04+.025*Math.max(0,w.cg-3)+(w.pe>22?.04:0)+(w.r10
 const isElection=y=>y>Y0&&(y-(Y0+1))%5===0;
 function makeElection(){
   const ks=Object.keys(PARTIS),a=pick(ks),b=pick(ks.filter(k=>k!==a));
-  const A={...newPres(a),prog:PROG[a]()},B={...newPres(b,A.nom),prog:PROG[b]()};
+  const A={...newPres(a),prog:PROG[a]()},B={...newPres(b,A.nom,A.pre),prog:PROG[b]()};
   const s=clamp(50+gauss()*4,38,62);A.poll=Math.round(s);B.poll=100-A.poll;
   const winA=rnd()<1/(1+Math.exp(-(s-50)/2.5));
   return {A,B,win:winA?'A':'B'};
@@ -2695,7 +2695,7 @@ function whyText(y,f,mac,r,b){
   const lim=Math.max(300,.01*Math.max(0,b.netStart));
   const parts=Object.entries(c).filter(([k,v])=>Math.abs(v)>=lim).sort((x,z)=>Math.abs(z[1])-Math.abs(x[1])).slice(0,2)
     .map(([k,v])=>`${k.startsWith('bien:')?BIENS[k.slice(5)].n:nm(k)} ${v>=0?'+':'−'}${fmt(Math.abs(v))} (${cause(k)})`);
-  if(Math.abs(b.save||0)>.5)parts.push(b.save>=0?`ce que tu as mis de côté +${fmt(b.save)}`:`ce que tu as puisé pour vivre −${fmt(-b.save)}`);
+  {const sv=splitParts(b).fl;if(Math.abs(sv)>.5)parts.push(sv>=0?`ce que tu as mis de côté +${fmt(sv)}`:`ce que tu as puisé dans ton épargne −${fmt(-sv)}`);}
   let t=parts.length?`Ce qui a fait ton année : ${parts.join(' ; ')}.`:'';
   if(S.shockEur&&Math.abs(S.shockEur)>=lim)t+=` En janvier, le choc t’avait déjà ${S.shockEur<0?'coûté':'rapporté'} ${fmt(Math.abs(S.shockEur))}.`;
   return t.trim();
@@ -2742,7 +2742,7 @@ function halfYear(){
 function simulateYear(y){
   S.clk={t:y+1,y};
   const f=S.fut[y],mac=f.mac;
-  const b={y,lines:[],props:[],notes:[],flows:{epargne:0,retraite:0,logement:0,voiture:0,enfants:0,loyers:0,rp:0,charges:0,credit:0,frais:0,impots:0,plaisir:0,imprevu:0},netStart:net()};
+  const b={y,lines:[],props:[],notes:[],flows:{epargne:0,retraite:0,logement:0,voiture:0,enfants:0,loyers:0,rp:0,charges:0,credit:0,frais:0,impots:0,plaisir:0,imprevu:0},netStart:net(),bzS:bizStake()};
   const r={};for(const k of ['monde','tracker',...STOCKS,'or','oat','scpi','corp',...THEMES])r[k]=peekR(k,y)??0;
   const st=S.flags.struct;
   r.struct=0;if(st&&y>=st.y&&y<=st.end&&!st.hit){r.struct=f.phase==='crise'?-.45:f.phase==='recession'?-.12:.05;if(f.phase==='crise'){st.hit=true;if(hv('struct')>0)b.notes.push('Le Fonds Rendement Sérénité est gelé : ses crédits ne valent plus rien, impossible de récupérer ton argent.');}}
@@ -2838,9 +2838,10 @@ function simulateYear(y){
     b.notes.push(`${E.name} (${PARTIS[E.party].n}) bat ${L.name} et devient ${E.g==='f'?'présidente':'président'}. Dès janvier ${y+1} : ${progText(E.prog)}.`);
     applyProg(E.prog);S.pol.pres={name:E.name,party:E.party,desc:E.desc,since:y};logIt(`Présidentielle ${y}`,`${E.name} (${PARTIS[E.party].n}) est élu${E.g==='f'?'e':''}.`);}
   bizYear(y,f,b);
+  b.netEnd=net();b.bzE=bizStake(); // avant whyText : « mis de côté » est le même chiffre dans le texte et dans les barres (splitParts)
   b.why=whyText(y,f,mac,r,b);
   S.wPrev=S.w;S.w={...mac};
-  b.netEnd=net();b.infl=mac.infl;b.livret=mac.livret;b.cashEnd=S.cash;b.phase=f.phase;
+  b.netEnd=net();b.bzE=bizStake();b.infl=mac.infl;b.livret=mac.livret;b.cashEnd=S.cash;b.phase=f.phase;
   let dh=0,dr=0;
   if(P()){dh+=S.me.relation>=60?3:S.me.relation<30?-3:0;dr-=S.me.marie?1:2;}else dh-=2;
   if(S.me.enfants)dh+=1;if(ret)dh+=2;
@@ -3564,11 +3565,17 @@ function bizBilan(z){
     ${why.length?`<p class="small">Écart de chiffre d’affaires : ${why.map(([l,v])=>`${l} ${v>=0?'+':'−'}${fmt(Math.abs(v))}`).join(' ; ')}.</p>`:''}`;
 }
 // Bilan : la variation du patrimoine en deux barres. Marchés = variation des placements risqués et des biens (comme whyText) ; le reste = ce que tu as mis de côté (épargne, intérêts du Livret A, impôts, achats).
-function splitBars(b){
+// Décompose la variation du patrimoine de l'année : épargne (fl), Bourse et immobilier (mk), part de ta boîte (bz).
+// La valeur de ta part de boîte a sa propre barre : sinon elle gonflerait « ce que tu as mis de côté ».
+function splitParts(b){
   let mk=0;for(const l of b.lines)if(l.id!=='livret'&&l.id!=='euros')mk+=l.ev-l.sv;for(const pp of b.props)mk+=pp.ve-pp.vs;
-  const fl=b.netEnd-b.netStart-mk,m=Math.max(Math.abs(fl),Math.abs(mk),1);
+  const bz=b.bzE!=null&&b.bzS!=null?b.bzE-b.bzS:0;
+  return {mk,bz,fl:b.netEnd-b.netStart-mk-bz};
+}
+function splitBars(b){
+  const {mk,bz,fl}=splitParts(b),m=Math.max(Math.abs(fl),Math.abs(mk),Math.abs(bz),1);
   const row=(l,v)=>`<div class="sb-row"><span>${l}</span><span class="sb-bar ${v<0?'neg':''}"><i style="width:${Math.max(2,Math.round(100*Math.abs(v)/m))}%"></i></span><b class="num ${v<0?'down':'up'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</b></div>`;
-  return `<div class="sbars" aria-label="D’où vient la variation de ton patrimoine">${row(fl>=0?'Ce que tu as mis de côté':'Ce que tu as puisé dans ton épargne',fl)}${row(mk>=0?'Ce que la Bourse et l’immobilier t’ont rapporté':'Ce que la Bourse et l’immobilier t’ont coûté',mk)}</div>`;
+  return `<div class="sbars" aria-label="D’où vient la variation de ton patrimoine">${row(fl>=0?'Ce que tu as mis de côté':'Ce que tu as puisé dans ton épargne',fl)}${row(mk>=0?'Ce que la Bourse et l’immobilier t’ont rapporté':'Ce que la Bourse et l’immobilier t’ont coûté',mk)}${Math.abs(bz)>0.5?row(bz>=0?'Ta part de boîte a pris de la valeur':'Ta part de boîte a perdu de la valeur',bz):''}</div>`;
 }
 function bilanView(){
   const B=S.bilans,b=B[0];
@@ -3637,7 +3644,7 @@ function endView(){
       <div><span class="lbl">Objectifs</span><div class="v">${fs.gl.filter(x=>x.st===1).length} / ${fs.gl.length}</div></div></div>
     ${fs.gl.length?`<div class="goals">${fs.gl.map(x=>`<span class="goal ${x.st>0?'ok':'ko'}" title="${GOALS[x.g].d}">${x.st>0?'✓':'✗'} ${GOALS[x.g].n}</span>`).join('')}</div>`:''}
     ${fs.dn?`<div class="goals">${S.defis.map(d=>`<span class="goal ${d.ok?'ok':'ko'}" title="${CHAPS[d.c]} : ${esc(defiTxt(d))}">${d.ok?'✓':'✗'} ${d.c+1}. ${DEFIS[d.id].n}</span>`).join('')}</div>`:''}
-    <p class="mut small">Score = patrimoine en milliers d’euros de ${Y0} × bien-être (${f1(fs.mult)}) × objectifs atteints (${fs.gm.toFixed(2).replace('.',',')})${fs.dn?` × défis relevés (${fs.dw} sur ${fs.dn} : ${fs.dm.toFixed(2).replace('.',',')})`:''} × difficulté de ton profil (${String(fs.coef).replace('.',',')}). Le bien-être moyen combine ton humeur et ton couple sur 51 ans.</p>
+    <p class="mut small">Score = patrimoine en milliers d’euros de ${Y0} × bien-être (${f1(fs.mult)}) × objectifs atteints (${fs.gm.toFixed(2).replace('.',',')})${fs.dn?` × défis relevés (${fs.dw} sur ${fs.dn} : ${fs.dm.toFixed(2).replace('.',',')})`:''} × difficulté de ton profil (${String(fs.coef).replace('.',',')}). Le bien-être moyen combine ton humeur et ton couple, de 20 à 75 ans.</p>
     <div class="share"><div class="btns"><button class="primary" data-act="copy">${U.copied===true?'Copié !':'Copier mon résultat'}</button><span class="small mut">Pour défier tes potes</span></div>${U.copied==='fallback'?`<textarea id="share-txt" readonly aria-label="Résultat à copier">${esc(shareText())}</textarea>`:''}</div>
     <div class="bigline"><div><span class="lbl">Patrimoine net ${YN}</span><div class="v">${fmt(n)}</div></div>
       <div><span class="lbl">Même vie, placements sur l’ETF Monde</span><div class="v mut">${fmt(trk)}</div></div>
@@ -3852,12 +3859,12 @@ function introView(){
 }
 function animHtml(){
   const b=(U.animList||S.bilans)[U.anim.i];if(!b)return '';
-  const fl=(b.flows.epargne||0)+(b.flows.retraite||0),dl=b.netEnd-b.netStart,mk=b.netStart>0?(dl-fl)/b.netStart:0;
+  const sp=splitParts(b),fl=sp.fl,bz=sp.bz,dl=b.netEnd-b.netStart,mk=b.netStart>0?(dl-fl-bz)/b.netStart:0;
   const tick=b.r?Object.entries(b.r).filter(([k,v])=>v!=null).map(([k,v])=>`${nm(k).toUpperCase()} ${pct(v)}`).join('   ·   '):'';
   const achs=Object.entries(S.ach||{}).filter(([id,y])=>y===b.y).map(([id])=>`<li class="anim-ach">Succès débloqué : ${ACHM[id].n}</li>`).join('');
   return `<div class="anim ${mk<-.1?'crash':''}" role="status" aria-live="polite"><div class="anim-in">
     <span class="lbl">La Bourse tourne · ${PHASES[b.phase].n}</span><div class="anim-y">${b.y}</div>
-    <div class="anim-net" id="anim-net">${fmt(b.netStart)}</div><div class="anim-pct ${cls(dl)}">${dl>=0?'+':'−'}${fmt(Math.abs(dl))} sur l’année${Math.abs(fl)>0.5?` · dont ${fl>=0?'+':'−'}${fmt(Math.abs(fl))} ${fl>=0?'d’épargne':'de retraits'}`:''}</div>
+    <div class="anim-net" id="anim-net">${fmt(b.netStart)}</div><div class="anim-pct ${cls(dl)}">${dl>=0?'+':'−'}${fmt(Math.abs(dl))} sur l’année${Math.abs(fl)>0.5?` · dont ${fl>=0?'+':'−'}${fmt(Math.abs(fl))} ${fl>=0?'d’épargne':'de retraits'}`:''}${Math.abs(bz)>0.5?` · ${bz>=0?'+':'−'}${fmt(Math.abs(bz))} pour ta part de boîte`:''}</div>
     <ul class="anim-notes">${b.notes.slice(0,2).map(n=>`<li>${n}</li>`).join('')}${achs}</ul>
     <button class="ghost" data-act="skip-anim">Passer →</button></div>${tick?`<div class="ticker" aria-hidden="true"><span>${tick}</span></div>`:''}</div>`;
 }

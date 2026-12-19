@@ -39,7 +39,7 @@ vm.runInContext(js + `;globalThis.T={get S(){return S},set S(v){S=v},newGame,sta
   buyProp,sellProp,reneg,canReneg,answerEvent,answerLife,evDef,LIFE,EVT,net,tradable,ORDER,ENVS,META,EQUITY,STOCKS,THEMES,PRESETS,GOALS,ACH,ADV,PHASES,GOOD,Y0,get YN(){return YN},get A0(){return A0},setA0,age,AY,gTxt,
   eligEnvs,peaCap,envTotal,turnReady,finalScore,placeIdle,rebalance,dry,alloc,eqShare,irr,invData,coups,epilogue,shareText,genYear,peekR,hv,ev,conseils,rappels,pct,f1,
   homeOptions,recoHome,onbHome,onbNext,onbView,budgetTable,kidsCost,rpOf,PRESETS,EPARGNES,SALAIRES,coefOf,BIENS,dossierHtml,acheter,achatState,ACHATS,migrate,bestRental,bestBuy,buyHome,moveTo,propQuote,coussin,yearlySave,monthlySpend,CITIES,loanLeft,
-  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,
+  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,
   halfYear,buyHomeKeep,ifiTax,benchRef,biography,threadEnds,chapOf,boot,endView,envTotal,custErr,custLeft,custDefaults,homeName,startSave,turnView,bilanView,endView,introView,moneyBar,profilTab,portefeuilleTab,immoTab,patrimoineTab,animHtml,toastsHtml,advHtml,spark,save,load,legacyGame,U};`, ctx);
 const T = ctx.T;
 
@@ -170,7 +170,7 @@ function worlds(n) {
       hl *= 1 + f.mac.gB.lille; hp *= 1 + f.mac.gB.paris;
       S.wPrev = S.w; S.w = { ...f.mac };
     }
-    a.lille.push(Math.pow(hl, 1 / 51) - 1); a.paris.push(Math.pow(hp, 1 / 51) - 1);
+    const ny = T.YN - T.Y0 + 1; a.lille.push(Math.pow(hl, 1 / ny) - 1); a.paris.push(Math.pow(hp, 1 / ny) - 1);
   }
   return a;
 }
@@ -197,7 +197,7 @@ test('TRI : cas connus', () => {
 
 test('Monde généré : ordres de grandeur réalistes', () => {
   const a = worlds(FULL ? 600 : 150);
-  const gt = geo(a.tr), gm = geo(a.mo), inf = mean(a.infl), cr = a.crises / (a.years / 51), rc = a.rec / a.years;
+  const gt = geo(a.tr), gm = geo(a.mo), inf = mean(a.infl), cr = a.crises / (a.years / (T.YN - T.Y0 + 1)), rc = a.rec / a.years;
   console.log(`    Bourse de Paris ${pc(gt)}/an (écart-type ${pc(sd(a.tr))}) · ETF Monde ${pc(gm)}/an · inflation ${inf.toFixed(1).replace('.', ',')} % · ${cr.toFixed(1).replace('.', ',')} crises par partie · ${pc(rc)} d’années de récession · immobilier Lille ${pc(med(a.lille))}/an, Paris ${pc(med(a.paris))}/an`);
   check(gt > .035 && gt < .075, `Bourse de Paris hors cible : ${pc(gt)}/an`);
   check(gm > .045 && gm < .085, `ETF Monde hors cible : ${pc(gm)}/an`);
@@ -641,6 +641,23 @@ test('Changer de ville : résidence vendue ou louée, nouveau loyer, argent just
     const car = T.S.me.car; check(typeof T.moveCity('paris', how) === 'object' && T.S.city === 'paris' && !T.S.me.car, 'voiture gardée à Paris');
     check(cashIdentity(T.S) < 1 || T.S.me.ruptures, 'argent créé ou perdu en partant à Paris'); void car;
   }
+});
+
+test('Bilan : la valeur de ta boîte a sa barre, l’épargne affichée n’en contient rien', () => {
+  let seen = 0;
+  RR = mulberry(seed * 37); T.newGame('heritier', []); T.bizCreate('conseil');
+  for (let k = 0; k < 6 && T.S.phase !== 'end'; k++) {
+    const S = T.S;
+    if (S.phase === 'turn') { if (S.life) for (const c of S.life.v.choices.map(c => c.id)) if (!S.life.answered) T.answerLife(c); if (S.event && !S.event.answered) T.answerEvent('pass'); T.endTurn();
+      const b = S.bilans[0], p = T.splitParts(b);
+      check(b.bzS != null && b.bzE != null, 'bilan sans valeur de boîte');
+      check(Math.abs(p.fl + p.mk + p.bz - (b.netEnd - b.netStart)) < 0.01, 'décomposition du bilan fausse');
+      if (p.fl > 0.5 && b.why) check(b.why.includes(`mis de côté +${T.fmt(p.fl)}`), `le texte du bilan ne dit pas le même « mis de côté » que la barre : ${b.why}`);
+      if (Math.abs(b.bzE - b.bzS) > 1) { seen++; check(Math.abs(p.bz - (b.bzE - b.bzS)) < 0.01, 'barre de la boîte fausse'); }
+    } else T.nextBilan();
+  }
+  RR = R;
+  check(seen > 0, 'aucune année où la boîte change de valeur');
 });
 
 test('Ta boîte : céder des parts, plan social, offre de rachat ; statuts de carrière', () => {
