@@ -696,12 +696,17 @@ test('Loyers réglables et versements automatiques', () => {
   S.cash = 50; check(T.runPlans().every(t => /sauté/.test(t)), 'versement sans argent');
 });
 
-test('Sophie lit le prix de la Bourse : 100 % d’actions quand elle est bradée, retour à 80 % ensuite', () => {
+test('Sophie conseille selon l’horizon, allège quand les voyants sont à l’orange, charge quand la Bourse est bradée', () => {
   T.newGame('heritier', []); const S = T.S; S.profile = .8; T.placeIdle(.8, []);
   const prof = () => T.conseils().map(c => c.btn).find(b => b && b.k === 'prof'), r0 = S.rng;
-  S.w.pe = 10; const b = prof(); check(b && b.p === 1, 'pas de conseil « tout en actions » quand la Bourse est bradée');
-  S.profile = 1; T.placeIdle(1, []); S.w.pe = 18; const c = prof(); check(c && c.p === .8, 'pas de retour à 80 % quand la Bourse redevient normale');
-  S.w.pe = 14; check(!prof(), 'conseil de profil sans raison'); check(S.rng === r0, 'conseils impurs');
+  Object.assign(S.w, { pe: 15, phase: 'expansion', cg: 2, r10: 3.4, rate: 2 });
+  let b = prof(); check(b && b.p === 1, 'à 20 ans avec un coussin, Sophie doit conseiller 100 % d’actions');
+  S.profile = 1; T.rebalance(1); check(!prof(), 'conseil de profil sans raison');
+  Object.assign(S.w, { phase: 'surchauffe', cg: 5 }); b = prof(); check(b && b.p === .5, 'pas d’allègement quand les voyants sont à l’orange');
+  Object.assign(S.w, { phase: 'expansion', cg: 2, pe: 10 }); S.profile = .8; T.rebalance(.8); b = prof(); check(b && b.p === 1, 'pas de « tout en actions » quand la Bourse est bradée');
+  S.w.pe = 15; S.year = T.AY(45); b = prof(); check(!b || b.p === .8, 'à 45 ans, la base est 80 %');
+  S.year = T.AY(58); b = prof(); check(b && b.p === .5, 'à 58 ans, Sophie doit conseiller de réduire à 50 %');
+  check(S.rng === r0, 'conseils impurs');
 });
 
 test('Fiscalité 2026 : 31,4 % au compte-titres, 18,6 % au PEA, 30 % pour l’assurance-vie, 17,2 % pour l’immobilier', () => {
@@ -830,6 +835,8 @@ if (BALANCE) {
       else if (b.act === 'tip-tab' && b.tab === 'liv') T.livIn(Math.min(S.cash, 4 * T.monthlySpend())); }
     T.placeIdle(S.profile, []); } };
   const r0 = run('heritier', sophie), calm = run('heritier', { life: choose(BAL), port: S => T.placeIdle(.6, []) });
+  // Ne touche à rien : l'épargne reste sur le compte courant (4.1).
+  const idle = run('heritier', { life: choose(BAL) });
   const greens = f => f.rows.slice(0, 4).filter(r => { if (r.v === 'en pertes') return false; const x = parseFloat(String(r.v).replace(',', '.').replace('−', '-')), th = parseFloat(r.r.slice(2).replace(',', '.').replace(' ', '')); return r.r.startsWith('<') ? x < th : x > th; }).length;
   const dip = useFiche => (S, v) => { const f = S.event && S.event.fiche; if (!f) return null;
     if (['bulle', 'themeBulle'].includes(S.event.id)) return (!useFiche || greens(f) <= 1) && v.choices && v.choices.length ? ['choice', 'vendre'] : null;
@@ -845,7 +852,13 @@ if (BALANCE) {
   const pr = med(passive.map(x => x.ratio));
   warn(pr >= .85 && pr <= 1, 'Passif PEA / repère ETF Monde sans frais', pr.toFixed(2), '0,85 – 1');
   const g0 = med(r0.map(x => x.real)) / med(calm.map(x => x.real)), gn = med(r0.map(x => x.real)) / med(naiveSame.map(x => x.real));
-  warn(g0 >= 1, 'Élève de Sophie / passif à 60 % d’actions', '×' + g0.toFixed(2), '≥ ×1,0');
+  warn(g0 >= 1.25, 'Élève de Sophie / profil réglé une fois à 60 %', '×' + g0.toFixed(2), '≥ ×1,25');
+  // 4.1 : l'élève de Sophie face au 100 % ETF Monde jamais touché (PEA puis compte-titres), en score (le risque ressenti compte)
+  const sp = med(r0.map(x => x.score)) / med(passive.map(x => x.score)), spr = med(r0.map(x => x.real)) / med(passive.map(x => x.real));
+  warn(sp >= 1.10, 'Élève de Sophie / 100 % ETF passif (score)', '×' + sp.toFixed(2), '≥ ×1,10');
+  console.log(`       (même comparaison en patrimoine : ×${spr.toFixed(2)})`);
+  const gi = med(r0.map(x => x.score)) / Math.max(1, med(idle.map(x => x.score)));
+  warn(gi >= 3, 'Élève de Sophie / ne touche à rien (score)', '×' + gi.toFixed(2), '≥ ×3 (inchangé)');
   warn(gn >= 1.15, 'Élève de Sophie / acheteur naïf (même profil)', '×' + gn.toFixed(2), '≥ ×1,15');
   const fr = med(fiche.map(x => x.real)) / med(naive.map(x => x.real));
   warn(fr >= 1.15, 'Lecteur de fiches / acheteur naïf de paniques', '×' + fr.toFixed(2), '≥ ×1,15');

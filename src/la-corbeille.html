@@ -1638,8 +1638,10 @@ function routeSafe(amt,ops){
   if(amt>=1&&!buyIn('av','euros',amt))op(ops,'Acheter','euros','av',amt);
 }
 // Place l'argent qui dort (compte courant + liquidités d'enveloppe) vers la cible, sans rien vendre.
+// 4.1 : le profil s'applique à ce qui dépasse le coussin de sécurité (3 mois de dépenses tant que tu travailles), qui reste disponible.
+const cushion=()=>retired(S.year)?0:3*monthlySpend();
 function placeIdle(p,ops){
-  const a=alloc();let need=Math.max(0,p*finT(a)-a.eq);
+  const a=alloc();let need=Math.max(0,p*Math.max(0,finT(a)-cushion())-a.eq);
   let x=Math.floor(Math.min(S.acc.pea.cash,need));
   if(x>=1&&!buyIn('pea','monde',x)){op(ops,'Acheter','monde','pea',x,'avec les liquidités du PEA');need-=x;}
   if(S.acc.av.cash>=1){x=Math.floor(Math.min(S.acc.av.cash,need));if(x>=1&&!buyIn('av','monde',x)){op(ops,'Acheter','monde','av',x);need-=x;}
@@ -1650,10 +1652,10 @@ function placeIdle(p,ops){
 function rebalance(p){
   const ops=[];let tax=0;
   placeIdle(p,ops);
-  const a=alloc(),T=finT(a),tol=Math.max(500,T*.01);let diff=p*T-a.eq,x;
+  const a=alloc(),T=finT(a),R=cushion(),tol=Math.max(500,T*.01);let diff=p*Math.max(0,T-R)-a.eq,x;
   if(diff>tol){
     x=Math.floor(Math.min(diff,ev('av','euros')));if(x>=1){sellIn('av','euros',x);buyIn('av','monde',x);op(ops,'Arbitrer','euros→monde','av',x,'sans impôt');diff-=x;}
-    x=Math.floor(Math.min(diff,S.liv));if(x>=1){livOut(x);op(ops,'Retirer','livret','liv',x);routeEq(x,ops);diff-=x;}
+    x=Math.floor(Math.min(diff,S.liv-Math.max(0,R-Math.max(0,S.cash))));if(x>=1){livOut(x);op(ops,'Retirer','livret','liv',x);routeEq(x,ops);diff-=x;}
     x=Math.floor(Math.min(diff,ev('av','oat')));if(x>=1){sellIn('av','oat',x);buyIn('av','monde',x);op(ops,'Arbitrer','oat→monde','av',x,'sans impôt');diff-=x;}
     x=Math.floor(Math.min(diff,ev('cto','oat')));if(x>=1){const r=sellIn('cto','oat',x);tax+=r.tax||0;op(ops,'Vendre','oat','cto',x);routeEq(x-(r.tax||0),ops);diff-=x;}
   }else if(diff<-tol){
@@ -1717,6 +1719,10 @@ function drawPhase(w,exo){
   return w.phase;
 }
 // Risque de crise dans les deux ans, tel qu'une étude indépendante peut l'estimer à partir de l'état du monde.
+// Poids de la cherté de la Bourse (PER connu) sur le rendement de l'année : 4.1, 0,04 → VALK (lire les prix paie davantage).
+const VALK=.1;
+// Humeur perdue par point de patrimoine emporté par les marchés (risque ressenti, 4.1).
+const RISKK=1;
 function crisisRisk(w){return .04+.025*Math.max(0,w.cg-3)+(w.pe>22?.04:0)+(w.r10<w.rate?.05:0)+(w.phase==='surchauffe'?.06:0);}
 const isElection=y=>y>Y0&&(y-(Y0+1))%5===0;
 function makeElection(){
@@ -1761,7 +1767,7 @@ function genYear(y){
   const oil=clamp(w.oil*Math.exp(gauss()*.18+.25*Math.log(70/w.oil))*(f.exo==='energie'?1.8:1)*(f.exo==='guerre'?1.25:1)*(f.phase==='crise'?.7:1),20,250),dOil=oil/w.oil-1;
   const fx=clamp(w.fx*Math.exp(gauss()*.06+.3*Math.log(1.15/w.fx))*(f.phase==='crise'?.94:1),.8,1.6);
   // marché actions : phase + valorisation (une Bourse chère rapporte moins ensuite) + dérive propre à la partie
-  const m=PH.m+gauss()*PH.ms-.04*Math.log(w.pe/16)+S.drift.mkt+(f.exo==='guerre'?-.06:0);
+  const m=PH.m+gauss()*PH.ms-VALK*Math.log(w.pe/16)+S.drift.mkt+(f.exo==='guerre'?-.06:0);
   if(f.d){const d=f.d;
     f.shock=f.cause==='pandemie'?{tracker:-d,monde:-d*.9,telecom:-d*.6,luxe:-d*1.1,banque:-d*1.3,petro:-d*1.4,aero:-d*1.8,pharma:10,or:5}
       :{tracker:-d,monde:-d*.95,telecom:-d*.8,luxe:-d*1.1,banque:-d*(f.cause==='credit'?1.6:1.3),petro:-d,aero:-d*1.3,pharma:-d*.5,or:6};
@@ -2141,6 +2147,20 @@ function imprevu(y){
   return {t:x.t,c,note:spend(c,true)};
 }
 // Conseils de bon gestionnaire, tirés de l'état connu et de ton portefeuille (jamais du futur). Fonction pure.
+// Le profil que Sophie conseille (fonction pure, sans lire l'avenir) : l'horizon fixe la base
+// (100 % d'actions avant 40 ans avec un coussin, 80 % jusqu'à 55 ans, 50 % ensuite), les prix et les voyants la font bouger.
+const SO_RISK=.14;
+function sophieProf(){
+  const w=S.w,y=S.year,ag=age(y),ret=retired(y),T=finT(alloc()),cs=coussin();
+  if(T<5000||(!ret&&cs<3))return null;
+  const crash=S.event&&EVT[S.event.id]&&EVT[S.event.id].crash,risk=crisisRisk(w);
+  const base=ret||ag>=55?.5:ag<40&&cs>=3?1:.8,bl=base===1?'100':base===.8?'80':'50';
+  const why=ag<40?`Tu as ${ag} ans : les baisses de la Bourse ont le temps de se rattraper.`:ag<55?`À ${ag} ans, tu as encore plus de dix ans devant toi, mais moins qu’à 30.`:`À ${ag} ans, une chute juste avant de puiser dans ton épargne coûterait cher.`;
+  if(w.pe<12&&!ret&&ag<65)return {p:1,r:'brade',t:`La Bourse est bradée (${f1(w.pe)} fois les bénéfices, contre 15 en moyenne). Acheter bon marché paie souvent sur dix ans : tant que ça dure, je passerais à 100 % d’actions.`};
+  if(!crash&&risk>=SO_RISK){const p=base>=.8?.5:.2,v=[w.r10<w.rate?gl('Courbe des taux inversée','courbe des taux inversée'):'',w.cg>4?'crédit trop gonflé':'',w.pe>22?`Bourse chère (${f1(w.pe)} fois les bénéfices)`:'',w.phase==='surchauffe'?'économie en surchauffe':''].filter(Boolean).join(', ');
+    return {p,r:'alerte',t:`Plusieurs voyants sont à l’orange${v?` (${v})`:''} : une forte baisse devient plus probable. J’allégerais à ${Math.round(p*100)} % d’actions le temps que ça passe, puis je reviendrais à ${bl} %.`};}
+  return {p:base,r:'horizon',t:`${why} Mon conseil pour ton âge : ${bl} % d’actions${base===1?', tant que ton coussin de sécurité est en place':''}.`};
+}
 function conseils(){
   const w=S.w,P0=S.wPrev,y=S.year,a=alloc(),T=finT(a),eqs=eqShare(),out=[],add=(t,btn)=>out.push({t,btn});
   const crash=S.event&&EVT[S.event.id].crash,risk=crisisRisk(w),cs=coussin();
@@ -2150,21 +2170,12 @@ function conseils(){
   {const idle=idleAmt(),sp=monthlySpend(),ag=age(y);if(!S.lock&&!retired(y)&&ag>=32&&eqs<.2&&idle>24*sp)add(`${fmt(idle)} dorment sur ton compte, soit ${Math.round(idle/sp/12)} ans de dépenses. L’inflation en ronge ${fmt(idle*Math.max(1,w.infl)/100)} par an, et à la retraite tu devras y puiser pendant vingt ans : sans placement, beaucoup finissent à court d’argent.`,{act:'view',view:'portefeuille',label:'Placer mon argent'});}
   if(isIdle()&&!S.lock&&cs>=3&&!(age(y)>=32&&eqShare()<.2&&idleAmt()>24*monthlySpend())){const idle=idleAmt();add(`${fmt(idle)} dorment sans rien rapporter.${w.infl>2?` Avec ${f1(w.infl)} % d’inflation, ils perdent environ ${fmt(idle*w.infl/100)} par an.`:''}`,
     {act:'view',view:'portefeuille',label:'Voir où investir'});}
-  // Profil selon l'horizon : beaucoup d'actions quand on a le temps, moins à l'approche de la retraite (règle classique, sans lire l'avenir).
-  if(!retired(y)&&T>5000&&cs>=3){const ag=age(y);
-    if(ag<50&&eqs<.7&&(S.profile==null||S.profile<.8))add(`Tu as ${ag} ans et plus de quinze ans devant toi : les baisses de la Bourse ont le temps de se rattraper. Un profil dynamique (80 % d’actions) rapporte en général plus sur la durée que le Livret A et le fonds euros.`,{act:'view',view:'portefeuille',label:'Choisir mon profil',k:'prof',p:.8});
-    else if(ag>=55&&eqs>.6&&(S.profile==null||S.profile>.5))add(`À ${ag} ans, la retraite approche : une chute juste avant de puiser dans ton épargne coûterait cher. Réduire les actions à 50 % limite ce risque.`,{act:'view',view:'portefeuille',label:'Choisir mon profil'});}
+  // Profil conseillé (4.1, sophieProf) : selon l'horizon, allégé quand les voyants sont à l'orange, tout en actions quand la Bourse est bradée.
+  {const sp=sophieProf();if(sp&&Math.abs((S.profile==null?eqs:S.profile)-sp.p)>.05&&Math.abs(eqs-sp.p)>.08)add(sp.t,{act:'view',view:'portefeuille',label:'Choisir mon profil',k:'prof',p:sp.p});}
   // Une action isolée gardée plus d'un an : rebasculer sur l'ETF Monde répartit le risque.
   {const L=Object.values(S.lg.lines).find(L=>STOCKS.includes(L.id)&&L.first<y&&ev(L.env,L.id)>Math.max(1000,.03*T));
     if(L)add(`Tu gardes ${nm(L.id)} en direct (${fmt(ev(L.env,L.id))}). Une action seule est bien plus risquée qu’un fonds : rebasculer sur l’ETF Monde garde ton gain et répartit le risque.`,{act:'tip-tab',tab:L.env,label:'Voir cette ligne',k:'sell',e:L.env,id:L.id});}
   if(homeCap()<need())add(`À ${need()} dans ${homeName().toLowerCase()}, on se marche dessus : l’humeur et le couple en pâtissent chaque année.`,{act:'view',view:'immo',label:'Voir les logements'});
-  if(!crash&&risk>=.1&&eqs>.65&&T>10000){const why=[w.r10<w.rate?gl('Courbe des taux inversée','courbe des taux inversée'):'',w.cg>4?'crédit trop gonflé':'',w.pe>22?'Bourse chère':'',w.phase==='surchauffe'?'économie en surchauffe':''].filter(Boolean).join(', ');
-    add(`Plusieurs voyants sont à l’orange (${why}) : une forte baisse devient plus probable. Avec ${pc0(eqs)} d’actions, une chute de 35 % te coûterait environ ${fmt(.35*a.eq)}. Si ça t’empêche de dormir, allège.`,{act:'view',view:'portefeuille',label:'Voir mon portefeuille'});}
-  // Le vrai avantage de Sophie : elle lit le prix de la Bourse. Bradée, tout en actions ; revenue à un prix normal, retour à 80 %.
-  // Rien ne lit l'avenir : seulement le PER connu (w.pe), qui pèse sur les rendements des années suivantes.
-  {const ag=age(y),young=!retired(y)&&ag<55&&T>5000&&cs>=3;
-    if(young&&w.pe<12&&eqs<.95)add(`La Bourse est bradée (${f1(w.pe)} fois les bénéfices, contre 15 en moyenne). Acheter bon marché paie souvent sur dix ans : tant que ça dure, je passerais à 100 % d’actions.`,{act:'view',view:'portefeuille',label:'Choisir mon profil',k:'prof',p:1});
-    else if(young&&w.pe>16&&S.profile!=null&&S.profile>.85)add(`La Bourse a retrouvé un prix normal (${f1(w.pe)} fois les bénéfices) : je reviendrais à 80 % d’actions.`,{act:'view',view:'portefeuille',label:'Choisir mon profil',k:'prof',p:.8});}
   const rn=S.props.find(canReneg);
   if(rn)add(`Les taux ont baissé : renégocier ton crédit à ${rate(curCredit())} ferait baisser tes mensualités (frais : ${fmt(rn.loan.p*.01)}).`,{act:'reneg',u:rn.uid,label:'Renégocier'});
   if(S.acc.pea.open==null&&y<=YN-5&&!retired(y)&&cs>=3)add('Ton PEA n’est pas ouvert. Ses 5 ans avant l’exonération ne démarrent qu’au premier versement : ouvre-le tôt, même avec un petit montant.',{act:'tip-tab',tab:'pea',label:'Aller au PEA'});
@@ -2185,7 +2196,7 @@ function rappels(){
   if(f.struct&&f.struct.end>=y&&hv('struct')>0)out.push(`Fonds Rendement Sérénité bloqué jusqu’à fin ${f.struct.end}.`);
   if(S.acc.pea.open!=null&&y<S.acc.pea.open+5)out.push(`Mon PEA aura 5 ans en ${S.acc.pea.open+5} : après, retraits presque sans impôt.`);
   if(S.acc.av.open!=null&&y<S.acc.av.open+8)out.push(`Mon assurance-vie aura 8 ans en ${S.acc.av.open+8}.`);
-  if(!retired(y)&&S.me.retireYear==null&&age(y)>=55)out.push(`Retraite à taux plein à ${S.pol.ageLegal} ans, en ${Y0+S.pol.ageLegal-25}.`);
+  if(!retired(y)&&S.me.retireYear==null&&age(y)>=55)out.push(`Retraite à taux plein à ${S.pol.ageLegal} ans, en ${AY(S.pol.ageLegal)}.`);
   return out.slice(0,3);
 }
 // ----- se faire du bien -----
@@ -2742,7 +2753,7 @@ function halfYear(){
 function simulateYear(y){
   S.clk={t:y+1,y};
   const f=S.fut[y],mac=f.mac;
-  const b={y,lines:[],props:[],notes:[],flows:{epargne:0,retraite:0,logement:0,voiture:0,enfants:0,loyers:0,rp:0,charges:0,credit:0,frais:0,impots:0,plaisir:0,imprevu:0},netStart:net(),bzS:bizStake()};
+  const b={y,lines:[],props:[],notes:[],flows:{epargne:0,retraite:0,logement:0,voiture:0,enfants:0,loyers:0,rp:0,charges:0,credit:0,frais:0,impots:0,plaisir:0,imprevu:0},netStart:net(),bzS:bizStake(),eq0:eqShare()};
   const r={};for(const k of ['monde','tracker',...STOCKS,'or','oat','scpi','corp',...THEMES])r[k]=peekR(k,y)??0;
   const st=S.flags.struct;
   r.struct=0;if(st&&y>=st.y&&y<=st.end&&!st.hit){r.struct=f.phase==='crise'?-.45:f.phase==='recession'?-.12:.05;if(f.phase==='crise'){st.hit=true;if(hv('struct')>0)b.notes.push('Le Fonds Rendement Sérénité est gelé : ses crédits ne valent plus rien, impossible de récupérer ton argent.');}}
@@ -2852,7 +2863,12 @@ function simulateYear(y){
     const cs=coussin();if(cs<3){dh-=4;b.notes.push(`Peu de marge : notre coussin ne couvre que ${f1(cs)} mois de dépenses.`);}
   }
   const ch=b.netStart>0?b.netEnd/b.netStart-1:0;
-  if(ch<-.2){dh-=10;b.notes.push('Ton patrimoine a fondu : tu dors mal (humeur −10).');}else if(ch>.15)dh+=4;
+  // Risque ressenti (4.1) : la perte due à la Bourse et à l'immobilier pèse sur l'humeur en proportion,
+  // amortie si tu étais diversifié‧e en janvier (au plus 70 % d'actions) ou couvert‧e (S.flags.hedgeY, fenêtres de couverture).
+  {const lo=b.netStart>0?-splitParts(b).mk/b.netStart:0;
+    if(lo>.05){const dv=b.eq0!=null&&b.eq0<=.7,hg=S.flags.hedgeY===y,k=(dv?.6:1)*(hg?.5:1),hit=Math.round(RISKK*lo*100*k);
+      if(hit>0){dh-=hit;b.notes.push(`La Bourse et l’immobilier t’ont coûté ${pc0(lo)} de ton patrimoine : tu dors mal (humeur −${hit}${dv||hg?`, moins qu’avec ${hg?'aucune couverture':'tout en actions'}`:''}).`);}}
+    else if(ch>.15)dh+=4;}
   mood(dh,dr);
   S.well.sum+=.6*S.me.humeur+.4*(P()?S.me.relation:30);S.well.n++;
   b.me={humeur:S.me.humeur,relation:P()?S.me.relation:null};if(S.me.humeur<40)S.flags.lowMood=true;
@@ -3133,6 +3149,7 @@ function portefeuilleTab(){
     <section class="card a-alloc"><div class="ch"><h3>Ta répartition</h3><span class="mut small">${pc0(eqs)} d’actions</span></div>
       <div class="dn">${donut(a,110)}${legendHtml(a)}</div>
       <div class="profiles">${PROFILES.map(([p,l])=>`<button class="pchip" aria-pressed="${pr===p}" data-act="prof" data-p="${p}">${l} ${pc0(p)}</button>`).join('')}</div>
+      ${retired(S.year)?'':`<p class="mut small">Le pourcentage s’applique à ce qui dépasse ton coussin de sécurité : ${fmt(cushion())}, soit 3 mois de dépenses, restent disponibles.</p>`}
       <div class="btns"><button class="secondary" data-act="place" ${S.lock||pr==null?'disabled':''}>Placer l’argent qui dort</button><button class="ghost" data-act="rebal-preview" ${S.lock||pr==null?'disabled':''}>Rééquilibrer</button></div>
       ${U.allocMsg?`<p class="ok">${U.allocMsg}</p>`:''}${plan}</section>
     <section class="card a-book">${book()}</section></div>`;

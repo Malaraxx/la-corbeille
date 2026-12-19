@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.1 (en cours) · vague V1 : équilibrage (19 décembre 2026)
+- **La cherté de la Bourse pèse plus** : rendement corrigé de −0,10 × ln(PER/16) au lieu de −0,04. Monde toujours dans les cibles (600 mondes : Bourse de Paris 5,2 %/an, volatilité 19,9 %, 4,3 crises par partie).
+- **Sophie conseille selon l'horizon** : 100 % d'actions avant 40 ans avec un coussin, 80 % de 40 à 54 ans, 50 % ensuite. Elle allège à 50 % quand le risque de crise atteint 14 % et passe à 100 % quand la Bourse est bradée. Seuil choisi sur mesure : au-delà de 16 % de risque, l'ETF Monde perd 1,5 %/an en moyenne.
+- **Coussin de sécurité protégé** : les profils (Prudent à Offensif) s'appliquent à ce qui dépasse 3 mois de dépenses ; avant, « Offensif 100 % » plaçait aussi le coussin, et suivre Sophie faisait des allers-retours imposés.
+- **Risque ressenti** : une perte due aux marchés coûte de l'humeur en proportion (−20 % de patrimoine → −20), amortie de 40 % si l'on avait au plus 70 % d'actions, de moitié si l'on est couvert (prêt pour la vague V3).
+- **Pense-bête de retraite** : l'année de la retraite à taux plein était fausse de 5 ans (calculée sur un départ à 25 ans).
+- **Équilibrage** : `npm run balance` compare désormais l'élève de Sophie au 100 % ETF passif (en score), au profil réglé une fois à 60 % et au joueur qui ne touche à rien. Résultats graine par graine dans CLAUDE.md, section 7 : cible « naïf » tenue sur 4 graines sur 5, « 60 % » sur 3, « 100 % ETF passif » sur aucune.
+
 ## 4.1 (en cours) · vague V0 : chiffres justes et textes cohérents (19 décembre 2026)
 Début de la reconceptualisation mobile validée par Flo (voir CLAUDE.md, section 10).
 - **Bilan juste avec une boîte** : la variation de valeur de ta part de boîte a sa propre barre (« Ta part de boîte a pris de la valeur »). Avant, elle gonflait « Ce que tu as mis de côté » : on pouvait lire +262 910 € dans la barre et +6 672 € dans le texte juste au-dessus. Le texte, les barres et l'animation de l'année disent maintenant le même « mis de côté » (`splitParts`).
