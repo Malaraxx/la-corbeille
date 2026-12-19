@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.1 (en cours) · vague V5 : refonte mobile (19 décembre 2026)
+- **Navigation basse au pouce** sur téléphone : cinq onglets à icône (Année, Placements, Immobilier, Carrière ou Ma boîte, Moi) et, juste au-dessus, le bouton « Passer à … » et « Annuler … ». Sur ordinateur, les mêmes cinq onglets restent en haut.
+- **Zones sûres de l'iPhone** : encoche, barre d'accueil et bords arrondis respectés partout (barre d'argent, navigation, fenêtres plein écran, bilan, notifications), via `env(safe-area-inset-*)`.
+- **Barre d'argent réduite** sur téléphone : compte courant et patrimoine net, la date et l'âge ; un seul écart affiché (celui du patrimoine). Son et « Nouvelle partie » passent dans l'onglet Moi.
+- **La Gazette** (onglet Année) : une de journal, le titre et sa cause, puis « Et pour toi » (ton patrimoine l'an dernier, ton salaire face à l'inflation, ton crédit face aux taux du jour ou le coût d'emprunter, ton Livret A face à l'inflation), puis ton carnet. Une **annonce** salue un cap de patrimoine franchi pour la première fois (10 000 € à 20 M€) ou un record retrouvé après une chute, montants exacts.
+- **Onglet Moi : fiche de personnage** (chapitre, âge, statut, ville, humeur, couple, sécurité, bien-être et ce qu'il fait au score, traits tirés de tes choix, ton foyer), objectifs, défis et les 16 succès (obtenus avec leur année), ton patrimoine net, sa courbe et tes investissements.
+- **Cartes d'actifs** sur téléphone : cours, mini-graphique sur toute la largeur, variation, position, latent, bouton « Ordre » ; pour les actions, la cherté de la Bourse ; jauge de cherté en tête du carnet d'ordres.
+- Les anciens noms d'onglet (« profil », « patrimoine ») restent compris. Aucun champ nouveau dans la sauvegarde.
+- 40 tests réussis (nouveau test « Mobile »). L'e2e simule une encoche d'iPhone sur 375 × 667, 390 × 844 et 430 × 932 et visite les cinq onglets.
+
 ## 4.1 (en cours) · vague V4 : carte « Cette année » et bilan récompense (19 décembre 2026)
 - **Carte « Cette année »** (plein écran sur téléphone) avant les décisions : âge et chapitre, frise des cinq phases du cycle, inflation, taux BCE et crédit avec leur flèche depuis l'an dernier, jauge de cherté de la Bourse (fois les bénéfices, 16 en temps normal), la phrase de Sophie et la liste des décisions de l'année (trois au plus). Les années calmes y sont résumées en une ligne.
 - **Une décision par écran**, plein écran sur téléphone : le texte en haut, les choix en bas sous le pouce. La fiche de l'analyste et l'avis des conseillers sont repliés. Le formulaire d'investissement d'une Une s'ouvre sur son propre écran (« Investir… », puis « ← Retour aux choix »). Un choix sans chiffre dans sa description montre son effet immédiat (humeur, couple, patrimoine), calculé sur une copie de l'état, seulement s'il ne dépend d'aucun hasard.

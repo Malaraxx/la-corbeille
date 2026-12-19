@@ -40,7 +40,7 @@ vm.runInContext(js + `;globalThis.T={get S(){return S},set S(v){S=v},newGame,sta
   eligEnvs,peaCap,envTotal,turnReady,finalScore,placeIdle,rebalance,dry,alloc,eqShare,irr,invData,coups,epilogue,shareText,genYear,peekR,hv,ev,conseils,rappels,pct,f1,
   homeOptions,recoHome,onbHome,onbNext,onbView,budgetTable,kidsCost,rpOf,PRESETS,EPARGNES,SALAIRES,coefOf,BIENS,dossierHtml,acheter,achatState,ACHATS,migrate,bestRental,bestBuy,buyHome,moveTo,propQuote,coussin,yearlySave,monthlySpend,CITIES,loanLeft,
   halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,splitBars,fmt,latentTax,palmares,recordGame,METIERS,metierAdj,indemLic,jobAnc,metierChange,domWorld,migrate,hedgeBuy,hedgeSettle,bubbleRun,bradeOffer,bradeQuote,transmission,droitsLD,fiscalOpts,eqVal,crisisStart,livretCap,ctoRate,
-  halfYear,buyHomeKeep,ifiTax,benchRef,biography,threadEnds,chapOf,boot,endView,envTotal,custErr,custLeft,custDefaults,homeName,startSave,turnView,bilanView,endView,introView,moneyBar,profilTab,portefeuilleTab,immoTab,patrimoineTab,animHtml,toastsHtml,advHtml,spark,save,load,legacyGame,U};`, ctx);
+  halfYear,buyHomeKeep,ifiTax,benchRef,biography,threadEnds,chapOf,boot,endView,envTotal,custErr,custLeft,custDefaults,homeName,startSave,turnView,bilanView,endView,introView,moneyBar,profilTab,portefeuilleTab,immoTab,patrimoineTab,animHtml,toastsHtml,advHtml,spark,save,load,legacyGame,annonce,gazYou,traits,navBar,viewOf,U};`, ctx);
 const T = ctx.T;
 const ctxStore = f => f(store);
 
@@ -120,7 +120,7 @@ function play(arch, goals, pol, hooks = {}) {
       }
       if (!S.lock && pol.port) pol.port(S);
       if (hooks.afterPort && !S.lock) hooks.afterPort(S);
-      if (hooks.render) { for (const v of ['profil', 'portefeuille', 'immo', 'boite', 'patrimoine']) { T.U.view = v; T.turnView(); } T.U.view = 'profil'; }
+      if (hooks.render) { for (const v of ['annee', 'portefeuille', 'immo', 'boite', 'moi', 'profil', 'patrimoine']) { T.U.view = v; T.turnView(); } T.U.view = 'annee'; }
       check(T.turnReady(), 'tour non clôturable');
       T.endTurn();
     } else {
@@ -770,6 +770,27 @@ test('Score net d’impôt latent : compte-titres, PEA, assurance-vie, comme si 
   // palmarès : un record d'avant la 4.1 est gardé à part, marqué 4.0
   const st = {}; T.S.recorded = false; ctxStore(st => st['la-corbeille-palmares'] = JSON.stringify({ n: 3, best: 9999, bestTitle: 'Légende', titles: {}, defis: 2 }));
   T.recordGame(); const P = T.palmares(); check(P.best40 === 9999 && P.sv === 2 && P.best === T.finalScore().score, 'ancien record mal marqué 4.0');
+});
+
+test('Mobile (4.1, V5) : onglets Année et Moi, Gazette, annonce de cap exacte, fiche pure', () => {
+  T.newGame({ city: 'lyon', sal: 2, cap: 2, couple: true, seed: 905 }, ['rp35']); const S = T.S;
+  for (let i = 0; i < 6; i++) { T.startTurn(S.year); if (S.event && !S.event.answered) T.answerEvent('pass'); if (S.life && !S.life.answered) T.answerLife(S.life.v.choices ? S.life.v.choices[0].id : 0); T.endTurn(); T.nextBilan(); }
+  T.startTurn(S.year);
+  check(T.viewOf('profil') === 'annee' && T.viewOf('patrimoine') === 'moi' && T.viewOf('xx') === 'annee' && T.viewOf('immo') === 'immo', 'anciennes clés d’onglet mal reprises');
+  const nb = T.navBar(); check(['annee', 'portefeuille', 'immo', 'boite', 'moi'].every(v => nb.includes(`data-view="${v}"`)), 'navigation incomplète');
+  const r0 = S.rng; T.U.view = 'annee'; const ha = T.turnView(); T.U.view = 'moi'; const hm = T.turnView(); T.U.view = 'profil'; T.turnView(); T.U.view = 'patrimoine'; T.turnView();
+  check(S.rng === r0, 'la Gazette ou la fiche consomme du hasard');
+  check(ha.includes('La Gazette') && ha.includes('Ton budget du mois') && hm.includes('Objectifs et succès') && hm.includes('Toi, ') && hm.includes('Ton patrimoine net'), 'contenu des onglets Année ou Moi');
+  check(T.gazYou().length <= 3 && T.traits().length >= 2, 'Gazette ou traits');
+  // annonce : un cap franchi pour la première fois, montants exacts ; rien si le cap avait déjà été atteint
+  const h0 = S.hist.slice();
+  S.hist = [{ x: S.year - 2, net: 80000 }, { x: S.year - 1, net: 95000 }, { x: S.year, net: 104321.4 }];
+  let a = T.annonce(); check(a && a.t.includes('100') && a.d.includes('104'), 'cap des 100 000 € non annoncé');
+  S.hist = [{ x: S.year - 2, net: 120000 }, { x: S.year - 1, net: 95000 }, { x: S.year, net: 104000 }];
+  a = T.annonce(); check(!a, 'cap annoncé alors qu’il était déjà franchi');
+  S.hist = [{ x: S.year - 3, net: 120000 }, { x: S.year - 2, net: 90000 }, { x: S.year - 1, net: 110000 }, { x: S.year, net: 125000 }];
+  a = T.annonce(); check(a && a.t === 'Record retrouvé', 'record retrouvé non annoncé');
+  S.hist = h0;
 });
 
 test('Fiscalité 2026 : 31,4 % au compte-titres, 18,6 % au PEA, 30 % pour l’assurance-vie, 17,2 % pour l’immobilier', () => {

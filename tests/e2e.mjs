@@ -64,8 +64,10 @@ async function step(pg) {
 }
 
 const errors = [];
+const ONLY = process.env.E2E_ONLY || ''; // ex. E2E_ONLY=tel : seulement les téléphones
 const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 720 }, 'light'], ['mobile', { width: 390, height: 844 }, 'dark']]) {
+  if (ONLY && !name.startsWith(ONLY)) continue;
   const ctx = await browser.newContext({ viewport, colorScheme });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
@@ -110,8 +112,8 @@ for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 
   await decide(pg);
   // les quatre onglets
   await pg.waitForTimeout(500);
-  await noScroll(pg, name, 'profil');
-  await pg.screenshot({ path: join(out, `${name}-1-profil.png`), fullPage: false });
+  await noScroll(pg, name, 'année');
+  await pg.screenshot({ path: join(out, `${name}-1-annee.png`), fullPage: false });
   // 4.1 (V3) : les moments forts, ouverts à la main sur une copie de l'état (couverture, bulle, immobilier bradé), puis l'état est remis.
   for (const [k, js] of [['couverture', "S.event={id:'couverture',p:{r:.15,eq:40000},answered:false,result:null}"], ['bulle', "S.event={id:'bulleMarche',p:{n:2,pe:24.6,r:.15,eq:40000,last:.18},answered:false,result:null}"],
     ['brade', "S.flags.bradeP={type:cityRP()[0],d:.25,c:S.year};S.event=null;S.life={id:'brade',answered:false,result:null};S.life.v=LIFE.brade.view()"]]) {
@@ -120,7 +122,7 @@ for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 
     await pg.screenshot({ path: join(out, `${name}-1m-${k}.png`), fullPage: false });
     await pg.evaluate('S=JSON.parse(window.__bak);render();'); await pg.waitForTimeout(200);
   }
-  for (const v of ['portefeuille', 'immo', 'boite', 'patrimoine']) {
+  for (const v of ['portefeuille', 'immo', 'boite', 'moi']) {
     await pg.click(`[data-act=view][data-view=${v}]`); await pg.waitForTimeout(500); await noScroll(pg, name, v);
     await pg.screenshot({ path: join(out, `${name}-1-${v}.png`), fullPage: false });
     if (v === 'boite') {
@@ -133,7 +135,7 @@ for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 
     }
     if (v === 'immo') { await pg.click('[data-act=dossier] >> nth=1'); await pg.waitForTimeout(400); await pg.screenshot({ path: join(out, `${name}-1-dossier.png`), fullPage: false }); await pg.click('[data-act=dos-close]'); }
   }
-  await pg.click('[data-act=view][data-view=profil]');
+  await pg.click('[data-act=view][data-view=annee]');
   await endYear(pg, join(out, `${name}-1f-juillet.png`));
   await pg.waitForTimeout(600);
   await pg.screenshot({ path: join(out, `${name}-2-animation.png`) });
@@ -169,6 +171,7 @@ async function modalFits(pg, name) {
 }
 // Profil sur mesure : saisir son salaire, son loyer et ses charges, puis les retrouver dans le budget du mois.
 for (const [name, viewport] of [['perso-desktop', { width: 1280, height: 720 }], ['perso-mobile', { width: 390, height: 844 }]]) {
+  if (ONLY && !name.startsWith(ONLY)) continue;
   const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce' });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
@@ -204,6 +207,7 @@ for (const [name, viewport] of [['perso-desktop', { width: 1280, height: 720 }],
   await ctx.close();
 }
 for (const [name, viewport, colorScheme] of [['petit-1280x600', { width: 1280, height: 600 }, 'light'], ['petit-360x640', { width: 360, height: 640 }, 'dark']]) {
+  if (ONLY && !name.startsWith(ONLY)) continue;
   const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce' });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
@@ -225,27 +229,47 @@ for (const [name, viewport, colorScheme] of [['petit-1280x600', { width: 1280, h
     await decide(pg);
     await endYear(pg);
   }
-  await pg.click('[data-act=view][data-view=profil]').catch(() => {});
-  await pg.screenshot({ path: join(out, `${name}-profil.png`) });
+  await pg.click('[data-act=view][data-view=annee]').catch(() => {});
+  await pg.screenshot({ path: join(out, `${name}-annee.png`) });
   console.log(`✓ ${name} : fenêtres vérifiées (investir ${inv ? 'vue' : 'absente'}, vie perso ${life ? 'vue' : 'absente'}, années calmes ${quiet ? 'vues' : 'absentes'})`);
   await ctx.close();
 }
 // 4.1 (V4) : sur trois téléphones, la carte « Cette année », chaque décision, l'épargne et le bilan tiennent sans défilement :
 // le texte entier et tous les boutons sont visibles. Une partie complète par taille ; le détail est affiché.
+// 4.1 (V5) : une encoche d'iPhone est simulée (47 px en haut, 34 px en bas, variables --sat et --sab) : aucun bouton ne passe dessous.
+// Une fois dans la partie, les cinq onglets sont visités : navigation basse, bouton de l'année au pouce, aucun libellé coupé.
+const SAT = 47, SAB = 34;
 for (const [name, viewport] of [['tel-375x667', { width: 375, height: 667 }], ['tel-390x844', { width: 390, height: 844 }], ['tel-430x932', { width: 430, height: 932 }]]) {
+  if (ONLY && !name.startsWith(ONLY)) continue;
   const ctx = await browser.newContext({ viewport, colorScheme: 'dark', reducedMotion: 'reduce' });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
   await pg.goto(url);
+  await pg.addStyleTag({ content: `:root{--sat:${SAT}px!important;--sab:${SAB}px!important}` });
   for (const sel of ['[data-act=setg][data-v=f]', '[data-act=set][data-k=city][data-v=lyon]', '[data-act=set][data-k=couple][data-v=false]', '[data-act=custom][data-v="0"]', '[data-act=set][data-k=sal][data-v="2"]', '[data-act=set][data-k=cap][data-v="1"]', '[data-act=job][data-v=""]', '[data-act=world][data-w=hasard]']) await pg.click(sel);
   await pg.click('[data-act=wz-next]'); await pg.click('[data-act=start]'); await pg.waitForTimeout(300);
   if (await pg.$('.opt.reco')) { await pg.click('.opt.reco'); await pg.click('[data-act=onb-next]'); }
   const seen = {}, textScroll = {}, shots = {};
+  let tabs = false;
+  // Chrome fixe (barre d'argent, navigation basse) : dans la zone sûre, aucun libellé coupé, pas de défilement horizontal.
+  const chrome = async where => {
+    const r = await pg.evaluate(`(() => { const H = innerHeight;
+      const el = [...document.querySelectorAll('.hud button, .hud .mchip, .navbar button')].filter(e => e.offsetParent);
+      const out = el.filter(e => { const k = e.getBoundingClientRect(); return k.top < ${SAT} - 1 || k.bottom > H - ${SAB} + 1; }).map(e => e.innerText.replace(/\\s+/g, ' ').slice(0, 30));
+      const cut = [...document.querySelectorAll('.hud .mchip span, .hud .mchip b, .navbar .vtabs span, .navbar button.next')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 30));
+      const next = document.querySelector('.navbar .primary.next'), nb = next && next.getBoundingClientRect();
+      const right = [...document.querySelectorAll('.stage td, .stage th, .stage span, .stage b, .stage p, .stage small, .stage button')].filter(e => e.offsetParent && !e.closest('.tbl-wrap') && e.innerText && e.innerText.trim() && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.innerText.trim().slice(0, 30));
+      return { out, cut: cut.concat(right.slice(0, 4)), hs: document.documentElement.scrollWidth > innerWidth + 1, thumb: !nb || nb.top > H / 2 }; })()`);
+    if (r.out.length) errors.push(`${name} · ${where} : sous l’encoche ou la barre du bas (${r.out.join(', ')})`);
+    if (r.cut.length) errors.push(`${name} · ${where} : libellé coupé (${r.cut.join(', ')})`);
+    if (r.hs) errors.push(`${name} · ${where} : défilement horizontal`);
+    if (!r.thumb) errors.push(`${name} · ${where} : le bouton de l’année n’est pas en bas de l’écran`);
+  };
   svHook = () => check('epargne');
   const check = async kind => {
     const r = await pg.evaluate(`(() => { const m = document.querySelector('.dmodal'); if (!m) return null; const H = innerHeight;
       const btns = [...m.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent && !b.closest('details:not([open])') && !b.closest('.tip'));
-      const hid = btns.filter(b => { const k = b.getBoundingClientRect(); return k.bottom > H + 1 || k.top < -1; }).map(b => b.innerText.split(String.fromCharCode(10))[0].slice(0, 40));
+      const hid = btns.filter(b => { const k = b.getBoundingClientRect(); return k.bottom > H - ${SAB} + 1 || k.top < ${SAT} - 1; }).map(b => b.innerText.split(String.fromCharCode(10))[0].slice(0, 40));
       const sc = [...m.querySelectorAll('.dm-body,.yc-scroll,.decision')].filter(x => x.scrollHeight > x.clientHeight + 2).map(x => x.className.split(' ')[0]);
       return { hid, sc, over: m.scrollHeight > m.clientHeight + 2 }; })()`);
     if (!r) return;
@@ -257,7 +281,7 @@ for (const [name, viewport] of [['tel-375x667', { width: 375, height: 667 }], ['
   };
   for (let i = 0; i < 400 && (await pg.evaluate('S.phase')) !== 'end'; i++) {
     if (await pg.$('[data-act=next]')) {
-      const k = await pg.evaluate(`(() => { const b = document.querySelector('[data-act=next]').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= 0; })()`);
+      const k = await pg.evaluate(`(() => { const b = document.querySelector('[data-act=next]').getBoundingClientRect(); return b.bottom <= innerHeight - ${SAB} + 1 && b.top >= ${SAT} - 1; })()`);
       seen.bilan = (seen.bilan || 0) + 1; if (!k) errors.push(`${name} · bilan ${await pg.evaluate('S.year')} : bouton « Passer » hors de l’écran`);
       if (!shots.bilan && (await pg.evaluate('S.year>2035'))) { shots.bilan = 1; await pg.waitForTimeout(300); await pg.screenshot({ path: join(out, `${name}-bilan.png`) }); }
       await pg.click('[data-act=next]'); continue; }
@@ -270,10 +294,24 @@ for (const [name, viewport] of [['tel-375x667', { width: 375, height: 667 }], ['
     else if (await pg.$('[data-act=life]') && !(await pg.$('[data-act=dec-ok]'))) await check('vie ' + await pg.evaluate('S.life.id'));
     const before = await pg.evaluate("S.year+' '+S.phase+' '+!!document.querySelector('.dmodal')");
     await decide(pg);
-    if ((await pg.evaluate('S.phase')) === 'turn' && !(await pg.$('.dmodal'))) await endYear(pg);
+    if ((await pg.evaluate('S.phase')) === 'turn' && !(await pg.$('.dmodal'))) {
+      if (!tabs && (await pg.evaluate("S.phase==='turn'&&S.year>2036&&!document.querySelector('.dmodal')"))) {
+        tabs = true;
+        for (const v of ['annee', 'portefeuille', 'immo', 'boite', 'moi']) {
+          await pg.click(`[data-act=view][data-view=${v}]`); await pg.waitForTimeout(150); await chrome(v); seen['onglet ' + v] = 1;
+          await pg.screenshot({ path: join(out, `${name}-onglet-${v}.png`) });
+        }
+        await pg.click('[data-act=view][data-view=portefeuille]'); await pg.evaluate("document.querySelector('.book .row:not(.head)').scrollIntoView()"); await pg.waitForTimeout(150);
+        await pg.screenshot({ path: join(out, `${name}-onglet-actifs.png`) });
+        await pg.click('[data-act=view][data-view=annee]');
+      }
+      if (await pg.$('.navbar') && !(await pg.$('.dmodal'))) await chrome('année ' + await pg.evaluate('S.year'));
+      await endYear(pg); }
     else if (before === await pg.evaluate("S.year+' '+S.phase+' '+!!document.querySelector('.dmodal')")) await pg.click('.dmodal button.primary').catch(() => {});
   }
   if ((await pg.evaluate('S.phase')) !== 'end') errors.push(`${name} : la partie n’est pas allée jusqu’au bout`);
+  if (!tabs) errors.push(`${name} : les cinq onglets n’ont pas été visités`);
+  await pg.screenshot({ path: join(out, `${name}-fin.png`) });
   const kinds = Object.keys(seen), n = kinds.reduce((a, k) => a + seen[k], 0), ts = Object.entries(textScroll);
   console.log(`✓ ${name} : ${n} écrans vérifiés (${kinds.length} sortes) ; texte à faire défiler : ${ts.length ? ts.map(([k, v]) => `${k} ×${v}`).join(', ') : 'aucun'}`);
   await ctx.close();
