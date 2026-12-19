@@ -39,9 +39,10 @@ vm.runInContext(js + `;globalThis.T={get S(){return S},set S(v){S=v},newGame,sta
   buyProp,sellProp,reneg,canReneg,answerEvent,answerLife,evDef,LIFE,EVT,net,tradable,ORDER,ENVS,META,EQUITY,STOCKS,THEMES,PRESETS,GOALS,ACH,ADV,PHASES,GOOD,Y0,get YN(){return YN},get A0(){return A0},setA0,age,AY,gTxt,
   eligEnvs,peaCap,envTotal,turnReady,finalScore,placeIdle,rebalance,dry,alloc,eqShare,irr,invData,coups,epilogue,shareText,genYear,peekR,hv,ev,conseils,rappels,pct,f1,
   homeOptions,recoHome,onbHome,onbNext,onbView,budgetTable,kidsCost,rpOf,PRESETS,EPARGNES,SALAIRES,coefOf,BIENS,dossierHtml,acheter,achatState,ACHATS,migrate,bestRental,bestBuy,buyHome,moveTo,propQuote,coussin,yearlySave,monthlySpend,CITIES,loanLeft,
-  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,
+  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,latentTax,palmares,recordGame,
   halfYear,buyHomeKeep,ifiTax,benchRef,biography,threadEnds,chapOf,boot,endView,envTotal,custErr,custLeft,custDefaults,homeName,startSave,turnView,bilanView,endView,introView,moneyBar,profilTab,portefeuilleTab,immoTab,patrimoineTab,animHtml,toastsHtml,advHtml,spark,save,load,legacyGame,U};`, ctx);
 const T = ctx.T;
+const ctxStore = f => f(store);
 
 // ---------- mini framework
 let pass = 0, fail = 0;
@@ -707,6 +708,23 @@ test('Sophie conseille selon l’horizon, allège quand les voyants sont à l’
   S.w.pe = 15; S.year = T.AY(45); b = prof(); check(!b || b.p === .8, 'à 45 ans, la base est 80 %');
   S.year = T.AY(58); b = prof(); check(b && b.p === .5, 'à 58 ans, Sophie doit conseiller de réduire à 50 %');
   check(S.rng === r0, 'conseils impurs');
+});
+
+test('Score net d’impôt latent : compte-titres, PEA, assurance-vie, comme si l’on vendait tout', () => {
+  T.newGame({ city: 'lille', sal: 2, cap: 2, couple: false, seed: 810 }, []); const S = T.S, eq = (a, b) => Math.abs(a - b) < 1e-6, r0 = S.rng;
+  S.acc.cto.hold.monde = { v: 15000, b: 10000 }; S.lossCarry = 1000;
+  S.acc.pea.hold.monde = { v: 30000, b: 20000 }; S.acc.pea.vers = 20000; S.acc.pea.open = S.year - 6;
+  S.acc.av.hold.monde = { v: 50000, b: 30000 }; S.acc.av.vers = 30000; S.acc.av.open = S.year - 9;
+  const L = T.latentTax();
+  check(eq(L.cto, 4000 * T.ctoRate()), 'impôt latent du compte-titres faux (moins-values reportables comprises)');
+  check(eq(L.pea, 10000 * T.psRate()), 'PEA de plus de 5 ans : seulement les prélèvements sociaux');
+  check(eq(L.av, (20000 - 4600) * .075 + 20000 * T.psFRate()), 'assurance-vie de plus de 8 ans mal taxée');
+  S.acc.av.open = S.year - 3; check(eq(T.latentTax().av, 20000 * T.avRate()), 'assurance-vie de moins de 8 ans mal taxée');
+  const fs = T.finalScore(); check(eq(fs.real, fs.brut - fs.lat.t / S.defl), 'le score ne compte pas le patrimoine net d’impôt');
+  check(S.rng === r0, 'impôt latent impur');
+  // palmarès : un record d'avant la 4.1 est gardé à part, marqué 4.0
+  const st = {}; T.S.recorded = false; ctxStore(st => st['la-corbeille-palmares'] = JSON.stringify({ n: 3, best: 9999, bestTitle: 'Légende', titles: {}, defis: 2 }));
+  T.recordGame(); const P = T.palmares(); check(P.best40 === 9999 && P.sv === 2 && P.best === T.finalScore().score, 'ancien record mal marqué 4.0');
 });
 
 test('Fiscalité 2026 : 31,4 % au compte-titres, 18,6 % au PEA, 30 % pour l’assurance-vie, 17,2 % pour l’immobilier', () => {

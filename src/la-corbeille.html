@@ -2895,8 +2895,19 @@ function nextBilan(){
 }
 // Patrimoine en euros de 2026, plus ce que tu as donné à tes enfants de ton vivant.
 const realNet=()=>net()/S.defl+(S.story?S.story.given:0);
+// Impôt latent (4.1) : ce que coûterait la vente de tous tes placements financiers aujourd'hui (fonction pure).
+// Compte-titres : flat tax sur les plus-values nettes des moins-values reportables ; PEA : prélèvements sociaux après 5 ans
+// (flat tax avant) ; assurance-vie : après 8 ans, abattement puis 7,5 % + prélèvements sociaux (30 % avant). Immobilier et parts de boîte non compris.
+function latentTax(){
+  const cto=Math.max(0,ctoLatent()-(S.lossCarry||0))*ctoRate(),g=e=>Math.max(0,envTotal(e)-S.acc[e].vers);
+  const pea=g('pea')*(envYears('pea')>=5?psRate():ctoRate());
+  const ga=g('av'),av=envYears('av')>=8?Math.max(0,ga-(S.me.marie?9200:4600))*.075+ga*psFRate():ga*avRate();
+  return {cto,pea,av,t:cto+pea+av};
+}
+// Score version 2 (4.1) : patrimoine net de l'impôt latent. Les scores d'avant sont marqués « 4.0 ».
+const SCOREV=2;
 function finalScore(){
-  const real=realNet(),be=S.well.n?S.well.sum/S.well.n:50,mult=.4+1.2*be/100;
+  const lat=latentTax(),brut=realNet(),real=brut-lat.t/S.defl,be=S.well.n?S.well.sum/S.well.n:50,mult=.4+1.2*be/100;
   // L'immobilier est identique des deux côtés : l'écart se mesure par rapport aux placements du repère, pas au patrimoine total.
   // On se compare au meilleur des deux placements simples (ETF Monde ou Livret A). Sans aucun placement, aucun mérite de placement.
   const br=benchRef(),liv=br.liv>br.trk,ref=liv?br.liv:br.trk,nn=net(),sc=Math.max(Math.abs(liv?S.bench.liv:S.bench.trk),S.start||0,1),dv=(nn-ref)/sc;
@@ -2905,7 +2916,7 @@ function finalScore(){
   const T=S.me.g==='f'?[['Naufragée de la Corbeille','Épargnante à la traîne','Cigale heureuse'],['Bourreau de travail','Épargnante équilibrée','Sage de la Corbeille'],['Louve de la Corbeille','Investisseuse avisée','Légende de la Corbeille']]
     :[['Naufragé de la Corbeille','Épargnant à la traîne','Cigale heureuse'],['Bourreau de travail','Épargnant équilibré','Sage de la Corbeille'],['Loup de la Corbeille','Investisseur avisé','Légende de la Corbeille']];
   const gl=(S.goals||[]).map(g=>({g,st:GOALS[g].st(true)})),gm=1+gl.filter(x=>x.st===1).reduce((a,x)=>a+GOALS[x.g].bonus,0),coef=S.coef||1,dw=defisWon(),dm=1+DEFI_BONUS*dw;
-  return {real,be,mult,gm,gl,coef,dw,dm,dn:(S.defis||[]).length,score:Math.round(real/1000*mult*gm*coef*dm),title:S.flags.faillite?'Faillite personnelle':T[mt][lt],mt,lt,never};
+  return {real,brut,lat,be,mult,gm,gl,coef,dw,dm,dn:(S.defis||[]).length,score:Math.round(real/1000*mult*gm*coef*dm),title:S.flags.faillite?'Faillite personnelle':T[mt][lt],mt,lt,never};
 }
 
 /* ===================== SAUVEGARDE ===================== */
@@ -2918,6 +2929,7 @@ const PKEY='la-corbeille-palmares';
 function palmares(){try{const o=JSON.parse(localStorage.getItem(PKEY)||'null');if(o&&typeof o.n==='number')return o;}catch(e){}return {n:0,best:0,bestTitle:'',titles:{},defis:0};}
 function recordGame(){
   if(!S||S.recorded)return;const P0=palmares(),fs=finalScore(),P1={...P0,n:P0.n+1,titles:{...P0.titles},defis:P0.defis+fs.dw};
+  if(P0.sv!==SCOREV){if(P0.best>0){P1.best40=P0.best;P1.bestTitle40=P0.bestTitle;}P1.best=0;P1.bestTitle='';P1.sv=SCOREV;P0.best=0;}
   P1.titles[fs.title]=(P1.titles[fs.title]||0)+1;S.recordPrev=P0.best;if(fs.score>P0.best){P1.best=fs.score;P1.bestTitle=fs.title;}
   S.recorded=true;try{localStorage.setItem(PKEY,JSON.stringify(P1));}catch(e){}
 }
@@ -3646,7 +3658,7 @@ function epilogue(){
 function shareText(){
   const fs=finalScore(),na=Object.keys(S.ach||{}).length;
   const w=S.wseed!=null?` · monde n° ${seedTxt(S.wseed)}${S.daily?' (monde du jour)':''}`:'',link=S.wseed!=null?` https://malaraxx.github.io/la-corbeille/#graine-${seedTxt(S.wseed)}`:'';
-  return gTxt(`La Corbeille · ${profLabel()} · ${fs.title} · score ${NF.format(fs.score)} · ${fmt(fs.real)} en euros de ${Y0} · ${na}/${ACH.length} succès${w}. Joue le même monde :${link}`,S.me.g);
+  return gTxt(`La Corbeille · ${profLabel()} · ${fs.title} · score ${NF.format(fs.score)} · ${fmt(fs.real)} en euros de ${Y0} · ${na}/${ACH.length} succès${w} · règle 4.1. Joue le même monde :${link}`,S.me.g);
 }
 function endView(){
   const n=net(),fs=finalScore(),{trk,liv}=benchRef();
@@ -3655,13 +3667,17 @@ function endView(){
   return `${moneyBar()}<main class="stage"><section class="bilan">
     <div class="une-mast"><span>Le Courrier de la Corbeille · Édition spéciale</span><span>31 décembre ${YN}</span></div>
     <p class="kicker">Fin de partie · ${profLabel()} · 75 ans${S.wseed!=null?` · monde n° ${seedTxt(S.wseed)}`:''}</p><p class="rank">${fs.title}</p>${S.story?biography().map(b=>`<p class="lede bio"><b>${b.n}</b> <span class="mut small">${b.yrs}</span><br>${b.t}</p>`).join(''):`<p class="lede">${epilogue()}</p>`}<p class="lede">${S.flags.faillite?'Tes dettes ont dépassé ce que tu pouvais vendre.':moneyTxt+' '+lifeTxt}</p>
-    ${S.recorded&&S.recordPrev!=null&&fs.score>S.recordPrev?`<p class="record">${S.recordPrev?`Nouveau record personnel ! Ton ancien meilleur score : ${NF.format(S.recordPrev)}.`:'Ta première partie terminée : ce score devient ton record à battre.'}</p>`:S.recorded&&S.recordPrev?`<p class="small mut">Ton record : ${NF.format(S.recordPrev)}.</p>`:''}<div class="bigline"><div><span class="lbl">Score</span><div class="v">${NF.format(fs.score)}</div></div>
-      <div><span class="lbl">Patrimoine en € de ${Y0}</span><div class="v">${fmt(fs.real)}</div></div>
+    ${S.recorded&&S.recordPrev!=null&&fs.score>S.recordPrev?`<p class="record">${S.recordPrev?`Nouveau record personnel ! Ton ancien meilleur score : ${NF.format(S.recordPrev)}.`:(palmares().best40?'Ton premier score avec la règle 4.1 (patrimoine net d’impôt) : il devient ton record à battre.':'Ta première partie terminée : ce score devient ton record à battre.')}</p>`:S.recorded&&S.recordPrev?`<p class="small mut">Ton record : ${NF.format(S.recordPrev)}.</p>`:''}<div class="bigline"><div><span class="lbl">Score</span><div class="v">${NF.format(fs.score)}</div></div>
+      <div><span class="lbl">Patrimoine net d’impôt, € de ${Y0}</span><div class="v">${fmt(fs.real)}</div></div>
       <div><span class="lbl">Bien-être moyen</span><div class="v">${Math.round(fs.be)} / 100</div></div>
       <div><span class="lbl">Objectifs</span><div class="v">${fs.gl.filter(x=>x.st===1).length} / ${fs.gl.length}</div></div></div>
     ${fs.gl.length?`<div class="goals">${fs.gl.map(x=>`<span class="goal ${x.st>0?'ok':'ko'}" title="${GOALS[x.g].d}">${x.st>0?'✓':'✗'} ${GOALS[x.g].n}</span>`).join('')}</div>`:''}
     ${fs.dn?`<div class="goals">${S.defis.map(d=>`<span class="goal ${d.ok?'ok':'ko'}" title="${CHAPS[d.c]} : ${esc(defiTxt(d))}">${d.ok?'✓':'✗'} ${d.c+1}. ${DEFIS[d.id].n}</span>`).join('')}</div>`:''}
-    <p class="mut small">Score = patrimoine en milliers d’euros de ${Y0} × bien-être (${f1(fs.mult)}) × objectifs atteints (${fs.gm.toFixed(2).replace('.',',')})${fs.dn?` × défis relevés (${fs.dw} sur ${fs.dn} : ${fs.dm.toFixed(2).replace('.',',')})`:''} × difficulté de ton profil (${String(fs.coef).replace('.',',')}). Le bien-être moyen combine ton humeur et ton couple, de 20 à 75 ans.</p>
+    <div class="tbl-wrap"><table class="latent" aria-label="Ton patrimoine, avant et après l’impôt latent"><tbody>
+      <tr><td>Patrimoine brut (€ de ${Y0}${S.story&&S.story.given>0.5?', donations comprises':''})</td><td class="n num">${fmt(fs.brut)}</td></tr>
+      <tr><td>Impôt latent si tu vendais tous tes placements à 75 ans${fs.lat.t>0.5?`<br><span class="small mut">${[['compte-titres',fs.lat.cto],['PEA',fs.lat.pea],['assurance-vie',fs.lat.av]].filter(x=>x[1]>0.5).map(x=>`${x[0]} ${fmt(x[1]/S.defl)}`).join(' · ')}</span>`:''}</td><td class="n num down">−${fmt(fs.lat.t/S.defl)}</td></tr>
+      <tr><td><b>Patrimoine net d’impôt, compté dans ton score</b></td><td class="n num"><b>${fmt(fs.real)}</b></td></tr></tbody></table></div>
+    <p class="mut small">Score = patrimoine net d’impôt latent en milliers d’euros de ${Y0} × bien-être (${f1(fs.mult)}) × objectifs atteints (${fs.gm.toFixed(2).replace('.',',')})${fs.dn?` × défis relevés (${fs.dw} sur ${fs.dn} : ${fs.dm.toFixed(2).replace('.',',')})`:''} × difficulté de ton profil (${String(fs.coef).replace('.',',')}). Le bien-être moyen combine ton humeur et ton couple, de 20 à 75 ans.</p>
     <div class="share"><div class="btns"><button class="primary" data-act="copy">${U.copied===true?'Copié !':'Copier mon résultat'}</button><span class="small mut">Pour défier tes potes</span></div>${U.copied==='fallback'?`<textarea id="share-txt" readonly aria-label="Résultat à copier">${esc(shareText())}</textarea>`:''}</div>
     <div class="bigline"><div><span class="lbl">Patrimoine net ${YN}</span><div class="v">${fmt(n)}</div></div>
       <div><span class="lbl">Même vie, placements sur l’ETF Monde</span><div class="v mut">${fmt(trk)}</div></div>
@@ -3731,8 +3747,8 @@ const lbMine=()=>LB.uid&&LB.rows.find(r=>r.id===LB.uid);
 const lbCanSend=()=>LB.state==='ok'&&LB.uid&&LB.canW!==false;
 async function lbSend(pseudo){
   const fs=finalScore(),p=String(pseudo||'').trim().slice(0,24);if(!p){LB.msg='Choisis un pseudo.';return;}
-  const old=lbMine()||{},best=(old.score||0)>=fs.score?{score:old.score,title:old.title,prof:old.prof,seed:old.seed,at:old.at}:{score:fs.score,title:fs.title,prof:profLabel(),seed:S.wseed??null,at:today()};
-  const doc={pseudo:p,...best};
+  const old0=lbMine()||{},old=old0.sv===SCOREV?old0:{...old0,score:0},best=(old.score||0)>=fs.score?{score:old.score,title:old.title,prof:old.prof,seed:old.seed,at:old.at}:{score:fs.score,title:fs.title,prof:profLabel(),seed:S.wseed??null,at:today()};
+  const doc={pseudo:p,...best,sv:SCOREV};if(old0.sv!==SCOREV&&old0.score){doc.score40=old0.score;doc.title40=old0.title||'';}
   if(S.daily){const same=old.dayDate===S.daily;doc.dayDate=S.daily;doc.dayScore=same?Math.max(old.dayScore||0,fs.score):fs.score;doc.dayTitle=same&&(old.dayScore||0)>fs.score?old.dayTitle:fs.title;doc.daySeed=S.wseed;}
   else if(old.dayDate){doc.dayDate=old.dayDate;doc.dayScore=old.dayScore;doc.dayTitle=old.dayTitle;doc.daySeed=old.daySeed??null;}
   try{await LB.db.doc('scores/'+LB.uid).set(doc);S.lbSent=true;save();LB.msg='Ton score est au classement.';}
@@ -3744,7 +3760,7 @@ async function lbAdd(pseudo,txt){
   const m=/·\s*([^·]+?)\s*·\s*score\s*([\d\s  ]+)/.exec(txt||''),p=String(pseudo||'').trim().slice(0,24);
   if(!p||!m){LB.msg='Indique un pseudo et colle le résultat copié par ton ami (il contient « score »).';render();return;}
   const score=+m[2].replace(/[\s  ]/g,''),parts=txt.split('·').map(x=>x.trim()),sd=/monde n° (\d+)/.exec(txt),daily=/monde du jour/.test(txt);
-  const doc={pseudo:p,score,title:m[1].trim(),prof:parts.length>4?parts[1]+' · '+parts[2]:parts[1]||'',seed:sd?+sd[1]:null,at:today(),added:true};
+  const doc={pseudo:p,score,...(/règle 4\.1/.test(txt)?{sv:SCOREV}:{}),title:m[1].trim(),prof:parts.length>4?parts[1]+' · '+parts[2]:parts[1]||'',seed:sd?+sd[1]:null,at:today(),added:true};
   if(daily){doc.dayDate=today();doc.dayScore=score;doc.dayTitle=doc.title;doc.daySeed=doc.seed;}
   try{await LB.db.collection('scores').doc('a-'+Date.now().toString(36)).set(doc);LB.msg=`Résultat de ${p} ajouté.`;}catch(e){LB.msg='Ajout refusé : seul le propriétaire du jeu peut ajouter les résultats des autres.';}
   render();
@@ -3754,10 +3770,10 @@ function lbTable(){
   if(LB.state==='load'||LB.state==='off')return '<p class="mut">Chargement du classement…</p>';
   if(LB.state==='slow')return '<p class="mut">Le classement ne répond pas encore. Il s’affichera dès qu’il sera joignable.</p>';
   if(LB.state==='err')return '<p class="mut">Le classement n’est pas disponible pour le moment.</p>';
-  const day=LB.tab==='day',d=today(),rows=(day?LB.rows.filter(r=>r.dayDate===d).map(r=>({...r,score:r.dayScore,title:r.dayTitle})):LB.rows.filter(r=>r.score!=null)).sort((a,b)=>b.score-a.score).slice(0,30);
+  const day=LB.tab==='day',d=today(),rows=(day?LB.rows.filter(r=>r.dayDate===d).map(r=>({...r,score:r.dayScore,title:r.dayTitle})):LB.rows.filter(r=>r.score!=null)).sort((a,b)=>((b.sv===SCOREV)-(a.sv===SCOREV))||b.score-a.score).slice(0,30);
   const tabs=`<div class="seg" role="group" aria-label="Classement"><button data-act="lb-tab" data-t="all" aria-pressed="${!day}">Général</button><button data-act="lb-tab" data-t="day" aria-pressed="${day}">Monde du jour (n° ${seedTxt(daySeed(new Date()))})</button></div>`;
   if(!rows.length)return tabs+`<p class="mut">${day?'Personne n’a encore inscrit de score sur le monde du jour.':'Personne n’a encore inscrit de score.'}</p>`;
-  return tabs+`<div class="tbl-wrap"><table class="lbt"><thead><tr><th class="n">#</th><th>Joueur</th><th class="n">Score</th><th>Titre</th><th>Profil</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.id===LB.uid?'me':''}"><td class="n">${i+1}</td><td>${esc(r.pseudo||'Anonyme')}${r.id===LB.uid?' <small>(toi)</small>':''}</td><td class="n">${NF.format(r.score)}</td><td>${esc(r.title||'')}</td><td><small>${esc(r.prof||'')}</small></td></tr>`).join('')}</tbody></table></div>`;
+  return tabs+`<div class="tbl-wrap"><table class="lbt"><thead><tr><th class="n">#</th><th>Joueur</th><th class="n">Score</th><th>Titre</th><th>Profil</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.id===LB.uid?'me':''}"><td class="n">${i+1}</td><td>${esc(r.pseudo||'Anonyme')}${r.id===LB.uid?' <small>(toi)</small>':''}</td><td class="n">${NF.format(r.score)}${r.sv===SCOREV?'':' <small title="Score calculé avec l’ancienne règle (avant impôt latent)">4.0</small>'}</td><td>${esc(r.title||'')}</td><td><small>${esc(r.prof||'')}</small></td></tr>`).join('')}</tbody></table></div>`;
 }
 // Le bloc de fin de partie : inscrire son score, ou l'envoyer à l'organisateur ; le propriétaire ajoute ceux de ses amis.
 function lbBlock(){
@@ -3863,7 +3879,7 @@ function introView(){
   return `<main class="stage">${legacy}<section class="wz-hero card">
       <div class="intro-h"><p class="kicker">1er janvier ${Y0} · tu as ${A0} ans · diplômé‧e d’école de commerce</p><h2>Crée ton profil.</h2>
       <p class="mut small">Le monde est inventé à chaque partie : cycles, krachs, élections, révolutions technologiques. Chaque année, tu décides de ta vie et de ton argent, jusqu’à tes 75 ans.</p></div>
-      ${(()=>{const P0=palmares();return P0.n?`<p class="small palm">Tes parties dans ce navigateur : <b>${P0.n}</b> · meilleur score <b>${NF.format(P0.best)}</b>${P0.bestTitle?` (${P0.bestTitle})`:''} · ${P0.defis} défi${P0.defis>1?'s':''} relevé${P0.defis>1?'s':''}.</p>`:'';})()}
+      ${(()=>{const P0=palmares();return P0.n?`<p class="small palm">Tes parties dans ce navigateur : <b>${P0.n}</b> · meilleur score <b>${NF.format(P0.sv===SCOREV?P0.best:0)}</b>${P0.sv===SCOREV&&P0.bestTitle?` (${P0.bestTitle})`:''}${P0.best40||(P0.sv!==SCOREV&&P0.best)?` · ancien record 4.0 : ${NF.format(P0.best40||P0.best)}`:''} · ${P0.defis} défi${P0.defis>1?'s':''} relevé${P0.defis>1?'s':''}.</p>`:'';})()}
       <div class="btns"><button class="secondary" data-act="lb-open">Voir le classement entre amis</button></div>
     </section>
     <div class="overlay wz-ov" role="dialog" aria-modal="true" aria-labelledby="wz-t"><div class="dmodal wz">

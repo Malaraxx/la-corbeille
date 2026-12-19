@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.1 (en cours) · score net de l'impôt latent (19 décembre 2026)
+- **Le score compte le patrimoine net de l'impôt latent**, comme si tu vendais tous tes placements à 75 ans : flat tax sur les plus-values du compte-titres, prélèvements sociaux sur le PEA, règles de l'assurance-vie après 8 ans. Avant, un compte-titres jamais vendu ne payait jamais son impôt dans le score.
+- **Fin de partie** : patrimoine brut, impôt latent par enveloppe et patrimoine net compté dans le score.
+- **Palmarès et classement** : les records d'avant sont gardés à part et marqués « 4.0 » ; le résultat partagé porte « règle 4.1 ».
+- Équilibrage sur 5 graines : voir CLAUDE.md, section 7. 37 tests réussis.
+
 ## 4.1 (en cours) · vague V1 : équilibrage (19 décembre 2026)
 - **La cherté de la Bourse pèse plus** : rendement corrigé de −0,10 × ln(PER/16) au lieu de −0,04. Monde toujours dans les cibles (600 mondes : Bourse de Paris 5,2 %/an, volatilité 19,9 %, 4,3 crises par partie).
 - **Sophie conseille selon l'horizon** : 100 % d'actions avant 40 ans avec un coussin, 80 % de 40 à 54 ans, 50 % ensuite. Elle allège à 50 % quand le risque de crise atteint 14 % et passe à 100 % quand la Bourse est bradée. Seuil choisi sur mesure : au-delà de 16 % de risque, l'ETF Monde perd 1,5 %/an en moyenne.
