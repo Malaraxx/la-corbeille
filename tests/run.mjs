@@ -39,7 +39,7 @@ vm.runInContext(js + `;globalThis.T={get S(){return S},set S(v){S=v},newGame,sta
   buyProp,sellProp,reneg,canReneg,answerEvent,answerLife,evDef,LIFE,EVT,net,tradable,ORDER,ENVS,META,EQUITY,STOCKS,THEMES,PRESETS,GOALS,ACH,ADV,PHASES,GOOD,Y0,get YN(){return YN},get A0(){return A0},setA0,age,AY,gTxt,
   eligEnvs,peaCap,envTotal,turnReady,finalScore,placeIdle,rebalance,dry,alloc,eqShare,irr,invData,coups,epilogue,shareText,genYear,peekR,hv,ev,conseils,rappels,pct,f1,
   homeOptions,recoHome,onbHome,onbNext,onbView,budgetTable,kidsCost,rpOf,PRESETS,EPARGNES,SALAIRES,coefOf,BIENS,dossierHtml,acheter,achatState,ACHATS,migrate,bestRental,bestBuy,buyHome,moveTo,propQuote,coussin,yearlySave,monthlySpend,CITIES,loanLeft,
-  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,latentTax,palmares,recordGame,METIERS,metierAdj,indemLic,jobAnc,metierChange,domWorld,migrate,hedgeBuy,hedgeSettle,bubbleRun,bradeOffer,bradeQuote,transmission,droitsLD,fiscalOpts,eqVal,crisisStart,livretCap,ctoRate,
+  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,splitBars,fmt,latentTax,palmares,recordGame,METIERS,metierAdj,indemLic,jobAnc,metierChange,domWorld,migrate,hedgeBuy,hedgeSettle,bubbleRun,bradeOffer,bradeQuote,transmission,droitsLD,fiscalOpts,eqVal,crisisStart,livretCap,ctoRate,
   halfYear,buyHomeKeep,ifiTax,benchRef,biography,threadEnds,chapOf,boot,endView,envTotal,custErr,custLeft,custDefaults,homeName,startSave,turnView,bilanView,endView,introView,moneyBar,profilTab,portefeuilleTab,immoTab,patrimoineTab,animHtml,toastsHtml,advHtml,spark,save,load,legacyGame,U};`, ctx);
 const T = ctx.T;
 const ctxStore = f => f(store);
@@ -264,7 +264,7 @@ test('Création du profil et choix du logement, pour chaque salaire, épargne, v
 });
 
 test('Immobilier : dossier de crédit pour y vivre ou pour louer, dans chaque ville', () => {
-  T.newGame({ city: 'lyon', sal: 3, cap: 2, couple: true }, []); const S = T.S; S.cash += 3e6; S.start += 3e6; S.story.chap = 1; // carte du chapitre 1 déjà vue
+  T.newGame({ city: 'lyon', sal: 3, cap: 2, couple: true }, []); const S = T.S; S.cash += 3e6; S.start += 3e6; S.story.chap = 1; T.U.ycY = T.U.svY = S.year; // carte du chapitre 1 et carte « Cette année » déjà vues
   for (const t of Object.keys(T.BIENS).filter(k => !T.BIENS[k].hide)) {
     T.U.dossier = { t, use: T.BIENS[t].k === 'bur' ? 'loc' : 'rp' }; T.U.city = T.BIENS[t].v; T.U.view = 'immo'; const h = T.turnView();
     check(h.includes('Réponse de la banque'), `dossier absent pour ${t}`);
@@ -653,7 +653,8 @@ test('Bilan : la valeur de ta boîte a sa barre, l’épargne affichée n’en c
       const b = S.bilans[0], p = T.splitParts(b);
       check(b.bzS != null && b.bzE != null, 'bilan sans valeur de boîte');
       check(Math.abs(p.fl + p.mk + p.bz - (b.netEnd - b.netStart)) < 0.01, 'décomposition du bilan fausse');
-      if (p.fl > 0.5 && b.why) check(b.why.includes(`mis de côté +${T.fmt(p.fl)}`), `le texte du bilan ne dit pas le même « mis de côté » que la barre : ${b.why}`);
+      const fl = Math.round(b.netEnd) - Math.round(b.netStart) - Math.round(p.mk) - Math.round(p.bz); // arrondi des barres : elles tombent juste sur le total
+      if (fl > 0.5 && b.why) check(b.why.includes(`mis de côté +${T.fmt(fl)}`) && T.splitBars(b).includes(T.fmt(fl)), `le texte du bilan ne dit pas le même « mis de côté » que la barre : ${b.why}`);
       if (Math.abs(b.bzE - b.bzS) > 1) { seen++; check(Math.abs(p.bz - (b.bzE - b.bzS)) < 0.01, 'barre de la boîte fausse'); }
     } else T.nextBilan();
   }

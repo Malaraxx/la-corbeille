@@ -533,8 +533,8 @@ table.sheet td{padding:4px 6px}
 .b-head .bigline{flex:1;justify-content:center;gap:22px}
 .bigline .v{font-size:22px}
 .moodv{display:flex;align-items:center;gap:8px}
-.g-bilan{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"why pos flows" "why chart chart"}
-.b-why{grid-area:why}.b-pos{grid-area:pos}.b-flows{grid-area:flows}.b-chart{grid-area:chart}
+.g-bilan{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"why dec next" "pos flows chart"}
+.b-why{grid-area:why}.b-dec{grid-area:dec}.b-next{grid-area:next}.b-pos{grid-area:pos}.b-flows{grid-area:flows}.b-chart{grid-area:chart}
 .g-bilan table{font-size:13px}
 .g-bilan td{padding:4px 6px}
 .stage>.bilan{flex:none}
@@ -593,6 +593,65 @@ table.sheet td{padding:4px 6px}
   .overlay{padding:10px;align-items:flex-end}
   .dmodal{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}
   .b-head .bigline{justify-content:flex-start;gap:14px}
+}
+/* 4.1 (V4) : carte « Cette année », une décision par écran, épargne, bilan récompense */
+.yc{width:min(560px,100%);border-top-color:var(--accent)}
+.yc .lbl{color:var(--accent)}
+.yc-top h2{font-size:clamp(24px,4vw,30px);font-weight:700}
+.yc-top p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.frise{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.frise span{font-size:11.5px;text-align:center;padding:5px 0 0;border-top:5px solid var(--rule);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frise span.on{color:var(--ink);font-weight:700;border-top-color:var(--warn)}
+.frise span.on.p-expansion,.frise span.on.p-reprise{border-top-color:var(--up)}
+.frise span.on.p-recession,.frise span.on.p-crise{border-top-color:var(--down)}
+.ycind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ycind>div{border:1px solid var(--rule);border-radius:2px;padding:6px 8px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.ycind span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ycind b{font-size:17px}
+.ycind small{font-size:12px;color:var(--muted)}
+.cher{display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.cher .track{position:relative;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--up),var(--rule) 40%,var(--rule) 55%,var(--down))}
+.cher .track i{position:absolute;top:-5px;width:4px;height:18px;border-radius:1px;background:var(--ink);transform:translateX(-50%)}
+.cher .track u{position:absolute;top:-3px;width:1px;height:14px;background:var(--muted)}
+.cher .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.ycso{display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:start;font-size:14.5px;margin:0}
+.ycso .ava{width:30px;height:30px}
+.ycdec{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:14.5px}
+.ycdec li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:baseline}
+.ycdec li i{font-style:normal;font-weight:700;font-size:12px;width:22px;height:22px;border:1px solid var(--rule);border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.ycdec li.done{color:var(--muted)}
+.ycdec li.done i{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.yc-scroll{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.yc-foot{flex:none;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px}
+.yc-foot .primary,.svm .choice{min-height:48px}
+.yc-foot .primary{width:100%;font-size:16px}
+.yc .quietl2{font-size:13.5px;margin:0}
+.b-foot,.b-opts{flex:none;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.b-opts{margin-bottom:-4px}
+.b-foot .primary{min-height:46px}
+.b-dec ul,.b-next ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.b-dec li{display:flex;flex-direction:column;gap:3px;border-bottom:1px dashed var(--rule);padding-bottom:7px}
+.b-dec li:last-child{border-bottom:0}
+.b-dec li small{color:var(--muted)}
+.b-dec .fx2{display:flex;flex-wrap:wrap;gap:5px}
+.b-next li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:14px}
+.b-ach{border:1px solid var(--up);border-radius:2px;padding:7px 10px;font-size:14px;margin-top:6px}
+.sb-row.tot{border-top:1px solid var(--rule);padding-top:5px;font-weight:700;grid-template-columns:minmax(0,1fr) auto}
+.b-more{display:none}
+@media (max-width:900px){
+  .g-bilan:not(.more) .b-x{display:none}
+  .b-more{display:block;width:100%}
+  .b-foot{position:sticky;bottom:0;z-index:2;background:var(--paper);padding:8px 0 4px;margin-top:-4px}
+  .b-foot .primary{flex:1}
+  .b-opts{justify-content:flex-start;margin:0}
+  .toasts{top:10px;bottom:auto}
+}
+@media (max-width:600px){
+  .overlay.full{padding:0;align-items:stretch}
+  .overlay.full>.dmodal{width:100%;max-height:none;height:100%;border-radius:0;border-left:0;border-right:0;border-bottom:0}
+  .overlay.full .dm-head{gap:10px}
+  .overlay.full .dm-head h2{font-size:21px}
+  .ycind b{font-size:15.5px}
 }
 /* fenêtre de décision : l'en-tête et les choix restent fixes, le texte défile entre les deux */
 .dmodal:focus,.anim-in:focus{outline:none}
@@ -1720,7 +1779,9 @@ function rebalance(p){
   }
   return {ops,tax,after:eqShare()};
 }
-function dry(fn){const saved=S;S=JSON.parse(JSON.stringify(saved));try{return fn();}finally{S=saved;}}
+// Pendant un aperçu, rien n'est sauvegardé ni joué (son), et l'état d'interface est remis tel quel.
+let DRY=0;
+function dry(fn){const saved=S,u=JSON.stringify(U);S=JSON.parse(JSON.stringify(saved));DRY++;try{return fn();}finally{S=saved;DRY--;const u2=JSON.parse(u);for(const k of Object.keys(U))if(!(k in u2))delete U[k];Object.assign(U,u2);}}
 
 /* ===================== FICHES ANALYSTE ===================== */
 function peekR(k,y){
@@ -1959,25 +2020,25 @@ const EVT={
   couverture:{w:()=>0,make(y){S.flags.hedgeAsk=y;return {r:crisisRisk(S.w),eq:eqVal()};},
     view:p=>{const c=Math.round(p.eq*HEDGE_C),so=p.r>=SO_RISK?'tout':null;return {kicker:'Marchés',title:V('couverture',['Les voyants passent à l’orange','Faut-il s’assurer contre un krach ?','Le prix de la tranquillité']),
       body:`Risque de crise estimé à ${pc0(p.r)} pour l’an prochain : ${riskWhy(S.w)}. Une assurance contre une chute de la Bourse coûte encore le prix d’une année calme : 2 % des actions couvertes. Si l’ETF Monde perd plus de 10 % d’ici janvier ${S.year+1}, krach de janvier compris, elle te verse tout ce qui dépasse ces 10 % ; sinon la prime est perdue. Sophie : ${so?'« À ce niveau de risque, je me couvrirais. »':'« Le risque reste modéré, je ne paierais pas encore. »'}`,
-      choices:[{id:'tout',label:`Couvrir toutes mes actions (${fmt(c)})`,desc:`Si la Bourse perd 30 % : +${fmt(p.eq*.2)} versés en janvier ${S.year+1}`},{id:'moitie',label:`Couvrir la moitié (${fmt(c/2)})`,desc:`Si la Bourse perd 30 % : +${fmt(p.eq*.1)}`}],pass:'Tu ne te couvres pas.',so};},
+      choices:[{id:'tout',label:`Couvrir toutes mes actions (${fmt(c)})`,desc:`Si la Bourse perd 30 % : +${fmt(p.eq*.2)} versés en janvier ${S.year+1}`},{id:'moitie',label:`Couvrir la moitié (${fmt(c/2)})`,desc:`Si la Bourse perd 30 % : +${fmt(p.eq*.1)}`}],pass:'Tu ne te couvres pas.',passL:'Ne pas me couvrir',so};},
     act(c){const e=hedgeBuy(c==='tout'?1:.5);if(e)return {err:e};const H=S.hedge;return {msg:`Tu paies ${fmt(H.c)} pour couvrir ${fmt(H.n)} d’actions jusqu’en janvier ${S.year+1}.`};}},
   bulleMarche:{w:()=>0,make(y){const n=bubbleRun(y);return {n,pe:S.w.pe,r:crisisRisk(S.w),eq:eqVal(),last:S.lastR&&S.lastR.monde!=null?S.lastR.monde:0};},
     view:p=>{const so=p.r>=SO_RISK?'alleger':null,sh=eqShare(),c=Math.round(p.eq*HEDGE_C),hd=!hedgeOn();return {kicker:'Euphorie',title:p.n>1?`La bulle tient toujours : année ${p.n}`:'La Bourse entre dans une bulle',
       body:`La Bourse vaut ${f1(p.pe)} fois les bénéfices (16 en temps normal)${p.n>1?`, et ce depuis ${p.n} ans`:''}. L’ETF Monde a fait ${pct(p.last,0)} l’an dernier. Personne ne sait quand elle éclatera : plus elle dure, plus la chute peut être dure, mais sortir trop tôt coûte aussi. Tu as ${pc0(sh)} d’actions. Sophie : ${so?`« Le risque de crise atteint ${pc0(p.r)} : je réduirais à 50 %. »`:`« La Bourse est chère, mais le risque reste à ${pc0(p.r)} : je resterais investie. »`}`,
-      choices:[{id:'alleger',label:'Réduire à 50 % d’actions',desc:'Ton profil passe à 50 %, l’argent va vers des placements garantis'},{id:'sortir',label:'Sortir presque tout : 30 % d’actions',desc:'Ton profil passe à 30 %'},...(hd&&c>=1?[{id:'couvrir',label:`Rester et me couvrir (${fmt(c)})`,desc:'Assurance contre une chute de plus de 10 % jusqu’en janvier prochain'}]:[])],pass:'Tu restes investi‧e.',so};},
+      choices:[{id:'alleger',label:'Réduire à 50 % d’actions',desc:'Ton profil passe à 50 %, l’argent va vers des placements garantis'},{id:'sortir',label:'Sortir presque tout : 30 % d’actions',desc:'Ton profil passe à 30 %'},...(hd&&c>=1?[{id:'couvrir',label:`Rester et me couvrir (${fmt(c)})`,desc:'Assurance contre une chute de plus de 10 % jusqu’en janvier prochain'}]:[])],pass:'Tu restes investi‧e.',passL:'Rester investi‧e sans rien changer',so};},
     act(c){if(c==='couvrir'){const e=hedgeBuy(1);if(e)return {err:e};return {msg:`Tu restes investi‧e et tu paies ${fmt(S.hedge.c)} pour te couvrir.`};}
       const pr=c==='sortir'?.3:.5;S.profile=pr;const r=rebalance(pr);return {msg:`Profil passé à ${pc0(pr)} d’actions${r&&r.ops&&r.ops.length?` : ${r.ops.map(opText).join(' ; ')}`:''}.`};}},
   rebal:{w:()=>0,make(y){S.flags.rebalAsk=y;return {sh:eqShare(),p:S.profile};},
     view:p=>({kicker:'Ton portefeuille',title:p.sh>p.p?'La Bourse a gonflé ta part d’actions':'Ta part d’actions a fondu',
       body:`Tu as ${pc0(p.sh)} d’actions pour un profil réglé à ${pc0(p.p)} : ${Math.round(Math.abs(p.sh-p.p)*100)} points d’écart. Revenir à ton profil, c’est ${p.sh>p.p?'vendre un peu de ce qui a monté':'racheter ce qui a baissé'}. Le bilan te dira ce que ce choix a rapporté face à « ne rien toucher ». Sophie : « Je rééquilibrerais. »`,
-      choices:[{id:'rebal',label:`Revenir à ${pc0(p.p)} d’actions`,desc:p.sh>p.p?'Ventes au compte-titres imposées, arbitrages gratuits dans l’assurance-vie':'Achats d’ETF Monde avec tes placements garantis'}],pass:'Tu gardes ton portefeuille tel quel.',so:'rebal'}),
+      choices:[{id:'rebal',label:`Revenir à ${pc0(p.p)} d’actions`,desc:p.sh>p.p?'Ventes au compte-titres imposées, arbitrages gratuits dans l’assurance-vie':'Achats d’ETF Monde avec tes placements garantis'}],pass:'Tu gardes ton portefeuille tel quel.',passL:'Garder mon portefeuille tel quel',so:'rebal'}),
     act(c,p){S.flags.rebalY=S.year;const r=rebalance(S.profile);return {msg:`Rééquilibré à ${pc0(S.profile)} d’actions${r&&r.ops&&r.ops.length?` : ${r.ops.map(opText).join(' ; ')}`:''}.`};}},
   fiscal:{w:()=>0,make(y){const P0=S.flags.polPrev;return {o:fiscalOpts(),cto0:P0.cto,pea0:P0.pea,liv0:P0.liv,lat:ctoLatent()};},
     view:p=>{const so=p.o.includes('purge')?'purge':p.o.includes('pea')?'pea':null,ch=[],room=Math.max(0,peaCap()-S.acc.pea.vers),liq=Math.max(0,Math.max(0,S.cash)+S.liv-cushion());
       if(p.o.includes('purge'))ch.push({id:'purge',label:'Purger mes plus-values au nouveau taux',desc:`Impôt de ${fmt(taxGain(p.lat))} payé maintenant à ${pct(ctoRate(),1)}, au lieu de ${pct(p.cto0,1)} hier ; tes prix de revient sont remis à jour`});
       if(p.o.includes('pea'))ch.push({id:'pea',label:`Verser ${fmt(Math.min(room,liq))} sur mon PEA`,desc:`Le plafond passe de ${fmt(p.pea0)} à ${fmt(peaCap())} ; placé sur l’ETF Monde`});
       if(p.o.includes('livret'))ch.push({id:'livret',label:'Remplir mon Livret A',desc:`Plafond relevé à ${fmt(livretCap())}`});
-      return {kicker:'Nouvelles règles',title:'La nouvelle majorité change ta fiscalité',body:`Depuis le 1er janvier : flat tax du compte-titres ${pct(p.cto0,1)} → ${pct(ctoRate(),1)}, plafond du PEA ${fmt(p.pea0)} → ${fmt(peaCap())}, Livret A ${fmt(p.liv0)} → ${fmt(livretCap())}. Une fenêtre s’ouvre, avant que la prochaine élection ne change à nouveau les règles.${so?` Sophie : « ${so==='purge'?'Je purgerais mes plus-values tant que le taux est bas.':'Je profiterais du nouveau plafond.'} »`:''}`,choices:ch,pass:'Tu ne changes rien.',so};},
+      return {kicker:'Nouvelles règles',title:'La nouvelle majorité change ta fiscalité',body:`Depuis le 1er janvier : flat tax du compte-titres ${pct(p.cto0,1)} → ${pct(ctoRate(),1)}, plafond du PEA ${fmt(p.pea0)} → ${fmt(peaCap())}, Livret A ${fmt(p.liv0)} → ${fmt(livretCap())}. Une fenêtre s’ouvre, avant que la prochaine élection ne change à nouveau les règles.${so?` Sophie : « ${so==='purge'?'Je purgerais mes plus-values tant que le taux est bas.':'Je profiterais du nouveau plafond.'} »`:''}`,choices:ch,pass:'Tu ne changes rien.',passL:'Ne rien changer',so};},
     act(c){if(c==='purge'){const t=purgeCto();return {msg:`Plus-values purgées : ${fmt(t)} d’impôt payés à ${pct(ctoRate(),1)}.`};}
       if(c==='pea'){const room=Math.max(0,peaCap()-S.acc.pea.vers),x=Math.floor(Math.min(room,Math.max(0,S.cash)+S.liv-cushion()));if(x<1)return {err:'Plus rien à verser.'};if(S.cash<x)livOut(x-S.cash);const e=buyIn('pea','monde',x);if(e)return {err:e};return {msg:`${fmt(x)} versés sur ton PEA, placés sur l’ETF Monde.`};}
       const x=Math.floor(Math.min(livretCap()-S.liv,S.cash));if(x<1)return {err:'Rien à verser.'};const e=livIn(x);if(e&&e.err)return {err:e.err};return {msg:`${fmt(x)} versés sur ton Livret A.`};}},
@@ -2435,7 +2496,8 @@ const DEFIS={
   humeur:{w:.8,n:'Garder le moral',d:()=>'Finir le chapitre avec une humeur d’au moins 60 sur 100.',ok:()=>S.me.humeur>=60,now:()=>`humeur ${Math.round(S.me.humeur)}`},
 };
 const DEFI_BONUS=.03;
-function hash01(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return ((h>>>0)%100000)/100000;}
+let H01N=0; // compte les tirages sur la graine du monde, pour savoir si un choix dépend du hasard (choiceFx)
+function hash01(str){H01N++;let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return ((h>>>0)%100000)/100000;}
 const defiTxt=d=>DEFIS[d.id].d(d.t);
 // Au 1er janvier : clôt les défis des chapitres passés, tire ceux du chapitre en cours. Renvoie les défis qui viennent d'être jugés.
 function defisTick(){
@@ -2723,7 +2785,7 @@ function pickLife(crash){
 }
 const evDef=()=>S.event?EVT[S.event.id]:null;
 function startTurn(y){
-  S.year=y;S.clk={t:y,y};S.phase='turn';S.turnShock={};S.lock=false;S.month='Janvier';S.moves=[];S.half=0;S.h1=null;
+  S.year=y;S.clk={t:y,y};S.phase='turn';S.turnShock={};S.lock=false;S.month='Janvier';S.moves=[];S.decs=[];S.half=0;S.h1=null;
   S.nextY=Math.min(y+1,YN+1);
   if(retired(y))bizRetire();
   if(!S.fut[y])S.fut[y]=withWorld(()=>genYear(y));
@@ -2796,18 +2858,25 @@ function runPlans(){
   return out;
 }
 function logIt(title,res){S.log.push({y:S.year,t:title,r:res});}
+// 4.1 (V4) : chaque décision de l'année est gardée avec son effet immédiat (patrimoine, humeur, couple) et les ordres
+// qu'elle a passés, pour que le bilan la chiffre une par une. Aucun tirage : effacé à chaque début d'année.
+const decPre=()=>({n:net(),h:S.me.humeur,r:S.me.relation,m:(S.moves||[]).length});
+const untag=t=>String(t==null?'':t).replace(/<[^>]+>/g,'');
+function decRec(k,t,c,pre){(S.decs||(S.decs=[])).push({k,t:untag(t),c:untag(c),dn:Math.round(net()-pre.n),dh:Math.round(S.me.humeur-pre.h),dr:pre.r==null||S.me.relation==null?0:Math.round(S.me.relation-pre.r),m0:pre.m,m1:(S.moves||[]).length});}
 function answerEvent(kind,a,b,env){
-  const e=S.event;if(!e)return null;const d=evDef(),v=d.view(e.p);let res;
+  const e=S.event;if(!e)return null;const d=evDef(),v=d.view(e.p),pre=decPre();let res;
   if(kind==='invest'){const err=buyIn(env||eligEnvs(a)[0],a,b);if(err)return err;
     const big=b>=.1*Math.max(1,net()),mid=b>=Math.max(5000,.05*net());
     if(d.crash&&big)unlock('panique');
     if(e.fiche&&a===e.fiche.a&&mid){const sc=fwdScore(a);if(sc<-.6)unlock('couteau');else if(sc>.3){S.flair=(S.flair||0)+1;if(S.flair>=3)unlock('flair');}}res=`Tu investis ${fmt(b)} dans ${nm(a)}${env&&env!=='cto'?` via ton ${ENVS[env].n}`:''}.`;}
   else if(kind==='pass'){res=S.lock?'Tu n’as pas pu répondre : tu avais la tête ailleurs.':(v.pass||'Tu passes ton tour.');}
   else{const r=d.act(a,e.p);if(r.err)return r.err;res=r.msg;}
-  e.answered=true;e.result=res;logIt(v.title.replace(/<[^>]+>/g,''),res);save();return null;
+  e.answered=true;e.result=res;logIt(v.title.replace(/<[^>]+>/g,''),res);
+  decRec('event',v.title,kind==='invest'?`Investir ${fmt(b)} dans ${nm(a)}`:kind==='pass'?(v.pass||'Passer'):((v.choices||[]).find(c=>c.id===a)||{}).label||a,pre);save();return null;
 }
 function answerLife(c){
-  const L=LIFE[S.life.id],v=S.life.v;const r=L.act(c);if(r.err)return r.err;
+  const L=LIFE[S.life.id],v=S.life.v,pre=decPre();const r=L.act(c);if(r.err)return r.err;
+  decRec('life',v.title,((v.choices||[]).find(x=>x.id===c)||{}).label||c,pre);
   S.life.answered=true;S.life.result=r.msg;logIt(v.title,r.msg);
   if(S.story){if(S.life.tid&&S.story.th[S.life.tid]){S.story.th[S.life.tid].beats++;endTh(S.life.tid,r.end||'');}const b=r.bio||(BIO[S.life.id]&&BIO[S.life.id](c));if(b)logBeat(b);}
   save();return null;
@@ -2846,7 +2915,9 @@ function whyText(y,f,mac,r,b){
   const w=S.w,c={};
   for(const l of b.lines){if(l.id==='livret'||l.id==='euros')continue;c[l.id]=(c[l.id]||0)+(l.ev-l.sv);}
   for(const pp of b.props){const p=S.props.find(x=>x.uid===pp.uid);if(p)c['bien:'+p.type]=(c['bien:'+p.type]||0)+(pp.ve-pp.vs);}
+  {const bz=splitParts(b).bz;if(Math.abs(bz)>.5)c.boite=bz;}
   const cause=id=>{
+    if(id==='boite')return c.boite>=0?'ta boîte vaut plus':'ta boîte vaut moins';
     if(id.startsWith('bien:')){const dc=mac.credit-w.credit;return `prix de l’immobilier en ${c[id]>=0?'hausse':'baisse'}${Math.abs(dc)>=.3?`, crédit ${dc>0?'plus cher':'moins cher'}`:''}`;}
     const up=(r[id]||0)>=0;
     if(id==='monde'){const fx=mac.fx/w.fx-1;return `Bourse mondiale en ${up?'hausse':'baisse'}${fx>.04?', dollar en recul':fx<-.04?', dollar en hausse':''}`;}
@@ -2860,8 +2931,8 @@ function whyText(y,f,mac,r,b){
   };
   const lim=Math.max(300,.01*Math.max(0,b.netStart));
   const parts=Object.entries(c).filter(([k,v])=>Math.abs(v)>=lim).sort((x,z)=>Math.abs(z[1])-Math.abs(x[1])).slice(0,2)
-    .map(([k,v])=>`${k.startsWith('bien:')?BIENS[k.slice(5)].n:nm(k)} ${v>=0?'+':'−'}${fmt(Math.abs(v))} (${cause(k)})`);
-  {const sv=splitParts(b).fl;if(Math.abs(sv)>.5)parts.push(sv>=0?`ce que tu as mis de côté +${fmt(sv)}`:`ce que tu as puisé dans ton épargne −${fmt(-sv)}`);}
+    .map(([k,v])=>`${k==='boite'?`Ta part de ${S.biz&&S.biz.name||'boîte'}`:k.startsWith('bien:')?BIENS[k.slice(5)].n:nm(k)} ${v>=0?'+':'−'}${fmt(Math.abs(v))} (${cause(k)})`);
+  {const P=splitParts(b),sv=Math.round(b.netEnd)-Math.round(b.netStart)-Math.round(P.mk)-Math.round(P.bz);if(Math.abs(sv)>.5)parts.push(sv>=0?`ce que tu as mis de côté +${fmt(sv)}`:`ce que tu as puisé dans ton épargne −${fmt(-sv)}`);}
   let t=parts.length?`Ce qui a fait ton année : ${parts.join(' ; ')}.`:'';
   if(S.shockEur&&Math.abs(S.shockEur)>=lim)t+=` En janvier, le choc t’avait déjà ${S.shockEur<0?'coûté':'rapporté'} ${fmt(Math.abs(S.shockEur))}.`;
   return t.trim();
@@ -2877,8 +2948,8 @@ function ifiTax(){
 // Ce que les ordres de janvier ont rapporté (ou coûté) par rapport à ne rien toucher : chaque euro déplacé aurait suivi
 // la ligne d'où il venait. On mesure la croissance réelle de chaque ligne sur l'année (frais, dividendes taxés compris) ;
 // l'argent sorti va sur le compte courant, qui ne rapporte rien. Les impôts payés pour vendre comptent comme un coût.
-function movesGain(b,r,mac){
-  const mv=S.moves||[];if(!mv.length)return null;
+function movesGain(b,r,mac,mv0){
+  const mv=mv0||S.moves||[];if(!mv.length)return null;
   const g=(e,id)=>{const l=b.lines.find(x=>x.env===e&&x.id===id&&x.sv>0);if(l)return l.ev/l.sv-1;
     if(id==='livret')return mac.livret/100;if(id==='euros')return mac.euros/100*(1-psFRate());return r[id]||0;};
   let t=0;for(const m of mv){if(m.tax)t-=m.tax;if(m.id)t+=m.a*g(m.e,m.id);}
@@ -2987,6 +3058,7 @@ function simulateYear(y){
   if(b.flows.rp>0){b.flows.logement+=b.flows.rp;b.flows.rp=0;}
   if(S.page){b.flows.plaisir=-(S.page.spent||0);b.flows.imprevu=-(S.page.imp?S.page.imp.c:0);}
   b.choice=movesGain(b,r,mac);b.rebal=S.flags.rebalY===y;
+  b.decs=(S.decs||[]).map(d=>({...d,g:d.m1>d.m0?movesGain(b,r,mac,(S.moves||[]).slice(d.m0,d.m1)):null}));
   {const t=ifiTax();if(t>0.5){ext(-t);b.flows.impots+=t;b.flows.ifi=t;b.notes.push(`Impôt sur la fortune immobilière : ${fmt(t)}. Ton immobilier net dépasse ${fmt(1300000*S.defl)}.`);}}
   const g=1+mac.infl/100;S.defl*=g;
   if(ret)S.me.besoin*=g;
@@ -3093,7 +3165,7 @@ function finalScore(){
 
 /* ===================== SAUVEGARDE ===================== */
 const KEY='la-corbeille-v3',OLDKEY='la-corbeille-v2';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){if(DRY)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&o.v===3&&o.me&&o.acc)return o;}}catch(e){}return null;}
 function wipe(){try{localStorage.removeItem(KEY);}catch(e){}}
 // Palmarès de ce navigateur (4.0) : parties terminées, meilleur score, titres obtenus, défis relevés. Survit à « Nouvelle partie ».
@@ -3196,6 +3268,55 @@ function chapModal(){
     <span class="lbl">Chapitre ${c+1} sur 5 · ${chapYears(c)}</span><h2 id="ch-t">${CHAPS[c]}</h2><p class="chapline">${chapLine(c)}</p>${defisNow().length?`<div class="chapdefis"><span class="lbl">Tes deux défis pour ce chapitre · +${pc0(DEFI_BONUS)} de score chacun</span><ul>${defisNow().map(d=>`<li><b>${DEFIS[d.id].n}</b> : ${defiTxt(d)}</li>`).join('')}</ul></div>`:''}
     <div class="btns end"><button class="primary" data-act="chap-ok">Commencer ce chapitre →</button></div></div></div>`;
 }
+// ----- 4.1 (V4) : la carte « Cette année », plein écran sur téléphone, avant les décisions -----
+const PH_ORD=['expansion','surchauffe','recession','crise','reprise'];
+const ycDue=()=>S.phase==='turn'&&!S.onb&&!S.half&&U.ycY!==S.year;
+const svWanted=()=>!S.lock&&isIdle();
+const svDue=()=>S.phase==='turn'&&!S.onb&&!S.half&&U.ycY===S.year&&U.svY!==S.year&&turnReady()&&!currentDecision()&&svWanted();
+function firstSentence(t){t=untag(t).trim();const m=t.match(/^.{30,}?[.!?»](?=\s|$)/);return m?m[0]:t;}
+function ycSteps(){
+  const o=decisionOrder().map(k=>{const life=k==='life',v=life?S.life.v:evDef().view(S.event.p);return {t:`${life?'Vie perso':'La Une'} : ${untag(v.title)}`,done:(life?S.life:S.event).answered};});
+  if(svWanted()||U.svY===S.year)o.push({t:`Ton épargne : ${fmt(idleAmt())} dorment`,done:U.svY===S.year});
+  return o;
+}
+const ycInd=(l,v,p)=>{const d=p==null?0:v-p;return `<div><span>${l}</span><b class="num">${f1(v)} %</b><small>${Math.abs(d)<.05?'→ stable':`${d>0?'↑ +':'↓ −'}${f1(Math.abs(d))} pt`}</small></div>`;};
+function cherte(pe){
+  const x=clamp((pe-8)/(30-8),0,1),n=(16-8)/(30-8),l=pe<12?'bradée':pe<15?'bon marché':pe<=18?'à son prix habituel':pe<=22?'chère':'très chère';
+  return `<div class="cher"><span>La Bourse est <b>${l}</b> : ${f1(pe)} fois les bénéfices (16 en temps normal)</span><div class="track" role="img" aria-label="Cherté de la Bourse : ${f1(pe)} fois les bénéfices"><u style="left:${(n*100).toFixed(1)}%"></u><i style="left:${(x*100).toFixed(1)}%"></i></div><div class="ends"><span>8 : bradée</span><span>30 : bulle</span></div></div>`;
+}
+function yearCard(){
+  const y=S.year,w=S.w,P0=S.wPrev,c=chapOf(y),st=ycSteps(),so=conseils()[0],q=U.quiet;
+  const qa=q&&q[0],qz=q&&q[q.length-1],qd=q&&qa.netStart>0?qz.netEnd/qa.netStart-1:0;
+  return `<div class="overlay full" role="dialog" aria-modal="true" aria-labelledby="yc-t"><div class="dmodal yc">
+    <div class="yc-scroll"><div class="yc-top"><span class="lbl">Cette année · chapitre ${c+1} sur 5 · ${CHAPS[c]}</span><h2 id="yc-t">Janvier ${y} · ${age(y)} ans</h2>
+      ${q?`<p>${q.length>1?`De ${qa.y} à ${qz.y}`:`En ${qa.y}`}, sans décision : ${fmt(qa.netStart)} → <b>${fmt(qz.netEnd)}</b> (<span class="${cls(qd)}">${pct(qd)}</span>).</p>`:''}</div>
+      <div class="frise" role="img" aria-label="Cycle économique : ${PHASES[w.phase].n}">${PH_ORD.map(k=>`<span class="${k===w.phase?'on ':''}p-${k}">${PHASES[k].n[0].toUpperCase()+PHASES[k].n.slice(1)}</span>`).join('')}</div>
+      <div class="ycind">${ycInd('Inflation',w.infl,P0&&P0.infl)}${ycInd('Taux BCE',w.rate,P0&&P0.rate)}${ycInd('Crédit immo',w.credit,P0&&P0.credit)}</div>
+      ${cherte(w.pe)}
+      ${so?`<p class="ycso"><span class="ava" aria-hidden="true">S</span><span><b>Sophie :</b> « ${firstSentence(so.t)} »</span></p>`:''}
+      <div><span class="lbl">${st.length?`${st.length>1?`Tes ${st.length} décisions`:'Ta décision'} de l’année`:'Aucune décision cette année'}</span>
+      ${st.length?`<ol class="ycdec">${st.map((x,i)=>`<li class="${x.done?'done':''}"><i>${x.done?'✓':i+1}</i><span>${x.t}</span></li>`).join('')}</ol>`:'<p class="small mut">Ton épargne de l’année se place selon ton profil, ou à la main dans l’onglet Portefeuille.</p>'}</div></div>
+    <div class="yc-foot">${q?autoBtn():''}<button class="primary" data-act="yc-ok">${st.some(x=>!x.done)?`${st.length>1?`Décision ${st.findIndex(x=>!x.done)+1} sur ${st.length}`:'Voir la décision'} →`:'Voir mon année →'}</button></div></div></div>`;
+}
+// L'épargne de l'année : une décision facultative, chiffrée avant de choisir (aperçu sur une copie de l'état, sans tirage).
+function svOpts(){
+  const out=[],sp=sophieProf(),sum=ops=>ops.map(opText).join(' ; ');
+  if(S.profile!=null){const r=dry(()=>{const ops=[];placeIdle(S.profile,ops);return {ops,left:idleAmt()};});if(r.ops.length)out.push({id:'prof',l:`Placer selon mon profil (${pc0(S.profile)} d’actions)`,d:sum(r.ops),left:r.left});}
+  if(sp&&(S.profile==null||Math.abs(sp.p-S.profile)>.05)){const r=dry(()=>{const x=rebalance(sp.p);return {ops:x.ops,tax:x.tax,left:idleAmt()};});
+    if(r.ops.length)out.push({id:'sophie',l:`Suivre Sophie : ${pc0(sp.p)} d’actions`,d:sum(r.ops)+(r.tax>.5?` ; impôt ${fmt(r.tax)}`:''),left:r.left});}
+  const x=Math.floor(Math.min(Math.max(0,S.cash),Math.max(0,livretCap()-S.liv)));
+  if(!out.length&&x>=100)out.push({id:'liv',l:`Mettre ${fmt(x)} sur le Livret A`,d:`exonéré d’impôt, ${rate(curLivret())} par an, disponible à tout moment`,left:idleAmt()-x});
+  return out;
+}
+function saveModal(){
+  const o=decisionOrder().length,n=o+1,idle=idleAmt(),sp=sophieProf(),cs=cushion(),infl=S.w.infl,opts=svOpts();
+  return `<div class="overlay full" role="dialog" aria-modal="true" aria-labelledby="sv-t"><div class="dmodal split svm">
+    <div class="dm-head"><div class="dm-ico">${icon('piece',44)}</div><div><span class="lbl">Ton épargne${n>1?` · décision ${n} sur ${n}`:''}</span><h2 id="sv-t">${fmt(idle)} dorment sur ton compte</h2></div></div>
+    <div class="dm-body"><p>${cs>0.5?`Ton coussin de sécurité (${fmt(cs)}, trois mois de dépenses) reste de côté. `:''}${infl>.5?`Avec ${f1(infl)} % d’inflation, ${fmt(idle)} non placés perdent environ ${fmt(idle*infl/100)} de pouvoir d’achat par an.`:'Non placé, cet argent ne rapporte rien.'}</p>
+      ${sp?`<p class="ycso"><span class="ava" aria-hidden="true">S</span><span><b>Sophie :</b> « ${firstSentence(sp.t)} »</span></p>`:''}</div>
+    <div class="decision"><div class="choices">${opts.map(x=>`<button class="choice" data-act="sv-go" data-o="${x.id}"><b>${x.l}</b><small>${x.d}${x.left>=1?` · reste sur ton compte : ${fmt(x.left)}`:''}</small></button>`).join('')}</div>
+      <div class="btns"><button class="secondary" data-act="sv-later" data-v="portefeuille">Choisir moi-même</button><button class="ghost" data-act="sv-later">Laisser sur mon compte</button></div></div></div></div>`;
+}
 function decisionOrder(){
   const lifeFirst=S.life&&GATE.includes(S.life.id),o=[];
   if(lifeFirst&&S.life)o.push('life');if(S.event)o.push('event');if(!lifeFirst&&S.life)o.push('life');
@@ -3204,19 +3325,33 @@ function decisionOrder(){
 function currentDecision(){const f=U.fresh||{};return decisionOrder().find(k=>{const o=k==='life'?S.life:S.event;return !o.answered||f[k];});}
 function eventDecision(v,e){
   if(S.lock)return `<p class="mut">Tu avais la tête ailleurs : impossible d’agir.</p><div class="btns"><button class="secondary" data-act="ev-pass">Continuer</button></div>`;
-  const ch=(v.choices||[]).map(c=>`<button class="choice" data-act="ev-choice" data-c="${c.id}"><b>${c.label}</b>${c.desc?`<small>${c.desc}</small>`:''}</button>`).join('');
-  return `${v.invest?investForm(v.invest):''}${ch?`<div class="choices">${ch}</div>`:''}${v.invest?`<div class="btns"><button class="secondary" data-act="ev-pass">${v.pass||'Non merci'}</button></div>`:''}${U.evErr?`<p class="err">${U.evErr}</p>`:''}`;
+  // 4.1 (V4) : le formulaire d'investissement a son propre écran ; sinon, sur un petit téléphone, il pousse les choix hors de l'écran.
+  const ek=`${S.year}:${e.id}`,open=v.invest&&U.evOpen===ek,ia=v.invest?v.invest.assets.filter(a=>META[a].k==='special'||tradable(a)):[];
+  const pass=v.invest||v.pass?`<button class="secondary" data-act="ev-pass">${v.passL||v.pass||'Non merci'}</button>`:'';
+  if(open)return `${investForm(v.invest)}<div class="btns"><button class="ghost" data-act="ev-close">← Retour aux choix</button>${pass}</div>${U.evErr?`<p class="err">${U.evErr}</p>`:''}`;
+  const io=ia.length?`<button class="choice" data-act="ev-open" data-k="${ek}"><b>${v.invest.cta||'Investir'}${ia.length>1?'…':` dans ${nm(ia[0])}…`}</b><small>Choisir le montant${ia.length>1?` et le placement (${ia.map(nm).join(', ')})`:''} · disponible ${fmt(Math.max(0,S.cash))}</small></button>`:'';
+  const ch=io+(v.choices||[]).map(c=>{const d=fxDesc(c.desc,()=>evDef().act(c.id,S.event.p));return `<button class="choice" data-act="ev-choice" data-c="${c.id}"><b>${c.label}</b>${d?`<small>${d}</small>`:''}</button>`;}).join('');
+  return `${ch?`<div class="choices">${ch}</div>`:''}${pass?`<div class="btns">${pass}</div>`:''}${U.evErr?`<p class="err">${U.evErr}</p>`:''}`;
 }
+// Effet immédiat d'un choix (humeur, couple, patrimoine), mesuré sur une copie de l'état. Affiché seulement si le choix
+// ne tire aucun hasard (ni rnd(), ni la graine du monde) : on ne révèle jamais l'issue d'un pari.
+function choiceFx(fn){
+  try{return dry(()=>{const r0=S.rng,h0=H01N,pre=decPre(),r=fn();if((r&&r.err)||S.rng!==r0||H01N!==h0)return '';
+    const dn=Math.round(net()-pre.n),dh=Math.round(S.me.humeur-pre.h),dr=pre.r==null||S.me.relation==null?0:Math.round(S.me.relation-pre.r),o=[];
+    if(dh)o.push(`humeur ${dh>0?'+':'−'}${Math.abs(dh)}`);if(dr)o.push(`couple ${dr>0?'+':'−'}${Math.abs(dr)}`);if(Math.abs(dn)>=1)o.push(`patrimoine ${dn>0?'+':'−'}${fmt(Math.abs(dn))}`);
+    return o.length?`Tout de suite : ${o.join(', ')}`:'';});}catch(e){return '';}
+}
+const fxDesc=(desc,fn)=>{desc=desc||'';if(/\d/.test(untag(desc)))return desc;const f=choiceFx(fn);return f?(desc?`${desc} · ${f}`:f):desc;};
 function decisionModal(){
   const k=currentDecision();if(!k)return '';
-  const order=decisionOrder(),i=order.indexOf(k)+1,n=order.length,life=k==='life',o=life?S.life:S.event,v=life?S.life.v:evDef().view(S.event.p);
+  const order=decisionOrder(),i=order.indexOf(k)+1,sv=svWanted()&&U.svY!==S.year&&!S.half?1:0,n=order.length+sv,life=k==='life',o=life?S.life:S.event,v=life?S.life.v:evDef().view(S.event.p);
   const shocks=life?'':Object.entries(S.turnShock).map(([x,d])=>`<span class="chip ${cls(d)}">${shockName(x)} ${pct(d/100,0)}</span>`).join('');
-  const act=o.answered?`<p class="result">${o.result}</p><div class="btns end"><button class="primary" data-act="dec-ok" data-k="${k}">${i<n?'Décision suivante →':'Voir mon année →'}</button></div>`
-    :life?`<div class="choices">${v.choices.map(c=>`<button class="choice" data-act="life" data-c="${c.id}"><b>${c.label}</b><small>${c.desc}</small></button>`).join('')}</div>${U.lifeErr?`<p class="err">${U.lifeErr}</p>`:''}`:eventDecision(v,o);
-  return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="dec-t"><div class="dmodal split ${life?'life':''}">
-    <div class="dm-head"><div class="dm-ico">${icon(KICK[v.kicker]||'journal',44)}</div><div><span class="lbl">${life?'Vie perso · ':''}${v.kicker}${n>1?` · décision ${i} sur ${n}`:''}</span><h2 id="dec-t">${v.title}</h2></div></div>
-    <div class="dm-body"><p>${v.body}</p>${shocks?`<div class="shocks">${shocks}</div>`:''}${!life&&o.fiche&&!o.answered?`<details open><summary>La fiche de l’analyste</summary>${ficheHtml(o.fiche)}</details>`:''}${!life&&!o.answered?advHtml():''}</div>
-    ${o.answered?'':'<p class="must">Choix obligatoire pour continuer</p>'}<div class="decision">${act}</div></div></div>`;
+  const act=o.answered?`<p class="result">${o.result}</p><div class="btns end"><button class="primary" data-act="dec-ok" data-k="${k}">${i<n||(svWanted()&&U.svY!==S.year)?'Décision suivante →':'Voir mon année →'}</button></div>`
+    :life?`<div class="choices">${v.choices.map(c=>`<button class="choice" data-act="life" data-c="${c.id}"><b>${c.label}</b><small>${fxDesc(c.desc,()=>LIFE[S.life.id].act(c.id))}</small></button>`).join('')}</div>${U.lifeErr?`<p class="err">${U.lifeErr}</p>`:''}`:eventDecision(v,o);
+  return `<div class="overlay full" role="dialog" aria-modal="true" aria-labelledby="dec-t"><div class="dmodal split ${life?'life':''}">
+    <div class="dm-head"><div class="dm-ico">${icon(KICK[v.kicker]||'journal',44)}</div><div><span class="lbl">${life?'Vie perso · ':''}${v.kicker}${n>1?` · décision ${i} sur ${n}`:''}${o.answered?'':' · obligatoire'}</span><h2 id="dec-t">${v.title}</h2></div></div>
+    ${!life&&!o.answered&&v.invest&&U.evOpen===`${S.year}:${S.event.id}`?'<div class="dm-body" aria-hidden="true"></div>':`<div class="dm-body"><p>${v.body}</p>${shocks?`<div class="shocks">${shocks}</div>`:''}${!life&&o.fiche&&!o.answered?`<details><summary>La fiche de l’analyste</summary>${ficheHtml(o.fiche)}</details>`:''}${!life&&!o.answered&&S.event.adv?`<details><summary>Ce qu’en pensent ${S.event.adv.list.map(x=>ADV[x.w].n).join(', ')}</summary>${advHtml()}</details>`:''}</div>`}
+    <div class="decision">${act}</div></div></div>`;
 }
 // ----- point de juillet : les comptes du semestre -----
 // Le semestre de ta boîte : à mi-année, l'économie de l'année se voit ; la moitié du CA attendu avec elle, contre le prévisionnel.
@@ -3582,7 +3717,7 @@ function onbView(){
 }
 function turnView(){
   if(S.onb)return `${moneyBar(' inert')}<main class="stage" inert></main>${onbView()}`;
-  const v=U.view||'profil',modal=U.quiet?quietModal():U.july&&S.half?julyModal():chapDue()?chapModal():budDue()?budgetModal():decisionModal(),dos=U.dossier&&BIENS[U.dossier.t]&&v==='immo'?`<div class="overlay" role="dialog" aria-modal="true" aria-label="Dossier de crédit"><div class="dmodal wide">${dossierHtml()}</div></div>`:'';
+  const v=U.view||'profil',modal=U.quiet&&!ycDue()?quietModal():U.july&&S.half?julyModal():chapDue()?chapModal():budDue()?budgetModal():ycDue()?yearCard():decisionModal()||(svDue()?saveModal():''),dos=U.dossier&&BIENS[U.dossier.t]&&v==='immo'?`<div class="overlay" role="dialog" aria-modal="true" aria-label="Dossier de crédit"><div class="dmodal wide">${dossierHtml()}</div></div>`:'';
   const body=v==='portefeuille'?portefeuilleTab():v==='immo'?immoTab():v==='boite'?boiteTab():v==='patrimoine'?patrimoineTab():profilTab();
   const t=U.toast?`<div class="toast2" role="status">${U.toast}</div>`:'',blk=modal||dos?' inert':'';
   return `${moneyBar(blk)}${navBar(blk)}<main class="stage"${blk}>${body}</main>${toastsHtml()}${t}${modal||dos}`;
@@ -3780,9 +3915,42 @@ function splitParts(b){
   return {mk,bz,fl:b.netEnd-b.netStart-mk-bz};
 }
 function splitBars(b){
-  const {mk,bz,fl}=splitParts(b),m=Math.max(Math.abs(fl),Math.abs(mk),Math.abs(bz),1);
+  // Montants arrondis à l'euro de façon que les barres s'additionnent exactement à la variation affichée.
+  const P=splitParts(b),tot=Math.round(b.netEnd)-Math.round(b.netStart),mk=Math.round(P.mk),bz=Math.round(P.bz),fl=tot-mk-bz,m=Math.max(Math.abs(fl),Math.abs(mk),Math.abs(bz),1);
   const row=(l,v)=>`<div class="sb-row"><span>${l}</span><span class="sb-bar ${v<0?'neg':''}"><i style="width:${Math.max(2,Math.round(100*Math.abs(v)/m))}%"></i></span><b class="num ${v<0?'down':'up'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</b></div>`;
-  return `<div class="sbars" aria-label="D’où vient la variation de ton patrimoine">${row(fl>=0?'Ce que tu as mis de côté':'Ce que tu as puisé dans ton épargne',fl)}${row(mk>=0?'Ce que la Bourse et l’immobilier t’ont rapporté':'Ce que la Bourse et l’immobilier t’ont coûté',mk)}${Math.abs(bz)>0.5?row(bz>=0?'Ta part de boîte a pris de la valeur':'Ta part de boîte a perdu de la valeur',bz):''}</div>`;
+  return `<div class="sbars" aria-label="D’où vient la variation de ton patrimoine">${row(fl>=0?'Ce que tu as mis de côté':'Ce que tu as puisé dans ton épargne',fl)}${row(mk>=0?'Ce que la Bourse et l’immobilier t’ont rapporté':'Ce que la Bourse et l’immobilier t’ont coûté',mk)}${Math.abs(bz)>0.5?row(bz>=0?'Ta part de boîte a pris de la valeur':'Ta part de boîte a perdu de la valeur',bz):''}<div class="sb-row tot"><span>Variation de ton patrimoine</span><b class="num ${tot<0?'down':'up'}">${tot<0?'−':'+'}${fmt(Math.abs(tot))}</b></div></div>`;
+}
+// 4.1 (V4) : le bilan récompense. Chaque décision de l'année avec son effet chiffré, puis l'enjeu de l'année qui vient.
+function bilanDecs(b){
+  const ch=(v,t)=>`<span class="chip ${cls(v)}">${t}</span>`,sg=v=>`${v>0?'+':'−'}${fmt(Math.abs(v))}`;
+  const L=(b.decs||[]).map(d=>{const fx=[];
+    if(Math.abs(d.dn)>=1)fx.push(ch(d.dn,`tout de suite ${sg(d.dn)}`));
+    if(d.g!=null&&Math.abs(d.g)>=1)fx.push(ch(d.g,`sur l’année ${sg(d.g)} face à ne rien faire`));
+    if(d.dh)fx.push(ch(d.dh,`humeur ${d.dh>0?'+':'−'}${Math.abs(d.dh)}`));
+    if(d.dr)fx.push(ch(d.dr,`couple ${d.dr>0?'+':'−'}${Math.abs(d.dr)}`));
+    return `<li><small>${d.k==='life'?'Vie perso':'La Une'} · ${d.t}</small><b>${d.c}</b>${fx.length?`<span class="fx2">${fx.join('')}</span>`:'<span class="small mut">Aucun effet sur ton argent ni sur ton moral cette année.</span>'}</li>`;});
+  const H=S.flags.hedgeLast;
+  if(H&&H.y===b.y)L.push(`<li><small>Ta couverture de ${b.y-1}, réglée en janvier</small><b>${H.p>0?`Elle a versé ${fmt(H.p)}`:'Elle a expiré sans rien verser'}</b><span class="fx2">${ch(H.p-H.c,`prime ${fmt(H.c)} · bilan ${sg(H.p-H.c)}`)}</span></li>`);
+  const dg=(b.decs||[]).reduce((a,d)=>a+(d.g||0),0),oth=b.choice!=null?b.choice-dg:0;
+  if(Math.abs(oth)>=50)L.push(`<li><small>${dg?'Tes autres ordres de janvier':'Tes ordres de janvier'}</small><b>Face à ne rien toucher</b><span class="fx2">${ch(oth,`${sg(oth)} sur l’année${oth<0?', impôts de vente compris':''}`)}</span></li>`);
+  return L;
+}
+function enjeu(){
+  const y=S.nextY||S.year+1,w=S.w,out=[],eq=alloc().eq,risk=crisisRisk(w);
+  if(y>YN)return out;
+  if(chapOf(y)!==chapOf(y-1))out.push(`Nouveau chapitre en ${y} : « ${CHAPS[chapOf(y)]} », avec deux nouveaux défis.`);
+  if(risk>=HEDGE_RISK&&eq>=1000)out.push(`Risque de crise estimé à ${pc0(risk)} pour ${y} : une chute de 30 % de la Bourse te coûterait environ ${fmt(.3*eq)}.`);
+  else if(w.pe>BUB_PE&&eq>=1000)out.push(`La Bourse vaut ${f1(w.pe)} fois les bénéfices (16 en temps normal) : chère, elle rapporte en général moins ensuite.`);
+  else if(w.pe<12&&eq+idleAmt()>=1000)out.push(`La Bourse est bradée (${f1(w.pe)} fois les bénéfices) : acheter bon marché paie souvent sur dix ans.`);
+  if(S.hedge&&S.hedge.until===y)out.push(`Ta couverture se règle en janvier ${y} : elle paie si l’ETF Monde a perdu plus de 10 % depuis ton achat.`);
+  if(isElection(y))out.push(`Présidentielle en ${y} : la fiscalité de ton épargne peut changer dès janvier ${y+1}.`);
+  const pea=S.acc.pea.open,av=S.acc.av.open;
+  if(pea!=null&&y-pea===5)out.push(`Ton PEA a 5 ans en ${y} : ses gains ne paieront plus que les prélèvements sociaux.`);
+  if(av!=null&&y-av===8)out.push(`Ton assurance-vie a 8 ans en ${y} : ses gains profitent de l’abattement de ${fmt(S.me.marie?9200:4600)} par an.`);
+  if(!retired(y)&&!S.me.retireYear&&age(y)===62)out.push(`Tu as 62 ans en ${y} : la retraite peut t’être proposée.`);
+  if(out.length<2)for(const d of defisNow())if(out.length<2)out.push(`Défi du chapitre, ${DEFIS[d.id].n.toLowerCase()} : ${defiTxt(d)}`);
+  if(!out.length)out.push('Garder le cap : placer ce que tu mets de côté, sans réagir aux gros titres.');
+  return out.slice(0,2);
 }
 function bilanView(){
   const B=S.bilans,b=B[0];
@@ -3800,19 +3968,21 @@ function bilanView(){
       <div class="bigline"><div><span class="lbl">Patrimoine net</span><div class="v num">${fmt(b.netEnd)}</div></div>
         <div><span class="lbl">Sur l’année</span><div class="v num ${cls(d)}">${pct(d)}</div></div>
         <div><span class="lbl">Inflation</span><div class="v num">${f1(b.infl)} %</div></div>
-        <div class="moodv">${figure('me',m1)}<div><span class="lbl">Humeur · couple</span><div class="v num">${Math.round(b.me.humeur)} · ${b.me.relation==null?'—':Math.round(b.me.relation)}</div></div></div></div>
-      <div class="btns">${autoBtn()}${julyBtn()}<button class="primary next" data-act="next">${nextLbl}</button></div></div>
-    <div class="g-bilan">
+        <div class="moodv">${figure('me',m1)}<div><span class="lbl">Humeur · couple</span><div class="v num">${Math.round(b.me.humeur)} · ${b.me.relation==null?'—':Math.round(b.me.relation)}</div></div></div></div></div>
+    <div class="g-bilan${U.bmore?' more':''}">
       <section class="card b-why"><div class="ch"><h3>Ce qui s’est passé</h3></div>${b.why?`<p class="pourquoi">${b.why}</p>`:''}
         ${splitBars(b)}
-        ${b.choice!=null&&Math.abs(b.choice)>=50?`<p class="choix ${b.choice>0?'good':'bad'}"><b>${b.rebal?'Ton rééquilibrage de janvier':'Tes choix de placement cette année'} : <span class="num">${b.choice>0?'+':'−'}${fmt(Math.abs(b.choice))}</span></b> par rapport à ne rien toucher en janvier${b.choice>0?'.':' (impôts de vente compris).'}</p>`:''}
         ${b.notes.length?`<ul class="news">${b.notes.map(n=>`<li><span class="ni">${icon('journal',20)}</span><span>${n}</span></li>`).join('')}</ul>`:''}
         ${b.me.relation!=null&&b.me.relation<30?'<p class="warn small">Ton couple s’use : pense à t’en occuper.</p>':''}</section>
-      <section class="card b-pos"><div class="ch"><h3>Tes positions</h3></div><table><thead><tr><th>Position</th><th class="n">31 déc.</th><th class="n">Perf.</th></tr></thead>
+      <section class="card b-dec"><div class="ch"><h3>Tes décisions de ${b.y}</h3></div>${(()=>{const L=bilanDecs(b);return L.length?`<ul>${L.join('')}</ul>`:'<p class="mut small">Aucune décision cette année : ton argent a travaillé tout seul.</p>';})()}</section>
+      <section class="card b-next"><div class="ch"><h3>${S.nextY>YN||S.flags.faillite?'Et maintenant':`L’enjeu de ${S.nextY}`}</h3></div><ul>${enjeu().map(t=>`<li><span aria-hidden="true">→</span><span>${t}</span></li>`).join('')}</ul>
+        ${ACH.filter(a=>(S.ach||{})[a.id]===b.y).map(a=>`<p class="b-ach"><b>Succès débloqué : ${a.n}</b><br><span class="small">${a.d}</span></p>`).join('')}</section>
+      <section class="card b-pos b-x"><div class="ch"><h3>Tes positions</h3></div><table><thead><tr><th>Position</th><th class="n">31 déc.</th><th class="n">Perf.</th></tr></thead>
         <tbody>${lines||'<tr><td colspan="3" class="mut">Aucun placement financier</td></tr>'}${props}<tr><td>Compte courant</td><td class="n">${fmt(b.cashEnd)}</td><td></td></tr></tbody></table></section>
-      <section class="card b-flows"><div class="ch"><h3>L’argent de l’année</h3></div><table><tbody>${flows}</tbody></table>${b.biz?bizBilan(b.biz):''}</section>
-      <section class="card b-chart"><div class="ch"><h3>Depuis ${Y0}</h3></div><div class="cw">${chart(S.hist,190)}</div></section>
-    </div></section></main>${toastsHtml()}`;
+      <section class="card b-flows b-x"><div class="ch"><h3>L’argent de l’année</h3></div><table><tbody>${flows}</tbody></table>${b.biz?bizBilan(b.biz):''}</section>
+      <section class="card b-chart b-x"><div class="ch"><h3>Depuis ${Y0}</h3></div><div class="cw">${chart(S.hist,190)}</div></section>
+    </div><button class="ghost b-more" data-act="bmore" aria-expanded="${!!U.bmore}">${U.bmore?'Masquer le détail':'Le détail : positions, argent de l’année, courbe'}</button>
+    <div class="b-opts">${autoBtn()}${julyBtn()}</div><div class="b-foot"><button class="primary next" data-act="next">${nextLbl}</button></div></section></main>${toastsHtml()}`;
 }
 function coups(){
   const d=invData(),rows=[...d.props,...d.fin].filter(x=>x.inv>=1000);
@@ -3971,7 +4141,7 @@ function lbModal(){
 }
 // ----- sons : coupés par défaut, réglage gardé dans ce navigateur ; tout est synthétisé, aucun fichier -----
 function sfx(kind){
-  if(!U.sound||typeof window==='undefined')return;
+  if(DRY||!U.sound||typeof window==='undefined')return;
   try{const A=sfx.ctx||(sfx.ctx=new (window.AudioContext||window.webkitAudioContext)()),t=A.currentTime;
     const tone=(f,st,d,type,g,f2)=>{const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t+st);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+st+d);
       v.gain.setValueAtTime(0,t+st);v.gain.linearRampToValueAtTime(g,t+st+.02);v.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(v);v.connect(A.destination);o.start(t+st);o.stop(t+st+d+.05);};
@@ -4143,7 +4313,7 @@ function onClick(ev_){
   const a=t.dataset.act,key=t.dataset.key;
   U.toast=null;
   // Annuler le dernier ordre du tour : on garde l'état d'avant chaque ordre (non sauvegardé, effacé à la fin de l'année).
-  const UNDO={buy:'l’achat',sell:'la vente',wd:'le retrait','pea-close':U.confirmClose&&'la clôture du PEA',place:'le placement',['rebal-ok']:'le rééquilibrage',['dos-buy']:'l’achat immobilier',['home-rent']:'le déménagement',['prop-sell']:U.confirmSell===+t.dataset.u&&'la vente du bien',reneg:'la renégociation',achat:'l’achat plaisir',['city-move']:U.cityConf===t.dataset.c&&'le déménagement',['biz-create']:U.bizConf===t.dataset.d&&'la création',metier:U.metConf===t.dataset.k&&'la reconversion',['biz-pay']:'le changement de salaire',['biz-hire']:'la décision d’équipe',['biz-raise']:'la levée de fonds',['biz-div']:'le dividende',['biz-leave']:'le changement de poste',['biz-part']:'la cession de parts',bud:'le changement de budget',['biz-plan']:U.bizConf==='plan'&&'le plan social',['plan-set']:'le versement automatique',['plan-stop']:'l’arrêt du versement',['rent-lvl']:'le changement de loyer',['biz-sell']:U.bizConf==='sell'&&'la vente',['biz-exp']:U.bizConf==='exp'&&'l’ouverture',['biz-close']:U.bizConf==='close'&&'la fermeture'}[a];
+  const UNDO={buy:'l’achat',sell:'la vente',wd:'le retrait','pea-close':U.confirmClose&&'la clôture du PEA',place:'le placement',['sv-go']:'le placement',['rebal-ok']:'le rééquilibrage',['dos-buy']:'l’achat immobilier',['home-rent']:'le déménagement',['prop-sell']:U.confirmSell===+t.dataset.u&&'la vente du bien',reneg:'la renégociation',achat:'l’achat plaisir',['city-move']:U.cityConf===t.dataset.c&&'le déménagement',['biz-create']:U.bizConf===t.dataset.d&&'la création',metier:U.metConf===t.dataset.k&&'la reconversion',['biz-pay']:'le changement de salaire',['biz-hire']:'la décision d’équipe',['biz-raise']:'la levée de fonds',['biz-div']:'le dividende',['biz-leave']:'le changement de poste',['biz-part']:'la cession de parts',bud:'le changement de budget',['biz-plan']:U.bizConf==='plan'&&'le plan social',['plan-set']:'le versement automatique',['plan-stop']:'l’arrêt du versement',['rent-lvl']:'le changement de loyer',['biz-sell']:U.bizConf==='sell'&&'la vente',['biz-exp']:U.bizConf==='exp'&&'l’ouverture',['biz-close']:U.bizConf==='close'&&'la fermeture'}[a];
   const snap=UNDO&&S&&S.phase==='turn'?JSON.stringify(S):null;
   if(['end','next','start','reset','replay','broken-new','july'].includes(a)){U.undo=null;U.undoS=null;U.bizMsg=null;U.bizConf=null;U.budEdit=false;}
   if(a!=='reset')U.confirmReset=false;
@@ -4226,10 +4396,20 @@ function onClick(ev_){
     case 'ev-choice':U.evErr=answerEvent('choice',t.dataset.c)||'';if(S.event&&S.event.answered)U.fresh.event=true;break;
     case 'life':U.lifeErr=answerLife(t.dataset.c)||'';if(S.life&&S.life.answered)U.fresh.life=true;break;
     case 'dec-ok':delete U.fresh[t.dataset.k];U.fx=true;break;
+    case 'ev-open':U.evOpen=t.dataset.k;U.evErr='';break;
+    case 'ev-close':U.evOpen=null;U.evErr='';break;
+    case 'bmore':U.bmore=!U.bmore;break;
+    case 'yc-ok':U.ycY=S.year;U.quiet=null;U.fx=true;break;
+    case 'sv-later':U.svY=S.year;if(t.dataset.v)U.view=t.dataset.v;U.fx=true;break;
+    case 'sv-go':{const o=t.dataset.o,sp=sophieProf(),ops=[];
+      if(o==='prof'&&S.profile!=null)placeIdle(S.profile,ops);
+      else if(o==='sophie'&&sp){S.profile=sp.p;ops.push(...rebalance(sp.p).ops);}
+      else if(o==='liv'){const x=Math.floor(Math.min(Math.max(0,S.cash),Math.max(0,livretCap()-S.liv)));if(x>=1&&!livIn(x))op(ops,'Verser','livret','liv',x);}
+      U.svY=S.year;U.toast=ops.length?`Placé : ${ops.map(opText).join(' ; ')}.`:'Rien à placer.';U.fx=true;save();break;}
     case 'prop-sell':{const u=+t.dataset.u;if(U.confirmSell===u){const c=sellProp(u,undefined,undefined,'Vente');U.deskErr={t:`Bien vendu : ${fmt(c.net)} net après crédit et impôt.`,ok:true};U.confirmSell=null;save();}else U.confirmSell=u;break;}
     case 'reneg':{const er=reneg(+t.dataset.u);U.deskErr=er?{t:er}:{t:'Crédit renégocié : tes mensualités baissent.',ok:true};save();break;}
     case 'end':U.open=null;U.msg={};U.deskErr='';U.evErr='';U.envMsg={};U.fresh={};U.dossier=null;U.fx=true;S.achNew=[];endTurn();if(S.phase==='bilan'&&canAnim()){U.anim={i:0};render();runAnim();return;}break;
-    case 'next':{S.achNew=[];nextBilan();U.view='profil';U.dossier=null;U.fresh={};U.fx=true;U.evAmt='';U.evAsset=null;U.evEnv=null;
+    case 'next':{S.achNew=[];U.bmore=false;nextBilan();U.view='profil';U.dossier=null;U.fresh={};U.fx=true;U.evAmt='';U.evAsset=null;U.evEnv=null;
       const q=autoPass();U.quiet=q.length&&S.phase==='turn'?q:null;
       sfx(S.phase==='turn'&&S.event&&EVT[S.event.id].crash?'krach':'bell');
       if(q.length&&canAnim()){U.animList=q;U.anim={i:0};render();runAnim();return;}break;}
@@ -4306,6 +4486,7 @@ function boot(data){
   if(S&&!S.story){storyMigrate();}
   if(S&&!S.benchV){const f=net()-propNet();S.bench={liv:f,trk:f};S.yearProp=0;S.benchV=2;}
   if(S&&!S.moves)S.moves=[];
+  if(S&&!S.decs)S.decs=[];
   // Partie d'avant la 3.14 : un seul taux de prélèvements sociaux. La hausse de 2026 (+1,4 point) touche le compte-titres et le PEA.
   if(S&&S.pol&&S.pol.psF==null){S.pol.psF=S.pol.ps;S.pol.ps=Math.round((S.pol.ps+.014)*1000)/1000;}
   if(!S)U.legacy=legacyGame();

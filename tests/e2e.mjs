@@ -18,10 +18,15 @@ const out = join(root, 'tests', 'screenshots');
 mkdirSync(out, { recursive: true });
 
 // Les décisions obligatoires arrivent une par une dans une fenêtre : répondre, puis « Continuer ».
+let svHook = null; // appelé quand l'étape « Ton épargne » est à l'écran, avant de la valider
 async function decide(pg) {
   const o = { timeout: 3000 };
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < 12; k++) {
     if (await pg.$('[data-act=quiet-ok]')) { await pg.click('[data-act=quiet-ok]', o); continue; }
+    if (await pg.$('[data-act=yc-ok]')) { await pg.click('[data-act=yc-ok]', o); continue; }
+    if (await pg.$('[data-act=sv-go],[data-act=sv-later]') && svHook) await svHook();
+    if (await pg.$('[data-act=sv-go]')) { await pg.click('[data-act=sv-go] >> nth=0', o); continue; }
+    if (await pg.$('[data-act=sv-later]')) { await pg.click('[data-act=sv-later] >> nth=-1', o); continue; }
     if (await pg.$('[data-act=chap-ok]')) { await pg.click('[data-act=chap-ok]', o); continue; }
     if (await pg.$('[data-act=bud-ok]')) { await pg.click('[data-act=bud-ok]', o); continue; }
     if (await pg.$('[data-act=dec-ok]')) { await pg.click('[data-act=dec-ok]', o); continue; }
@@ -135,16 +140,19 @@ for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 
   if (await pg.$('[data-act=skip-anim]')) await pg.click('[data-act=skip-anim]');
   // L'animation est vérifiée ci-dessus ; on la coupe ensuite pour éviter les courses entre clics et minuteries.
   await pg.emulateMedia({ reducedMotion: 'reduce' });
-  let une = false, bil = false, last = '', same = 0;
+  let une = false, bil = false, yc = false, sv = false, last = '', same = 0;
+  svHook = async () => { if (sv) return; sv = true; await pg.waitForTimeout(400); await modalFits(pg, name + ' épargne'); await pg.screenshot({ path: join(out, `${name}-2d-epargne.png`), fullPage: false }); };
   for (let i = 0; i < 800 && (await pg.evaluate('S.phase')) !== 'end'; i++) {
     const where = await pg.evaluate("S.phase+' '+S.year+' '+(S.event?S.event.id:'-')");
     same = where === last ? same + 1 : 0; last = where;
     if (same > 25) { errors.push(`${name} : partie bloquée (${where})`); break; }
-    if (!une && (await pg.evaluate("S.phase==='turn'&&!!S.event&&!S.event.answered&&S.year>2032"))) { une = true; await pg.waitForTimeout(500); await pg.screenshot({ path: join(out, `${name}-2b-une.png`), fullPage: false }); }
+    if (!yc && (await pg.$('[data-act=yc-ok]')) && (await pg.evaluate('S.year>2030'))) { yc = true; await pg.waitForTimeout(400); await pg.screenshot({ path: join(out, `${name}-2a-annee.png`), fullPage: false }); }
+    if (!une && (await pg.evaluate("S.phase==='turn'&&!!S.event&&!S.event.answered&&S.year>2032")) && !(await pg.$('[data-act=yc-ok]'))) { une = true; await pg.waitForTimeout(500); await pg.screenshot({ path: join(out, `${name}-2b-une.png`), fullPage: false }); }
     if (!bil && (await pg.evaluate("S.phase==='bilan'&&S.year>2040"))) { bil = true; await pg.waitForTimeout(1000); await noScroll(pg, name, 'bilan'); await pg.screenshot({ path: join(out, `${name}-2c-bilan.png`), fullPage: false }); }
     try { await step(pg); } catch { await pg.waitForTimeout(150); } // un clic manqué n'est pas un bug : on réessaie
   }
-  if ((await pg.evaluate('S.phase')) !== 'end') errors.push(`${name} : la partie n’est pas allée jusqu’au bout`);
+  if ((await pg.evaluate('S.phase')) !== 'end') { errors.push(`${name} : la partie n’est pas allée jusqu’au bout (${last})`); await pg.screenshot({ path: join(out, `${name}-bloque.png`) }); console.error(errors.join('\n')); process.exit(1); }
+  svHook = null;
   await pg.click('[data-act=copy]');
   await pg.screenshot({ path: join(out, `${name}-3-fin.png`), fullPage: false });
   if (await pg.evaluate('document.documentElement.scrollWidth > window.innerWidth')) errors.push(`${name} : défilement horizontal`);
@@ -208,7 +216,9 @@ for (const [name, viewport, colorScheme] of [['petit-1280x600', { width: 1280, h
   let inv = false, quiet = false, life = false;
   for (let i = 0; i < 40 && !(inv && quiet && life) && (await pg.evaluate('S.phase')) !== 'end'; i++) {
     if (await pg.$('[data-act=next]')) { await pg.click('[data-act=next]'); continue; }
+    if (await pg.$('[data-act=yc-ok]')) { if (!quiet && await pg.$('.yc .quietl2, .yc-top p')) quiet = true; await modalFits(pg, name + ' cette année'); await pg.click('[data-act=yc-ok]'); }
     if (!quiet && await pg.$('[data-act=quiet-ok]')) { quiet = true; await modalFits(pg, name + ' années calmes'); await pg.screenshot({ path: join(out, `${name}-calmes.png`) }); }
+    if (!inv && await pg.$('[data-act=ev-open]')) await pg.click('[data-act=ev-open]');
     if (!inv && await pg.$('#ev-amt')) { inv = true; await modalFits(pg, name + ' investir'); await pg.screenshot({ path: join(out, `${name}-decision.png`) }); }
     if (!life && await pg.$('.dmodal.life [data-act=life]')) { life = true; await modalFits(pg, name + ' vie perso'); await pg.screenshot({ path: join(out, `${name}-vie.png`) }); }
     if (await pg.$('.dmodal')) await modalFits(pg, name + ' ' + await pg.evaluate("S.year+' '+(S.event?S.event.id:'')"));
@@ -218,6 +228,54 @@ for (const [name, viewport, colorScheme] of [['petit-1280x600', { width: 1280, h
   await pg.click('[data-act=view][data-view=profil]').catch(() => {});
   await pg.screenshot({ path: join(out, `${name}-profil.png`) });
   console.log(`✓ ${name} : fenêtres vérifiées (investir ${inv ? 'vue' : 'absente'}, vie perso ${life ? 'vue' : 'absente'}, années calmes ${quiet ? 'vues' : 'absentes'})`);
+  await ctx.close();
+}
+// 4.1 (V4) : sur trois téléphones, la carte « Cette année », chaque décision, l'épargne et le bilan tiennent sans défilement :
+// le texte entier et tous les boutons sont visibles. Une partie complète par taille ; le détail est affiché.
+for (const [name, viewport] of [['tel-375x667', { width: 375, height: 667 }], ['tel-390x844', { width: 390, height: 844 }], ['tel-430x932', { width: 430, height: 932 }]]) {
+  const ctx = await browser.newContext({ viewport, colorScheme: 'dark', reducedMotion: 'reduce' });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(`${name} : ${e.message}`));
+  await pg.goto(url);
+  for (const sel of ['[data-act=setg][data-v=f]', '[data-act=set][data-k=city][data-v=lyon]', '[data-act=set][data-k=couple][data-v=false]', '[data-act=custom][data-v="0"]', '[data-act=set][data-k=sal][data-v="2"]', '[data-act=set][data-k=cap][data-v="1"]', '[data-act=job][data-v=""]', '[data-act=world][data-w=hasard]']) await pg.click(sel);
+  await pg.click('[data-act=wz-next]'); await pg.click('[data-act=start]'); await pg.waitForTimeout(300);
+  if (await pg.$('.opt.reco')) { await pg.click('.opt.reco'); await pg.click('[data-act=onb-next]'); }
+  const seen = {}, textScroll = {}, shots = {};
+  svHook = () => check('epargne');
+  const check = async kind => {
+    const r = await pg.evaluate(`(() => { const m = document.querySelector('.dmodal'); if (!m) return null; const H = innerHeight;
+      const btns = [...m.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent && !b.closest('details:not([open])') && !b.closest('.tip'));
+      const hid = btns.filter(b => { const k = b.getBoundingClientRect(); return k.bottom > H + 1 || k.top < -1; }).map(b => b.innerText.split(String.fromCharCode(10))[0].slice(0, 40));
+      const sc = [...m.querySelectorAll('.dm-body,.yc-scroll,.decision')].filter(x => x.scrollHeight > x.clientHeight + 2).map(x => x.className.split(' ')[0]);
+      return { hid, sc, over: m.scrollHeight > m.clientHeight + 2 }; })()`);
+    if (!r) return;
+    seen[kind] = (seen[kind] || 0) + 1;
+    if (r.hid.length) errors.push(`${name} · ${kind} : bouton hors de l’écran (${r.hid.join(', ')})`);
+    if (r.sc.includes('decision') || r.over) errors.push(`${name} · ${kind} : les choix défilent`);
+    if (r.sc.length && !r.sc.includes('decision')) textScroll[kind] = (textScroll[kind] || 0) + 1;
+    if (!shots[kind.split(' ')[0]]) { shots[kind.split(' ')[0]] = 1; await pg.screenshot({ path: join(out, `${name}-${kind.split(' ')[0]}.png`) }); }
+  };
+  for (let i = 0; i < 400 && (await pg.evaluate('S.phase')) !== 'end'; i++) {
+    if (await pg.$('[data-act=next]')) {
+      const k = await pg.evaluate(`(() => { const b = document.querySelector('[data-act=next]').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= 0; })()`);
+      seen.bilan = (seen.bilan || 0) + 1; if (!k) errors.push(`${name} · bilan ${await pg.evaluate('S.year')} : bouton « Passer » hors de l’écran`);
+      if (!shots.bilan && (await pg.evaluate('S.year>2035'))) { shots.bilan = 1; await pg.waitForTimeout(300); await pg.screenshot({ path: join(out, `${name}-bilan.png`) }); }
+      await pg.click('[data-act=next]'); continue; }
+    if (await pg.$('[data-act=skip-anim]')) { await pg.click('[data-act=skip-anim]'); continue; }
+    if (await pg.$('[data-act=yc-ok]')) { await check('annee'); await pg.click('[data-act=yc-ok]'); continue; }
+    if (await pg.$('[data-act=sv-go],[data-act=sv-later]')) { await check('epargne'); await pg.click((await pg.$('[data-act=sv-go]')) ? '[data-act=sv-go] >> nth=0' : '[data-act=sv-later] >> nth=-1'); continue; }
+    if (await pg.$('[data-act=ev-choice],[data-act=ev-pass]') && !(await pg.$('[data-act=dec-ok]'))) {
+      await check('une ' + await pg.evaluate('S.event.id'));
+      if (await pg.$('[data-act=ev-open]')) { await pg.click('[data-act=ev-open]'); await check('investir ' + await pg.evaluate('S.event.id')); await pg.click('[data-act=ev-close]'); } }
+    else if (await pg.$('[data-act=life]') && !(await pg.$('[data-act=dec-ok]'))) await check('vie ' + await pg.evaluate('S.life.id'));
+    const before = await pg.evaluate("S.year+' '+S.phase+' '+!!document.querySelector('.dmodal')");
+    await decide(pg);
+    if ((await pg.evaluate('S.phase')) === 'turn' && !(await pg.$('.dmodal'))) await endYear(pg);
+    else if (before === await pg.evaluate("S.year+' '+S.phase+' '+!!document.querySelector('.dmodal')")) await pg.click('.dmodal button.primary').catch(() => {});
+  }
+  if ((await pg.evaluate('S.phase')) !== 'end') errors.push(`${name} : la partie n’est pas allée jusqu’au bout`);
+  const kinds = Object.keys(seen), n = kinds.reduce((a, k) => a + seen[k], 0), ts = Object.entries(textScroll);
+  console.log(`✓ ${name} : ${n} écrans vérifiés (${kinds.length} sortes) ; texte à faire défiler : ${ts.length ? ts.map(([k, v]) => `${k} ×${v}`).join(', ') : 'aucun'}`);
   await ctx.close();
 }
 await browser.close();
