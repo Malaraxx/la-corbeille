@@ -1349,7 +1349,7 @@ const rpOf=()=>S.props.find(isRP);
 const housingOut=()=>{const rp=rpOf();if(rp)return S.idx[rp.type].rent*.15+loanAnn(rp);return homeCost();};
 // Ce qu'il reste à mettre de côté chaque année (négatif : on puise dans le patrimoine).
 // Ce qu'un retraité puise cette année, en anticipant le premier départ et l'arrivée de la pension après une retraite anticipée.
-const besoinYear=()=>{if(!retired(S.year))return 0;let b=S.me.pension?S.me.besoin:S.revenu*Math.max(0,S.me.gap-(pensR()-.6));if(S.me.early&&age(S.year)>=S.pol.ageLegal&&!S.me.pension62)b*=.5;return b;};
+const besoinYear=()=>{if(!retired(S.year))return 0;let b=S.me.pension?S.me.besoin:S.revenu*Math.max(0,S.me.gap-(pensR()-.6))*(S.me.besoinK||1);if(S.me.early&&age(S.year)>=S.pol.ageLegal&&!S.me.pension62)b*=.5;return b;};
 // Taux de pension : 60 %, 75 % dans le service public (4.1, calculée sur les derniers salaires) ; le prélèvement sur le patrimoine baisse d'autant.
 const pensR=()=>(!bizWork()&&METIERS[jobK()].pens)||.6;
 const pensionYear=()=>S.me.pension?S.revenu:S.revenu*pensR();
@@ -1520,22 +1520,22 @@ const ptzOk=(type,use)=>(use||(BIENS[type].k==='rp'?'rp':'loc'))==='rp'&&BIENS[t
 const DURS=[15,20,25];
 // apIn : part du prix apportée en plus des frais de notaire (0 = « frais seuls », jusqu'à 90 %). Par défaut 20 %, 10 % avec un PTZ.
 // Sous 10 % d'apport, la banque prend 0,25 point de plus.
-function propQuote(type,n=20,use,apIn){
+function propQuote(type,n=20,use,apIn,disc){
   if(!DURS.includes(n))n=20;
   use=use||(BIENS[type].k==='rp'?'rp':'loc');
-  const ix=S.idx[type],price=ix.price,frais=price*0.075,z0=ptzOk(type,use)?price*.2:0,ap=apIn!=null?clamp(+apIn,0,.9):z0?.1:.2,L=price*(1-ap),z=Math.min(z0,L),r=(curCredit()+(n>=25?.2:n<=15?-.15:0)+(ap<.1?.25:0))/100;
+  const ix=S.idx[type],price=ix.price*(1-(disc||0)),frais=price*0.075,z0=ptzOk(type,use)?price*.2:0,ap=apIn!=null?clamp(+apIn,0,.9):z0?.1:.2,L=price*(1-ap),z=Math.min(z0,L),r=(curCredit()+(n>=25?.2:n<=15?-.15:0)+(ap<.1?.25:0))/100;
   const annM=annuity(L-z,r,n),annZ=z?z/n:0,ann=annM+annZ;
   return {price,frais,cashNeed:price+frais,apport:price*ap+frais,ap,L,z,r,n,ann,annM,annZ,use,rent:ix.rent,eff:effort(ann,use==='rp'?0:ix.rent)};
 }
 // La plus courte durée qui passe sous les 35 % de taux d'effort.
 function bestDur(type,use,ap){for(const n of DURS)if(propQuote(type,n,use,ap).eff<=.35)return n;return 25;}
-function buyProp(type,mode,n=20,use,meuble,ap){
+function buyProp(type,mode,n=20,use,meuble,ap,disc){
   if(!BIENS[type])return 'Bien inconnu.';
   use=BIENS[type].k==='bur'?'loc':use||(BIENS[type].k==='rp'?'rp':'loc');
   if(retired(S.year)&&mode==='credit')return 'À la retraite, ta banque ne te prête plus sur 20 ans.';
   const rp=use==='rp';
   if(rp&&S.props.some(isRP))return 'Tu as déjà une résidence principale.';
-  const q=propQuote(type,n,use,ap);
+  const q=propQuote(type,n,use,ap,disc);
   if(mode==='cash'){
     if(S.cash<q.cashNeed)return `Il faut ${fmt(q.cashNeed)} sur ton compte courant (prix + frais de notaire). Tu as ${fmt(S.cash)}.`;
     S.cash-=q.cashNeed;S.props.push({uid:S.uid++,type,use,buyYear:S.year,cost:q.cashNeed,loan:null,rentMult:1,vacantUntil:0,noRent:0,mode:'comptant',flows:[]});lgProp(S.props[S.props.length-1],-q.cashNeed);
@@ -1581,6 +1581,8 @@ function reneg(uid){
 const cityRP=()=>Object.keys(BIENS).filter(k=>BIENS[k].k==='rp'&&BIENS[k].v===(S.city||'lille'));
 // Un propriétaire bailleur demande des revenus d'au moins trois fois le loyer.
 const canRent=type=>type==='perso'?!!S.cust:type==='parents'?age(S.year)<30:type==='coloc'?!P():foyerRev()>=3*S.idx[type].rent;
+// Pour un retraité : le logement loué le moins cher assez grand pour le foyer actuel (pure).
+function bestRentalFor(){const c=cityRP().filter(k=>BIENS[k].cap>=need()).sort((a,b)=>S.idx[a].rent-S.idx[b].rent);return c[0]||null;}
 function bestRental(){
   const c=cityRP().filter(canRent).sort((a,b)=>S.idx[a].rent-S.idx[b].rent);
   return c.find(k=>BIENS[k].cap>=need())||c[c.length-1]||(P()?cityOf().t2:'coloc');
@@ -1966,6 +1968,31 @@ const EVT={
     view:p=>({kicker:'Jeton numérique',title:V('jeton',[`Le ${p.n} s’échange entre passionnés à 0,10 €`,`Kévin ne parle plus que du ${p.n}`]),body:V('jeton',['Un développeur anonyme l’a créé. Ses fans promettent de « remplacer les banques ». Il peut aussi bien centupler que disparaître du jour au lendemain, et la plupart de ces jetons finissent à zéro.',`Ton collègue en a acheté pour un mois de salaire et te montre ses gains sur son téléphone. Le ${p.n} cote 0,10 €. La plupart de ces jetons finissent à zéro ; quelques-uns font des fortunes.`]),invest:{assets:['jeton'],cta:'Acheter'},pass:'C’est une arnaque'})},
   theme:{w:(y)=>S.th.some(T=>themeStage(T,y)==='lancement')?8:0,fiche:p=>THEMES[p.i],make(y){return {i:S.th.findIndex(T=>themeStage(T,y)==='lancement')};},
     view:p=>{const T=S.th[p.i];return {kicker:'Innovation',title:V('theme',[`Le ${T.f} est lancé à 100 €`,`Nouveau fonds : ${T.f}`,`${T.f} : la révolution entre en Bourse`]),body:`Il investit dans les pionniers ${thd(T)}. Les promesses sont immenses, les revenus encore modestes. Certaines révolutions enrichissent leurs premiers actionnaires, d’autres ne décollent jamais.`,invest:{assets:[THEMES[p.i]]},pass:'Je laisse passer'};}},
+  couverture:{w:()=>0,make(y){S.flags.hedgeAsk=y;return {r:crisisRisk(S.w),eq:eqVal()};},
+    view:p=>{const c=Math.round(p.eq*HEDGE_C),so=p.r>=SO_RISK?'tout':null;return {kicker:'Marchés',title:V('couverture',['Les voyants passent à l’orange','Faut-il s’assurer contre un krach ?','Le prix de la tranquillité']),
+      body:`Risque de crise estimé à ${pc0(p.r)} pour l’an prochain : ${riskWhy(S.w)}. Une assurance contre une chute de la Bourse coûte encore le prix d’une année calme : 2 % des actions couvertes. Si l’ETF Monde perd plus de 10 % d’ici janvier ${S.year+1}, krach de janvier compris, elle te verse tout ce qui dépasse ces 10 % ; sinon la prime est perdue. Sophie : ${so?'« À ce niveau de risque, je me couvrirais. »':'« Le risque reste modéré, je ne paierais pas encore. »'}`,
+      choices:[{id:'tout',label:`Couvrir toutes mes actions (${fmt(c)})`,desc:`Si la Bourse perd 30 % : +${fmt(p.eq*.2)} versés en janvier ${S.year+1}`},{id:'moitie',label:`Couvrir la moitié (${fmt(c/2)})`,desc:`Si la Bourse perd 30 % : +${fmt(p.eq*.1)}`}],pass:'Tu ne te couvres pas.',so};},
+    act(c){const e=hedgeBuy(c==='tout'?1:.5);if(e)return {err:e};const H=S.hedge;return {msg:`Tu paies ${fmt(H.c)} pour couvrir ${fmt(H.n)} d’actions jusqu’en janvier ${S.year+1}.`};}},
+  bulleMarche:{w:()=>0,make(y){const n=bubbleRun(y);return {n,pe:S.w.pe,r:crisisRisk(S.w),eq:eqVal(),last:S.lastR&&S.lastR.monde!=null?S.lastR.monde:0};},
+    view:p=>{const so=p.r>=SO_RISK?'alleger':null,sh=eqShare(),c=Math.round(p.eq*HEDGE_C),hd=!hedgeOn();return {kicker:'Euphorie',title:p.n>1?`La bulle tient toujours : année ${p.n}`:'La Bourse entre dans une bulle',
+      body:`La Bourse vaut ${f1(p.pe)} fois les bénéfices (16 en temps normal)${p.n>1?`, et ce depuis ${p.n} ans`:''}. L’ETF Monde a fait ${pct(p.last,0)} l’an dernier. Personne ne sait quand elle éclatera : plus elle dure, plus la chute peut être dure, mais sortir trop tôt coûte aussi. Tu as ${pc0(sh)} d’actions. Sophie : ${so?`« Le risque de crise atteint ${pc0(p.r)} : je réduirais à 50 %. »`:`« La Bourse est chère, mais le risque reste à ${pc0(p.r)} : je resterais investie. »`}`,
+      choices:[{id:'alleger',label:'Réduire à 50 % d’actions',desc:'Ton profil passe à 50 %, l’argent va vers des placements garantis'},{id:'sortir',label:'Sortir presque tout : 30 % d’actions',desc:'Ton profil passe à 30 %'},...(hd&&c>=1?[{id:'couvrir',label:`Rester et me couvrir (${fmt(c)})`,desc:'Assurance contre une chute de plus de 10 % jusqu’en janvier prochain'}]:[])],pass:'Tu restes investi‧e.',so};},
+    act(c){if(c==='couvrir'){const e=hedgeBuy(1);if(e)return {err:e};return {msg:`Tu restes investi‧e et tu paies ${fmt(S.hedge.c)} pour te couvrir.`};}
+      const pr=c==='sortir'?.3:.5;S.profile=pr;const r=rebalance(pr);return {msg:`Profil passé à ${pc0(pr)} d’actions${r&&r.ops&&r.ops.length?` : ${r.ops.map(opText).join(' ; ')}`:''}.`};}},
+  rebal:{w:()=>0,make(y){S.flags.rebalAsk=y;return {sh:eqShare(),p:S.profile};},
+    view:p=>({kicker:'Ton portefeuille',title:p.sh>p.p?'La Bourse a gonflé ta part d’actions':'Ta part d’actions a fondu',
+      body:`Tu as ${pc0(p.sh)} d’actions pour un profil réglé à ${pc0(p.p)} : ${Math.round(Math.abs(p.sh-p.p)*100)} points d’écart. Revenir à ton profil, c’est ${p.sh>p.p?'vendre un peu de ce qui a monté':'racheter ce qui a baissé'}. Le bilan te dira ce que ce choix a rapporté face à « ne rien toucher ». Sophie : « Je rééquilibrerais. »`,
+      choices:[{id:'rebal',label:`Revenir à ${pc0(p.p)} d’actions`,desc:p.sh>p.p?'Ventes au compte-titres imposées, arbitrages gratuits dans l’assurance-vie':'Achats d’ETF Monde avec tes placements garantis'}],pass:'Tu gardes ton portefeuille tel quel.',so:'rebal'}),
+    act(c,p){S.flags.rebalY=S.year;const r=rebalance(S.profile);return {msg:`Rééquilibré à ${pc0(S.profile)} d’actions${r&&r.ops&&r.ops.length?` : ${r.ops.map(opText).join(' ; ')}`:''}.`};}},
+  fiscal:{w:()=>0,make(y){const P0=S.flags.polPrev;return {o:fiscalOpts(),cto0:P0.cto,pea0:P0.pea,liv0:P0.liv,lat:ctoLatent()};},
+    view:p=>{const so=p.o.includes('purge')?'purge':p.o.includes('pea')?'pea':null,ch=[],room=Math.max(0,peaCap()-S.acc.pea.vers),liq=Math.max(0,Math.max(0,S.cash)+S.liv-cushion());
+      if(p.o.includes('purge'))ch.push({id:'purge',label:'Purger mes plus-values au nouveau taux',desc:`Impôt de ${fmt(taxGain(p.lat))} payé maintenant à ${pct(ctoRate(),1)}, au lieu de ${pct(p.cto0,1)} hier ; tes prix de revient sont remis à jour`});
+      if(p.o.includes('pea'))ch.push({id:'pea',label:`Verser ${fmt(Math.min(room,liq))} sur mon PEA`,desc:`Le plafond passe de ${fmt(p.pea0)} à ${fmt(peaCap())} ; placé sur l’ETF Monde`});
+      if(p.o.includes('livret'))ch.push({id:'livret',label:'Remplir mon Livret A',desc:`Plafond relevé à ${fmt(livretCap())}`});
+      return {kicker:'Nouvelles règles',title:'La nouvelle majorité change ta fiscalité',body:`Depuis le 1er janvier : flat tax du compte-titres ${pct(p.cto0,1)} → ${pct(ctoRate(),1)}, plafond du PEA ${fmt(p.pea0)} → ${fmt(peaCap())}, Livret A ${fmt(p.liv0)} → ${fmt(livretCap())}. Une fenêtre s’ouvre, avant que la prochaine élection ne change à nouveau les règles.${so?` Sophie : « ${so==='purge'?'Je purgerais mes plus-values tant que le taux est bas.':'Je profiterais du nouveau plafond.'} »`:''}`,choices:ch,pass:'Tu ne changes rien.',so};},
+    act(c){if(c==='purge'){const t=purgeCto();return {msg:`Plus-values purgées : ${fmt(t)} d’impôt payés à ${pct(ctoRate(),1)}.`};}
+      if(c==='pea'){const room=Math.max(0,peaCap()-S.acc.pea.vers),x=Math.floor(Math.min(room,Math.max(0,S.cash)+S.liv-cushion()));if(x<1)return {err:'Plus rien à verser.'};if(S.cash<x)livOut(x-S.cash);const e=buyIn('pea','monde',x);if(e)return {err:e};return {msg:`${fmt(x)} versés sur ton PEA, placés sur l’ETF Monde.`};}
+      const x=Math.floor(Math.min(livretCap()-S.liv,S.cash));if(x<1)return {err:'Rien à verser.'};const e=livIn(x);if(e&&e.err)return {err:e.err};return {msg:`${fmt(x)} versés sur ton Livret A.`};}},
   themeBulle:{w:(y)=>S.th.some(T=>themeStage(T,y)==='bulle'&&themeStage(T,y-1)!=='bulle')?5:0,
     make(y){return {i:S.th.findIndex(T=>themeStage(T,y)==='bulle'&&themeStage(T,y-1)!=='bulle')};},
     view:p=>{const T=S.th[p.i],id=THEMES[p.i],g=S.ph[id]&&S.ph[id][0]?S.px[id]/S.ph[id][0]-1:0;return {kicker:'Euphorie',title:`${T.f} : ${pct(g,0)} depuis son lancement`,body:`Les introductions en Bourse se multiplient dans le secteur ${thd(T)}. Les sociétés du secteur valent cinquante fois leurs ventes. Tout le monde en parle au dîner.`,invest:{assets:[id],cta:'Renforcer'},
@@ -2018,6 +2045,38 @@ const NV={rachat:3,dpe:3,krach:3,pandemie:3,energie:3,guerre:3,taux:3,banque:3,j
 for(const id in EVT){const f=EVT[id].view;EVT[id].view=p=>{const v=f(p),x=S.story?deja(id,NV[id]||1):'';return x?{...v,body:v.body+x}:v;};}
 function pickW(list){const tot=list.reduce((a,x)=>a+x.w,0);let r=rnd()*tot;for(const x of list){r-=x.w;if(r<=0)return x.id;}return list[list.length-1].id;}
 // Une année sur trois environ n'a pas d'événement : la Gazette suffit.
+/* ----- Moments forts (4.1, vague V3) : couverture, bulle visible, immobilier bradé, rééquilibrage, fiscalité après une élection ----- */
+const HEDGE_C=.02,HEDGE_K=.10,HEDGE_RISK=.10,REBAL_GAP=.10,BUB_PE=22;
+const eqVal=()=>alloc().eq;
+const hedgeOn=()=>!!(S.hedge&&S.hedge.until>=S.year);
+function riskWhy(w){const r=[];if(w.cg>3)r.push('le crédit s’emballe');if(w.pe>BUB_PE)r.push(`la Bourse vaut ${f1(w.pe)} fois les bénéfices`);if(w.r10<w.rate)r.push('la courbe des taux est inversée');if(w.phase==='surchauffe')r.push('l’économie surchauffe');return r.join(', ')||'plusieurs signaux faibles';}
+// Années de suite où la Bourse est restée au-dessus de 22 fois les bénéfices, jusqu'à la fin de l'an dernier (fonction pure).
+function bubbleRun(y){let n=0;for(let k=y-1;k>=Y0;k--){const w=k===y-1?S.w:S.fut[k]&&S.fut[k].mac;if(!w||!(w.pe>=BUB_PE))break;n++;}return n;}
+// Assurance contre une chute : 2 % des actions couvertes, au prix d'une année calme. Si l'ETF Monde perd plus de 10 % entre l'achat
+// et janvier de l'année suivante (krach de janvier compris), elle verse ce qui dépasse 10 %. L'argent passe par ext().
+function hedgeBuy(f){const n=Math.round(eqVal()*f),c=Math.round(n*HEDGE_C);if(c<1)return 'Tu n’as pas d’actions à couvrir.';if(hedgeOn())return 'Tu es déjà couvert‧e.';
+  if(Math.max(0,S.cash)+S.liv<c)return `Il te faut ${fmt(c)} sur ton compte courant et ton Livret A.`;if(S.cash<c)livOut(c-S.cash);ext(-c);
+  S.hedge={y:S.year,until:S.year+1,n,c,px0:S.px.monde};S.flags.hedgeY=S.year;S.flags.hedgeCost=(S.flags.hedgeCost||0)+c/S.defl;return null;}
+function hedgeSettle(y){const H=S.hedge;if(!H||H.until!==y)return null;const r=S.px.monde/H.px0-1,p=Math.round(H.n*Math.max(0,-r-HEDGE_K));S.hedge=null;
+  if(p>0){ext(p);S.flags.hedgeY=y;S.flags.hedgeGain=(S.flags.hedgeGain||0)+p/S.defl;logBeat(`Ma couverture a payé : ${fmt(p)} quand la Bourse a chuté.`);}
+  S.flags.hedgeLast={y,p,c:H.c,r};return S.flags.hedgeLast;}
+// Ce que la nouvelle majorité change pour toi, et ce que tu peux en faire tout de suite.
+function fiscalOpts(){const P0=S.flags.polPrev,d=S.defl,o=[];if(!P0||P0.y!==S.year-1)return o;
+  if(ctoRate()<P0.cto-.001&&ctoLatent()-(S.lossCarry||0)>=2000*d)o.push('purge');
+  const room=peaCap()-S.acc.pea.vers,liq=Math.max(0,S.cash)+S.liv-cushion();
+  if(peaCap()>P0.pea&&room>=1000*d&&liq>=5000*d)o.push('pea');
+  if(livretCap()>P0.liv&&S.liv<livretCap()-500&&S.cash>=1000*d)o.push('livret');
+  return o;}
+// Immobilier bradé pendant une crise : le bien à louer le moins cher de ta ville, 20 à 30 % sous le marché (graine du monde),
+// deux offres au plus par crise, seulement si tu peux payer comptant (compte + Livret A) ou si la banque suit.
+function crisisStart(y){let c=null;for(let k=y;k>=Y0;k--){const ph=k===y?S.fut[y]&&S.fut[y].phase:S.fut[k]&&S.fut[k].phase;if(ph==='crise')c=k;else if(c!=null||k<y-1)break;}return c;}
+function bradeQuote(B){const d=B.d,liq=Math.max(0,S.cash)+S.liv,q=propQuote(B.type,20,'loc',null,d);let cr=null;
+  if(!retired(S.year)){for(const n of DURS){const x=propQuote(B.type,n,'loc',null,d);if(x.eff<=.35&&liq>=x.apport){cr=x;break;}}}
+  return {cash:liq>=q.cashNeed?q:null,cr,q};}
+function bradeOffer(y){const c=crisisStart(y);if(c==null)return null;const n=(S.flags.brade||{})[c]||0;if(n>=2)return null;
+  const loc=cityRP().filter(k=>S.idx[k]).sort((a,b)=>S.idx[a].price-S.idx[b].price),type=loc[0];if(!type)return null;
+  const B={type,d:Math.round((.2+.1*hash01(`${S.wseed||0}:${y}:brade`))*100)/100,c};const Q=bradeQuote(B);if(!Q.cash&&!Q.cr)return null;return B;}
+
 function pickEvent(y,f){
   if(y===Y0)return null;
   if(f.cause==='pandemie')return 'pandemie';
@@ -2025,6 +2084,12 @@ function pickEvent(y,f){
   // La présidentielle ne devient une fenêtre que si l'écart entre les programmes pèse sur ton argent (3 fois au plus).
   if(f.elec){if(!S.story)return 'election';if(S.story.pres<3&&elecStake(f.elec)>=Math.max(1000*S.defl,.01*net())){S.story.pres++;return 'election';}}
   if(f.exo==='energie'||f.exo==='guerre')return f.exo;
+  // 4.1 : les moments forts passent avant les Unes tirées au hasard (fiscalité après une élection, bulle, couverture, rééquilibrage).
+  {const d=S.defl,eq=eqVal();
+    if(fiscalOpts().length)return 'fiscal';
+    const br=bubbleRun(y);if(br>=1&&br<=4&&eq>=10000*d)return 'bulleMarche';
+    if(crisisRisk(S.w)>HEDGE_RISK&&!hedgeOn()&&eq>=10000*d&&(!S.flags.hedgeAsk||y-S.flags.hedgeAsk>=3))return 'couverture';
+    if(S.profile!=null&&finT(alloc())>=10000*d&&Math.abs(eqShare()-S.profile)>REBAL_GAP&&(!S.flags.rebalAsk||y-S.flags.rebalAsk>=2))return 'rebal';}
   const last=S.usedFut[S.usedFut.length-1];
   const el=Object.keys(EVT).filter(id=>!EVT[id].forced&&id!==last).map(id=>({id,w:EVT[id].w(y,f)})).filter(x=>x.w>0);
   el.push({id:null,w:25});
@@ -2115,7 +2180,29 @@ const LIFE={
     return {kicker:'Transmettre',title:'Préparer la transmission',body:`Ton notaire te conseille de donner de ton vivant : ${fmt(100000*S.defl)} par parent et par enfant sont exonérés tous les 15 ans. ${yList(ks.map(k=>k.n))} ${ks.length>1?'en profiteraient':'en profiterait'} maintenant, plutôt qu’à ta succession. Ce que tu donnes compte dans ton score final.`,
     choices:[{id:'0',label:'Garder pour l’instant',desc:'Tu verras plus tard'},{id:'1',label:`Donner ${fmt(a)} à chacun`,desc:`${fmt(a*ks.length)} au total`},{id:'2',label:`Donner ${fmt(a*2)} à chacun`,desc:`${fmt(a*2*ks.length)} au total`}]};},
     act(c){const ks=(S.me.kids||[]).filter(k=>kidAge(k)>=25),a=Math.round(50000*S.defl/1000)*1000*(+c)*ks.length;if(!a)return {msg:'Tu gardes ton patrimoine pour l’instant.'};
-      if(a>Math.max(0,S.cash)+S.liv)return {err:`Il te faut ${fmt(a)} sur ton compte courant et ton Livret A : vends d’abord des placements.`};if(S.cash<a)livOut(a-S.cash);ext(-a);S.story.given+=a/S.defl;mood(8,4);return {msg:`Tu donnes ${fmt(a)} à tes enfants.`};}},
+      if(a>Math.max(0,S.cash)+S.liv)return {err:`Il te faut ${fmt(a)} sur ton compte courant et ton Livret A : vends d’abord des placements.`};if(S.cash<a)livOut(a-S.cash);ext(-a);S.story.given+=a/S.defl;(S.story.gifts||(S.story.gifts=[])).push({y:S.year,a:a/S.defl});mood(8,4);return {msg:`Tu donnes ${fmt(a)} à tes enfants.`};}},
+  brade:{view:()=>{const B=S.flags.bradeP,Q=bradeQuote(B),pm=S.idx[B.type].price,pr=pm*(1-B.d),rent=S.idx[B.type].rent,so=Q.cr?'credit':Q.cash?'cash':null;
+      return {kicker:'Immobilier',title:V('L:brade',['Un bien bradé en pleine crise','Vente forcée près de chez toi','Le marché immobilier se fige']),
+      body:`Un propriétaire doit vendre vite : ${BIENS[B.type].n}, ${fmt(pr)} au lieu de ${fmt(pm)}, soit ${pc0(B.d)} sous le prix du marché. Loyer attendu : ${fmt(rent/12)} par mois. Personne n’achète en ce moment : les banques sont frileuses et les prix peuvent encore baisser. Sophie : ${so?`« Une occasion pareille ne revient qu’une ou deux fois par crise. ${so==='credit'?'Je la prendrais à crédit, pour garder mon épargne.':'Je la prendrais comptant.'} »`:'« Hors de portée cette fois. »'}`,
+      choices:[{id:'non',label:'Laisser passer',desc:'Tu gardes ton épargne'},...(Q.cash?[{id:'cash',label:`Payer comptant (${fmt(Q.cash.cashNeed)})`,desc:`Frais de notaire compris ; ton patrimoine gagne ${fmt(pm-pr)} le jour de l’achat`}]:[]),
+        ...(Q.cr?[{id:'credit',label:`À crédit sur ${Q.cr.n} ans`,desc:`Apport ${fmt(Q.cr.apport)}, mensualité ${fmt(Q.cr.ann/12)}, taux d’effort ${f1(Q.cr.eff*100)} %`}]:[])],so};},
+    act(c){if(c==='non')return {msg:'Tu laisses passer l’occasion.'};const B=S.flags.bradeP,Q=bradeQuote(B),q=c==='cash'?Q.cash:Q.cr;if(!q)return {err:'Ce financement n’est plus possible.'};
+      const need=c==='cash'?q.cashNeed:q.apport;if(S.cash<need)livOut(need-S.cash);const e=buyProp(B.type,c==='cash'?'cash':'credit',q.n,'loc',false,null,B.d);if(e)return {err:e};
+      logBeat(`En pleine crise, j’achète un ${BIENS[B.type].n} ${pc0(B.d)} sous le prix du marché.`);return {msg:`Acheté ${pc0(B.d)} sous le marché : ${fmt(S.idx[B.type].price*B.d)} de patrimoine en plus le jour de la signature.`};}},
+  retrait:{view:()=>{const b=besoinYear()||S.revenu*S.me.gap,fl=Math.max(1,finLiquid()),r=b/fl,so=r<.035?'profiter':r>.05?'prudent':null;
+      return {kicker:'Retraite',title:'À quel rythme puiser dans ton épargne ?',body:`Tu prévois de puiser ${fmt(b)} par an, soit ${f1(r*100)} % de tes placements financiers (${fmt(fl)}). On estime qu’environ 4 % par an tiennent trente ans. Sophie : ${so==='profiter'?'« Tu as de la marge : profite. »':so==='prudent'?'« C’est trop : ralentis, sinon tu risques d’être à court avant 75 ans. »':'« Ton rythme est raisonnable. »'}`,
+      choices:[{id:'prevu',label:'Garder le rythme prévu',desc:`${fmt(b)} par an`},{id:'prudent',label:'Ralentir de 15 %',desc:`${fmt(b*.85)} par an, humeur −2 par an`},{id:'profiter',label:'Profiter : 25 % de plus',desc:`${fmt(b*1.25)} par an, humeur +2 et couple +1 par an`}],so};},
+    act(c){S.me.besoinK=c==='prudent'?.85:c==='profiter'?1.25:1;S.me.retMood=c==='prudent'?-2:c==='profiter'?2:0;if(S.me.pension)S.me.besoin*=S.me.besoinK;
+      return {msg:c==='prevu'?'Tu gardes ton rythme.':c==='prudent'?'Tu puises 15 % de moins chaque année.':'Tu t’accordes 25 % de plus chaque année.'};}},
+  clauseAV:{view:()=>{const av=envTotal('av'),ks=S.me.kids||[],T0=transmission('standard'),T1=transmission('enfants');
+      return {kicker:'Transmettre',title:'À qui ira ton assurance-vie ?',body:`Ton assurance-vie vaut ${fmt(av)}. La clause type la donne à ${P()||'ton conjoint'}, sans impôt ; mais au second décès, tes enfants la recevront dans la succession, au barème. Si tu désignes ${yList(ks.map(k=>k.n))} directement, chacun reçoit jusqu’à ${fmt(152500*S.defl)} sans droits. Estimation pour tes enfants : ${fmt(T0.net)} avec la clause type, ${fmt(T1.net)} en les désignant. Sophie : « Je désignerais les enfants. »`,
+      choices:[{id:'standard',label:'Garder la clause type',desc:`${P()||'Ton conjoint'}, à défaut tes enfants`},{id:'enfants',label:'Désigner mes enfants à parts égales',desc:`Droits estimés : ${fmt(T1.droits)} au lieu de ${fmt(T0.droits)}`}],so:'enfants'};},
+    act(c){S.me.clause=c;return {msg:c==='enfants'?'Tes enfants sont désignés bénéficiaires.':'Tu gardes la clause type.'};}},
+  venteRP:{view:()=>{const rp=rpOf(),v=propValue(rp)*.95,c=propSaleCalc(rp,v,S.year),t=bestRentalFor(),rent=t&&S.idx[t]?S.idx[t].rent:0,ch=.15*S.idx[rp.type].rent,gain=.04*c.net+ch-rent,so=gain>0?'vendre':null;
+      return {kicker:'Logement',title:'Une maison trop grande pour deux',body:`Les enfants sont partis : ${BIENS[rp.type].n} pour ${need()} personne${need()>1?'s':''}. Vendue, elle te laisserait ${fmt(c.net)} à placer, sans impôt sur la plus-value. Tu louerais ${t&&BIENS[t]?BIENS[t].n:'plus petit'} pour ${fmt(rent/12)} par mois, et tu n’aurais plus ${fmt(ch/12)} de charges par mois. Placé à 4 %, l’argent rapporterait ${fmt(.04*c.net/12)} par mois. Sophie : ${so?'« Je vendrais. »':'« Garde-la : le loyer coûterait plus que ce que l’argent rapporterait. »'}`,
+      choices:[{id:'rester',label:'Rester chez toi',desc:'Tes souvenirs, ton jardin'},{id:'vendre',label:'Vendre et louer plus petit',desc:`${fmt(c.net)} sur ton compte, humeur −4`}],so};},
+    act(c){if(c==='rester'){mood(2,1);return {msg:'Tu restes chez toi.'};}const rp=rpOf(),t=bestRentalFor(),r=sellProp(rp.uid,undefined,undefined,'Vendue à la retraite');if(!r)return {err:'Ta maison n’est plus à toi.'};
+      if(t&&canRent(t))S.home={type:t,own:false,since:S.year};mood(-4,-2);logBeat(`À ${age(S.year)} ans, je vends ma maison et je loue plus petit.`);return {msg:`Vendue : ${fmt(r.net)} sur ton compte.`};}},
   fire:{view:()=>{const f=finLiquid();return {kicker:'Indépendance financière',title:'Tu pourrais arrêter de travailler',body:`Ton épargne financière (${fmt(f)}) couvre 30 ans de dépenses. Sans salaire, il faudra y puiser environ ${fmt(baseSal()*.5)} par an jusqu’à ta retraite légale (${S.pol.ageLegal} ans aujourd’hui), puis deux fois moins une fois ta pension versée.`,
     choices:[{id:'stop',label:`Arrêter maintenant (${age(S.year)} ans)`,desc:'Humeur en forte hausse, plus aucune épargne'},{id:'non',label:'Continuer à travailler',desc:'Tu repasseras la question plus tard'}]};},
     act(c){if(c==='stop'){bizRetire();S.me.retireYear=S.year;S.me.gap=.5;S.me.early=true;mood(15,5);if(age(S.year)<60)unlock('libre');return {msg:`Tu quittes le salariat à ${age(S.year)} ans.`};}return {msg:'Tu continues à travailler.'};}},
@@ -2564,7 +2651,7 @@ const STORY={
   appart:{kicker:'Tes enfants',can:T=>!!kidOf(T),view:T=>{const k=kidOf(T),d=T.d,a1=Math.round(20000*S.defl/1000)*1000,a2=a1*2.5;
     return {title:`${k.n} veut acheter son premier appartement`,body:`${k.n} a ${kidAge(k)} ans. ${d.paid?`Tu lui avais payé ses études en ${d.y}`:`${k.n} avait payé ses études en travaillant, dès ${d.y}`}. Il lui manque un apport. Une donation est exonérée jusqu’à 100 000 € par parent et par enfant, tous les 15 ans.`,
       choices:[{id:'0',label:'Pas de donation',desc:`${k.n} attendra quelques années de plus`},{id:String(a1),label:`Donner ${fmt(a1)}`,desc:'Un coup de pouce'},{id:String(a2),label:`Donner ${fmt(a2)}`,desc:'Tout l’apport, ou presque'}]};},
-    act(c,T){const k=kidOf(T),a=+c;if(a>0){if(a>Math.max(0,S.cash)+S.liv)return {err:`Il te faut ${fmt(a)} sur ton compte courant et ton Livret A.`};if(S.cash<a)livOut(a-S.cash);ext(-a);S.story.given+=a/S.defl;mood(10,6);}else mood(-3,0);
+    act(c,T){const k=kidOf(T),a=+c;if(a>0){if(a>Math.max(0,S.cash)+S.liv)return {err:`Il te faut ${fmt(a)} sur ton compte courant et ton Livret A.`};if(S.cash<a)livOut(a-S.cash);ext(-a);S.story.given+=a/S.defl;(S.story.gifts||(S.story.gifts=[])).push({y:S.year,a:a/S.defl});mood(10,6);}else mood(-3,0);
       if(rnd()<.7)openTh('mariageK',S.year+rint(2,5),{n:k.n},true);
       if(rnd()<.75)openTh('petits',S.year+rint(4,9),{n:k.n},true);
       return {msg:a>0?`Tu donnes ${fmt(a)} à ${k.n}.`:`${k.n} se débrouillera.`,bio:a>0?`Une donation de ${fmt(a)} à ${k.n} pour son premier appartement.`:`${k.n} a acheté son appartement sans ton aide.`,end:''};}},
@@ -2623,6 +2710,11 @@ function pickLife(crash){
   if(crash){if(S.me.humeur<35)return 'panique';if(P()&&count('weekend')<2&&rnd()<.7)return 'weekend';}
   if(['crise','recession'].includes(f.phase)&&!retired(y)&&!bizBoss()&&y-(S.me.chomY||0)>5&&rnd()<(f.phase==='crise'?.15:.07)*METIERS[jobK()].cyc)return 'licenciement';
   if(y===Y0)return null;
+  // 4.1 : immobilier bradé pendant une crise, puis les décisions des années 65 à 75 (une fois chacune).
+  {const B=bradeOffer(y);if(B){const br=S.flags.brade||(S.flags.brade={});br[B.c]=(br[B.c]||0)+1;S.flags.bradeY=y;S.flags.bradeP=B;return 'brade';}}
+  if(retired(y)&&S.me.besoinK==null&&S.me.retireYear!=null&&y>S.me.retireYear)return 'retrait';
+  if(age(y)>=66&&!S.me.clause&&S.me.marie&&(S.me.kids||[]).length&&envTotal('av')>=30000*S.defl)return 'clauseAV';
+  if(age(y)>=70&&!S.flags.venteAsk&&rpOf()&&homeCap()>=need()+2){S.flags.venteAsk=y;return 'venteRP';}
   // logement : chez les parents à 30 ans, ou trop petit depuis un an (au plus tous les deux ans)
   if(!retired(y)&&S.home){
     if(S.home.type==='parents'&&(age(y)>=30||S.flags.parentsUntil&&y>=S.flags.parentsUntil)){S.flags.logAsk=y;S.flags.logWhy='parents';return 'logement';}
@@ -2637,7 +2729,7 @@ function pickLife(crash){
   // Les opportunités se tirent sur la graine du monde (hash01), sans toucher au flux de hasard du joueur : le reste de la partie est inchangé.
   if(rnd()>0.18)return hash01(`${S.wseed||0}:${y}:opp`)<.5?pickOpp():null;
   const recent=S.usedLife.slice(-2),ch=chapOf(y),cap=id=>({enfant:5,ami:1,donation:1,ados:2,startupJob:1}[id]||2);
-  const el=Object.keys(LIFE).filter(id=>!LIFE[id].story&&!LIFE[id].opp&&!['burnout','rupture','weekend','panique','retraite','rencontre','fire','licenciement'].includes(id)&&!recent.includes(id)&&count(id)<cap(id)&&(!LIFE[id].can||LIFE[id].can()))
+  const el=Object.keys(LIFE).filter(id=>!LIFE[id].story&&!LIFE[id].opp&&!['burnout','rupture','weekend','panique','retraite','rencontre','fire','licenciement','brade','retrait','clauseAV','venteRP'].includes(id)&&!recent.includes(id)&&count(id)<cap(id)&&(!LIFE[id].can||LIFE[id].can()))
     .map(id=>({id,w:(id==='enfant'&&S.me.enfants<2?3:id==='mariage'?3:id==='logement'?1.5:id==='panne'?1.2:1)*(CHW[id]?CHW[id][ch]:1)})).filter(x=>x.w>0);
   return el.length?pickW(el):null;
 }
@@ -2672,6 +2764,7 @@ function startTurn(y){
     if(id==='toxique'){const ws=['gerard',pick(['kevin','odette','sophie'])];S.event.adv={a:'struct',good:false,list:ws.map(w=>{const buy=w==='gerard'?true:rnd()<ADV[w].b;return {w,buy,q:pick(buy?ADV[w].buy:ADV[w].no)};})};}
   }
   if(id&&S.story)S.story.hist[id]=(S.story.hist[id]||[]).concat(y);
+  hedgeSettle(y);
   lifeTid=null;const lid=pickLife(!!(d&&d.crash));
   S.life=lid?{id:lid,answered:false,result:null}:null;
   if(lid&&lifeTid)S.life.tid=lifeTid;
@@ -2684,6 +2777,7 @@ function startTurn(y){
   S.page={head,imp,spent:0,notes:[]};S.page.notes=makeNotes(y,head,imp);
   if(defJ.length){const w=defJ.filter(d=>d.ok).length;S.page.notes.splice(1,0,{i:'argent',t:`Défis du chapitre passé : ${w} sur ${defJ.length} réussi${w>1?'s':''}${w?` (${defJ.filter(d=>d.ok).map(d=>DEFIS[d.id].n.toLowerCase()).join(', ')}), soit +${pc0(w*DEFI_BONUS)} de score`:''}.`});if(w)logBeat(`${w} défi${w>1?'s':''} relevé${w>1?'s':''} sur ce chapitre.`);}
   if(y>Y0&&S.plans&&Object.keys(S.plans).length){const r=runPlans();if(r.length)S.page.notes.splice(1,0,{i:'piece',t:`Mes versements automatiques : ${r.join(' ; ')}.`});}
+  {const H=S.flags.hedgeLast;if(H&&H.y===y)S.page.notes.splice(1,0,{i:'argent',t:H.p>0?`Ma couverture a payé : l’ETF Monde a perdu ${pct(-H.r,0).replace('+','')} depuis l’achat, elle me verse ${fmt(H.p)} pour ${fmt(H.c)} de prime.`:`Ma couverture expire sans rien verser (ETF Monde ${pct(H.r,0)} depuis l’achat) : ${fmt(H.c)} de prime, le prix de la tranquillité.`});}
   if(S.me.bonus&&S.me.bonus.y===y)S.page.notes.splice(1,0,{i:'argent',t:`Ma prime de janvier : ${fmt(S.me.bonus.a)} (${pc0(S.me.bonus.r)} de mon salaire), virée sur mon compte.`});
   if(S.me.why&&!retired(y)&&!bizWork())S.page.notes.splice(1,0,{i:'journal',t:`Dans mon métier (${METIERS[jobK()].n.toLowerCase()}) : ${S.me.why}.`});
   if(S.me.promoY===y){S.page.notes.splice(1,0,{i:'argent',t:'On me nomme manager : une équipe à moi, et 8 % de plus sur ma fiche de paie.'});logBeat(`Nommé‧e manager à ${age(y)} ans.`);}
@@ -2890,7 +2984,7 @@ function simulateYear(y){
   if(S.flags.pretAmi&&S.flags.pretAmi.y===y){ext(S.flags.pretAmi.a);b.notes.push(`Ton ami te rembourse ${fmt(S.flags.pretAmi.a)}.`);S.flags.pretAmi=null;}
   const ret=retired(y);
   if(ret){
-    if(!S.me.pension){S.me.pension=true;S.me.besoin=S.revenu*Math.max(0,S.me.gap-(pensR()-.6));S.revenu*=pensR();b.notes.push(`Tu prends ta retraite à ${age(y)} ans. Il faudra puiser ${fmt(S.me.besoin)} par an dans ton patrimoine.`);}
+    if(!S.me.pension){S.me.pension=true;S.me.besoin=S.revenu*Math.max(0,S.me.gap-(pensR()-.6))*(S.me.besoinK||1);S.revenu*=pensR();b.notes.push(`Tu prends ta retraite à ${age(y)} ans. Il faudra puiser ${fmt(S.me.besoin)} par an dans ton patrimoine.`);}
     if(S.me.early&&age(y)>=S.pol.ageLegal&&!S.me.pension62){S.me.pension62=true;S.me.besoin*=.5;b.notes.push(`Tu as ${age(y)} ans : ta pension arrive. Tu puises désormais ${fmt(S.me.besoin)} par an.`);}
     const v=-S.me.besoin+ref+cref;ext(v);b.flows.retraite=v;
   }else{
@@ -2904,7 +2998,7 @@ function simulateYear(y){
   // Affichage : un propriétaire ne paie pas de loyer. La valeur locative (débitée côté vie, recréditée côté bien pour le TRI) s'annule, on ne la montre pas.
   if(b.flows.rp>0){b.flows.logement+=b.flows.rp;b.flows.rp=0;}
   if(S.page){b.flows.plaisir=-(S.page.spent||0);b.flows.imprevu=-(S.page.imp?S.page.imp.c:0);}
-  b.choice=movesGain(b,r,mac);
+  b.choice=movesGain(b,r,mac);b.rebal=S.flags.rebalY===y;
   {const t=ifiTax();if(t>0.5){ext(-t);b.flows.impots+=t;b.flows.ifi=t;b.notes.push(`Impôt sur la fortune immobilière : ${fmt(t)}. Ton immobilier net dépasse ${fmt(1300000*S.defl)}.`);}}
   const g=1+mac.infl/100;S.defl*=g;
   if(ret)S.me.besoin*=g;
@@ -2920,7 +3014,7 @@ function simulateYear(y){
   b.notes.unshift(`Économie ${y} : ${PHASES[f.phase].n}, croissance ${f1(mac.g)} %, inflation ${f1(mac.infl)} %, Bourse de Paris ${pct((1+(f.shock?f.shock.tracker/100:0))*(1+r.tracker)-1,0)}, ETF Monde ${pct((1+(f.shock?f.shock.monde/100:0))*(1+r.monde)-1,0)}.`);
   if(f.elec){const E=f.elec[f.elec.win],L=f.elec[f.elec.win==='A'?'B':'A'];
     b.notes.push(`${E.name} (${PARTIS[E.party].n}) bat ${L.name} et devient ${E.g==='f'?'présidente':'président'}. Dès janvier ${y+1} : ${progText(E.prog)}.`);
-    applyProg(E.prog);S.pol.pres={name:E.name,party:E.party,desc:E.desc,since:y};logIt(`Présidentielle ${y}`,`${E.name} (${PARTIS[E.party].n}) est élu${E.g==='f'?'e':''}.`);}
+    S.flags.polPrev={y,cto:ctoRate(),pea:peaCap(),liv:livretCap()};applyProg(E.prog);S.pol.pres={name:E.name,party:E.party,desc:E.desc,since:y};logIt(`Présidentielle ${y}`,`${E.name} (${PARTIS[E.party].n}) est élu${E.g==='f'?'e':''}.`);}
   bizYear(y,f,b);
   b.netEnd=net();b.bzE=bizStake(); // avant whyText : « mis de côté » est le même chiffre dans le texte et dans les barres (splitParts)
   b.why=whyText(y,f,mac,r,b);
@@ -2928,7 +3022,7 @@ function simulateYear(y){
   b.netEnd=net();b.bzE=bizStake();b.infl=mac.infl;b.livret=mac.livret;b.cashEnd=S.cash;b.phase=f.phase;
   let dh=0,dr=0;
   if(P()){dh+=S.me.relation>=60?3:S.me.relation<30?-3:0;dr-=S.me.marie?1:2;}else dh-=2;
-  if(S.me.enfants)dh+=1;if(ret)dh+=2;
+  if(S.me.enfants)dh+=1;if(ret){dh+=2+(S.me.retMood||0);if(S.me.retMood>0)dr+=1;}
   if(!ret){
     if(!bizWork()&&S.me.chomY!==y)dh+=METIERS[jobK()].stress;
     if(S.home.type==='parents'){dh-=3;dr-=8;}
@@ -2968,6 +3062,22 @@ function nextBilan(){
   startTurn(S.nextY);
 }
 // Patrimoine en euros de 2026, plus ce que tu as donné à tes enfants de ton vivant.
+// Transmission (4.1, indicatif, hors score) : ce que tes enfants recevraient si tout leur revenait aujourd'hui. Succession au barème
+// en ligne directe (100 000 € par enfant, moins les donations des 15 dernières années) ; assurance-vie : 152 500 € par enfant désigné,
+// puis 20 % et 31,25 % au-delà de 700 000 €. Clause type d'un couple marié : l'assurance-vie passe par ton conjoint, puis dans la succession.
+// Plus-values latentes effacées au décès. Montants légaux indexés sur l'inflation du jeu. Marié‧e sans enfant : ton conjoint hérite sans droits. Sans enfant ni conjoint : 60 % après 1 594 €.
+const BAREME=[[8072,.05],[12109,.1],[15932,.15],[552324,.2],[902838,.3],[1805677,.4],[1e15,.45]];
+function droitsLD(x,d){let t=0,lo=0;for(const [hi,r] of BAREME){const h=hi*d;if(x>lo)t+=(Math.min(x,h)-lo)*r;lo=h;}return t;}
+function transmission(clause){
+  const d=S.defl,ks=(S.me.kids||[]).length,av=envTotal('av'),cl=clause||S.me.clause||'standard',viaEst=S.me.marie&&cl==='standard';
+  const est=Math.max(0,net()-av+(viaEst?av:0));let droits=0;
+  if(!ks&&S.me.marie)return {est:net(),av:0,droits:0,net:net(),ks,conj:true};
+  if(!ks){droits=Math.max(0,est-1594*d)*.6+Math.max(0,(viaEst?0:av)-152500*d)*.2;return {est,av,droits,net:Math.max(0,est+(viaEst?0:av)-droits),ks};}
+  const recent=(S.story&&S.story.gifts||[]).filter(g=>S.year-g.y<15).reduce((a,g)=>a+g.a,0)*d/ks;
+  const sh=est/ks,ab=Math.max(0,100000*d-recent);droits=ks*droitsLD(Math.max(0,sh-ab),d);
+  if(!viaEst){const a=av/ks,t=Math.max(0,Math.min(a,852500*d)-152500*d)*.2+Math.max(0,a-852500*d)*.3125;droits+=ks*t;}
+  return {est,av,droits,net:Math.max(0,est+(viaEst?0:av)-droits),ks};
+}
 const realNet=()=>net()/S.defl+(S.story?S.story.given:0);
 // Impôt latent (4.1) : ce que coûterait la vente de tous tes placements financiers aujourd'hui (fonction pure).
 // Compte-titres : flat tax sur les plus-values nettes des moins-values reportables ; PEA : prélèvements sociaux après 5 ans
@@ -3707,7 +3817,7 @@ function bilanView(){
     <div class="g-bilan">
       <section class="card b-why"><div class="ch"><h3>Ce qui s’est passé</h3></div>${b.why?`<p class="pourquoi">${b.why}</p>`:''}
         ${splitBars(b)}
-        ${b.choice!=null&&Math.abs(b.choice)>=50?`<p class="choix ${b.choice>0?'good':'bad'}"><b>Tes choix de placement cette année : <span class="num">${b.choice>0?'+':'−'}${fmt(Math.abs(b.choice))}</span></b> par rapport à ne rien toucher en janvier${b.choice>0?'.':' (impôts de vente compris).'}</p>`:''}
+        ${b.choice!=null&&Math.abs(b.choice)>=50?`<p class="choix ${b.choice>0?'good':'bad'}"><b>${b.rebal?'Ton rééquilibrage de janvier':'Tes choix de placement cette année'} : <span class="num">${b.choice>0?'+':'−'}${fmt(Math.abs(b.choice))}</span></b> par rapport à ne rien toucher en janvier${b.choice>0?'.':' (impôts de vente compris).'}</p>`:''}
         ${b.notes.length?`<ul class="news">${b.notes.map(n=>`<li><span class="ni">${icon('journal',20)}</span><span>${n}</span></li>`).join('')}</ul>`:''}
         ${b.me.relation!=null&&b.me.relation<30?'<p class="warn small">Ton couple s’use : pense à t’en occuper.</p>':''}</section>
       <section class="card b-pos"><div class="ch"><h3>Tes positions</h3></div><table><thead><tr><th>Position</th><th class="n">31 déc.</th><th class="n">Perf.</th></tr></thead>
@@ -3757,6 +3867,10 @@ function endView(){
       <tr><td>Patrimoine brut (€ de ${Y0}${S.story&&S.story.given>0.5?', donations comprises':''})</td><td class="n num">${fmt(fs.brut)}</td></tr>
       <tr><td>Impôt latent si tu vendais tous tes placements à 75 ans${fs.lat.t>0.5?`<br><span class="small mut">${[['compte-titres',fs.lat.cto],['PEA',fs.lat.pea],['assurance-vie',fs.lat.av]].filter(x=>x[1]>0.5).map(x=>`${x[0]} ${fmt(x[1]/S.defl)}`).join(' · ')}</span>`:''}</td><td class="n num down">−${fmt(fs.lat.t/S.defl)}</td></tr>
       <tr><td><b>Patrimoine net d’impôt, compté dans ton score</b></td><td class="n num"><b>${fmt(fs.real)}</b></td></tr></tbody></table></div>
+    ${(()=>{const T=transmission(),d=S.defl;if(T.est+T.av<1)return '';return `<div class="tbl-wrap"><table class="latent" aria-label="Transmission"><tbody>
+      <tr><td>${T.ks?`Transmission à ${T.ks>1?`tes ${T.ks} enfants`:'ton enfant'}`:T.conj?'Transmission à ton conjoint':'Transmission à tes héritiers (frères, sœurs, neveux)'} (€ de ${Y0}, indicatif, hors score)</td><td class="n num">${fmt((T.est+(S.me.marie&&(S.me.clause||'standard')==='standard'?0:T.av))/d)}</td></tr>
+      <tr><td>Droits de succession${T.ks?` (barème en ligne directe, ${fmt(100000)} d’abattement par enfant${S.story&&(S.story.gifts||[]).some(g=>S.year-g.y<15)?' moins les donations des 15 dernières années':''})`:''}</td><td class="n num">−${fmt(T.droits/d)}</td></tr>
+      <tr><td><b>${T.conj?`Ce que ${P()||'ton conjoint'} recevrait`:'Ce qu’ils recevraient'}</b>${S.me.marie&&T.ks?'<br><span class="small mut">Ton conjoint, lui, ne paie aucun droit.</span>':''}</td><td class="n num"><b>${fmt(T.net/d)}</b></td></tr></tbody></table></div>`;})()}
     <p class="mut small">Score = patrimoine net d’impôt latent en milliers d’euros de ${Y0} × bien-être (${f1(fs.mult)}) × objectifs atteints (${fs.gm.toFixed(2).replace('.',',')})${fs.dn?` × défis relevés (${fs.dw} sur ${fs.dn} : ${fs.dm.toFixed(2).replace('.',',')})`:''} × difficulté de ton profil (${String(fs.coef).replace('.',',')}). Le bien-être moyen combine ton humeur et ton couple, de 20 à 75 ans.</p>
     <div class="share"><div class="btns"><button class="primary" data-act="copy">${U.copied===true?'Copié !':'Copier mon résultat'}</button><span class="small mut">Pour défier tes potes</span></div>${U.copied==='fallback'?`<textarea id="share-txt" readonly aria-label="Résultat à copier">${esc(shareText())}</textarea>`:''}</div>
     <div class="bigline"><div><span class="lbl">Patrimoine net ${YN}</span><div class="v">${fmt(n)}</div></div>

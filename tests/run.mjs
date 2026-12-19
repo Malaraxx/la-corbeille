@@ -39,7 +39,7 @@ vm.runInContext(js + `;globalThis.T={get S(){return S},set S(v){S=v},newGame,sta
   buyProp,sellProp,reneg,canReneg,answerEvent,answerLife,evDef,LIFE,EVT,net,tradable,ORDER,ENVS,META,EQUITY,STOCKS,THEMES,PRESETS,GOALS,ACH,ADV,PHASES,GOOD,Y0,get YN(){return YN},get A0(){return A0},setA0,age,AY,gTxt,
   eligEnvs,peaCap,envTotal,turnReady,finalScore,placeIdle,rebalance,dry,alloc,eqShare,irr,invData,coups,epilogue,shareText,genYear,peekR,hv,ev,conseils,rappels,pct,f1,
   homeOptions,recoHome,onbHome,onbNext,onbView,budgetTable,kidsCost,rpOf,PRESETS,EPARGNES,SALAIRES,coefOf,BIENS,dossierHtml,acheter,achatState,ACHATS,migrate,bestRental,bestBuy,buyHome,moveTo,propQuote,coussin,yearlySave,monthlySpend,CITIES,loanLeft,
-  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,latentTax,palmares,recordGame,METIERS,metierAdj,indemLic,jobAnc,metierChange,domWorld,migrate,
+  halfYear,bizCalc,bizForecast,setBud,budgetModal,budDue,bizBad,psRate,psFRate,ctoRate,avRate,wdCalc,pvImmoTax,applyProg,PROG,BUD0,setRent,rentExp,vacP,runPlans,moveCity,immoTab,bizSellPart,bizPlan,statusName,bizCreate,bizSell,bizRaise,bizDiv,bizHire,bizPay,bizLeave,bizStake,bizOffer,canRaise,DOMS,bizExpand,canExpand,exCost,bizRoom,bizMkt,careerView,boiteTab,splitParts,fmt,latentTax,palmares,recordGame,METIERS,metierAdj,indemLic,jobAnc,metierChange,domWorld,migrate,hedgeBuy,hedgeSettle,bubbleRun,bradeOffer,bradeQuote,transmission,droitsLD,fiscalOpts,eqVal,crisisStart,livretCap,ctoRate,
   halfYear,buyHomeKeep,ifiTax,benchRef,biography,threadEnds,chapOf,boot,endView,envTotal,custErr,custLeft,custDefaults,homeName,startSave,turnView,bilanView,endView,introView,moneyBar,profilTab,portefeuilleTab,immoTab,patrimoineTab,animHtml,toastsHtml,advHtml,spark,save,load,legacyGame,U};`, ctx);
 const T = ctx.T;
 const ctxStore = f => f(store);
@@ -50,7 +50,7 @@ function check(cond, msg) { if (!cond) throw new Error(msg); }
 function test(name, fn) {
   const t0 = Date.now();
   try { fn(); pass++; console.log(`✓ ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
-  catch (e) { fail++; console.log(`✗ ${name}\n    ${e.message}\n    rejouer : node tests/run.mjs --seed=${seed}`); }
+  catch (e) { fail++; console.log(`✗ ${name}\n    ${process.env.STACK ? e.stack : e.message}\n    rejouer : node tests/run.mjs --seed=${seed}`); }
 }
 const pickR = a => a[Math.floor(R() * a.length)];
 function scanNumbers(o, path = 'S') {
@@ -726,6 +726,34 @@ test('Métiers salariés (4.1) : indemnité légale, service public jamais licen
   const r = T.domWorld('resto', { ...S.w, infl: 6 }, S.w, S.year); check(r.cm > 1, 'l’inflation ne pèse pas sur la restauration');
 });
 
+test('Moments forts (4.1, V3) : couverture, immobilier bradé, bulle, fiscalité, transmission', () => {
+  RR = mulberry(4301); T.newGame('heritier', ['rp35', 'fire']); const S = T.S;
+  T.buyIn('cto', 'monde', 50000); const eq = T.eqVal(), c0 = S.cash + S.liv;
+  check(T.hedgeBuy(1) === null && S.hedge && Math.abs(S.hedge.c - Math.round(eq * .02)) <= 1, 'prime de couverture fausse');
+  check(Math.abs(S.cash + S.liv - (c0 - S.hedge.c)) < .01, 'la prime ne sort pas du compte');
+  check(T.hedgeBuy(1) !== null, 'double couverture acceptée');
+  const n = S.hedge.n; S.px.monde = S.hedge.px0 * .7; const cash0 = S.cash, H = T.hedgeSettle(S.hedge.until);
+  check(H && Math.abs(H.p - Math.round(n * .2)) <= 1 && Math.abs(S.cash - cash0 - H.p) < .01 && !S.hedge, 'la couverture ne paie pas 20 % sur un krach de −30 %');
+  T.hedgeBuy(.5); S.px.monde = S.hedge.px0 * .95; const H2 = T.hedgeSettle(S.hedge.until); check(H2 && H2.p === 0, 'la couverture paie sans chute de plus de 10 %');
+  // immobilier bradé : crise de l'année, offre au rabais, achat comptant au prix réduit, patrimoine en hausse du rabais
+  const y = S.year; S.fut[y] = S.fut[y] || {}; const ph = S.fut[y].phase; S.fut[y].phase = 'crise';
+  S.cash = 400000; S.start += 0; const B = T.bradeOffer(y); check(B && B.d >= .2 && B.d <= .3, 'pas d’offre bradée en crise ou rabais hors 20-30 %');
+  check(T.crisisStart(y) === y, 'début de crise mal repéré');
+  const net0 = T.net(), pm = S.idx[B.type].price, q = T.bradeQuote(B).cash; check(q && Math.abs(q.price - pm * (1 - B.d)) < 1, 'prix bradé faux');
+  check(T.buyProp(B.type, 'cash', 20, 'loc', false, null, B.d) === null, 'achat bradé refusé');
+  check(Math.abs(T.net() - net0 - (pm - q.cashNeed)) < 1, 'le rabais ne se voit pas dans le patrimoine');
+  S.fut[y].phase = ph;
+  // bulle : compte les années de Bourse chère sans tirer de hasard
+  const r0 = S.rng; S.w.pe = 25; check(T.bubbleRun(y + 1) >= 1 && S.rng === r0, 'bulle non détectée ou fonction impure');
+  // fiscalité : une baisse de la flat tax avec des plus-values latentes ouvre la purge
+  S.acc.cto.hold.monde.b = S.acc.cto.hold.monde.v * .5; S.flags.polPrev = { y: y - 1, cto: T.ctoRate() + .05, pea: T.peaCap(), liv: T.livretCap() };
+  check(T.fiscalOpts().includes('purge'), 'purge non proposée après une baisse de la flat tax');
+  // transmission : barème en ligne directe et assurance-vie
+  const d = S.defl; check(Math.abs(T.droitsLD(200000 * d, d) - d * (8072 * .05 + 4037 * .1 + 3823 * .15 + (200000 - 15932) * .2)) < 1, 'barème des droits faux');
+  S.me.kids = [{ n: 'Lou', born: y - 30 }, { n: 'Noé', born: y - 28 }]; S.me.marie = true;
+  const t0 = T.transmission('standard'), t1 = T.transmission('enfants'); check(t0.droits >= t1.droits - .01 && Number.isFinite(t0.net), 'désigner les enfants ne réduit pas les droits');
+});
+
 test('Score net d’impôt latent : compte-titres, PEA, assurance-vie, comme si l’on vendait tout', () => {
   T.newGame({ city: 'lille', sal: 2, cap: 2, couple: false, seed: 810 }, []); const S = T.S, eq = (a, b) => Math.abs(a - b) < 1e-6, r0 = S.rng;
   S.acc.cto.hold.monde = { v: 15000, b: 10000 }; S.lossCarry = 1000;
@@ -852,7 +880,9 @@ if (BALANCE) {
   const career = run('heritier', { life: choose(MONEY), port: peaMonde });
   // Joueur qui suit Sophie : ses conseils de l'onglet Profil (boutons) et son avis sur les événements quand elle en donne un
   // (acheter 10 % du patrimoine si elle y croit, vendre une bulle si elle s'en méfie). Sinon il place selon un profil équilibré.
+  // 4.1 (V3) : dans les moments forts (couverture, bulle, rééquilibrage, fiscalité, immobilier bradé, années 65-75), l'élève suit l'avis de Sophie (v.so).
   const sophieEv = (S, v) => {
+    if (v.so && v.choices && v.choices.some(c => c.id === v.so)) return ['choice', v.so];
     const A = S.event && S.event.adv, so = A && A.list.find(x => x.w === 'sophie'); if (!so) return null;
     if (!so.buy) return v.choices && v.choices.some(c => c.id === 'vendre') ? ['choice', 'vendre'] : null;
     if (!T.tradable(A.a)) return null;
@@ -861,7 +891,8 @@ if (BALANCE) {
     if (have < amt && T.ev(e, 'monde') > 0) T.sellIn(e, 'monde', Math.min(T.ev(e, 'monde'), amt - have));
     const got = Math.floor(Math.min(amt, S.cash + (e === 'cto' ? 0 : S.acc[e].cash)));
     return got > 0 ? ['invest', A.a, got, e] : null; };
-  const sophie = { life: choose(BAL), event: sophieEv, port: S => {
+  const sophieLife = (id, ch) => { const so = T.S.life && T.S.life.v && T.S.life.v.so; return so && ch.includes(so) ? so : choose(BAL)(id, ch); };
+  const sophie = { life: sophieLife, event: sophieEv, port: S => {
     if (S.profile == null) S.profile = .6;
     for (const c of T.conseils()) { const b = c.btn; if (!b) continue;
       else if (b.act === 'reneg') T.reneg(b.u);

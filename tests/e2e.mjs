@@ -107,6 +107,14 @@ for (const [name, viewport, colorScheme] of [['desktop', { width: 1280, height: 
   await pg.waitForTimeout(500);
   await noScroll(pg, name, 'profil');
   await pg.screenshot({ path: join(out, `${name}-1-profil.png`), fullPage: false });
+  // 4.1 (V3) : les moments forts, ouverts à la main sur une copie de l'état (couverture, bulle, immobilier bradé), puis l'état est remis.
+  for (const [k, js] of [['couverture', "S.event={id:'couverture',p:{r:.15,eq:40000},answered:false,result:null}"], ['bulle', "S.event={id:'bulleMarche',p:{n:2,pe:24.6,r:.15,eq:40000,last:.18},answered:false,result:null}"],
+    ['brade', "S.flags.bradeP={type:cityRP()[0],d:.25,c:S.year};S.event=null;S.life={id:'brade',answered:false,result:null};S.life.v=LIFE.brade.view()"]]) {
+    await pg.evaluate(`window.__bak=JSON.stringify(S);${js};render();`); await pg.waitForTimeout(400);
+    if (!(await pg.$('.dmodal'))) errors.push(`${name} : fenêtre ${k} absente`);
+    await pg.screenshot({ path: join(out, `${name}-1m-${k}.png`), fullPage: false });
+    await pg.evaluate('S=JSON.parse(window.__bak);render();'); await pg.waitForTimeout(200);
+  }
   for (const v of ['portefeuille', 'immo', 'boite', 'patrimoine']) {
     await pg.click(`[data-act=view][data-view=${v}]`); await pg.waitForTimeout(500); await noScroll(pg, name, v);
     await pg.screenshot({ path: join(out, `${name}-1-${v}.png`), fullPage: false });

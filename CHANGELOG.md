@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.1 (en cours) · vague V3 : moments forts et années 65 à 75 (19 décembre 2026)
+- **Se couvrir** : quand le risque de crise dépasse 10 %, une fenêtre propose une assurance contre une chute de la Bourse, au prix d'une année calme (2 % des actions couvertes, ou 1 % pour la moitié). Si l'ETF Monde perd plus de 10 % d'ici janvier suivant, krach de janvier compris, elle verse tout ce qui dépasse ces 10 %. Au plus une proposition tous les 3 ans ; une note de janvier dit ce qu'elle a rapporté ou coûté.
+- **Bulle visible** : tant que la Bourse vaut plus de 22 fois les bénéfices, une fenêtre par an (jusqu'à 4) : réduire à 50 %, sortir à 30 %, rester et se couvrir, ou rester.
+- **Immobilier bradé** : pendant une crise et l'année qui suit, un propriétaire pressé vend le logement le moins cher de ta ville 20 à 30 % sous le marché ; deux offres au plus par crise, seulement si tu peux payer comptant (compte et Livret A) ou si la banque suit. Le rabais entre dans ton patrimoine le jour de l'achat.
+- **Rééquilibrage** : quand ta part d'actions s'écarte de plus de 10 points de ton profil (au plus tous les 2 ans), une fenêtre propose d'y revenir ; le bilan affiche « Ton rééquilibrage de janvier : ± X € » face à « ne rien toucher ».
+- **Fiscalité après une élection** : si la nouvelle majorité baisse la flat tax, relève le plafond du PEA ou du Livret A, une fenêtre propose dès janvier de purger tes plus-values, de verser sur le PEA ou de remplir le Livret A.
+- **Années 65 à 75** : rythme de retrait au début de la retraite (garder, ralentir de 15 %, profiter de 25 % de plus, avec le pourcentage puisé chaque année et l'avis de Sophie) ; bénéficiaires de l'assurance-vie (marié‧e avec enfants, dès 66 ans) ; vendre une maison devenue trop grande et louer plus petit (dès 70 ans) ; la donation existante.
+- **Transmission** en fin de partie (indicatif, hors score) : ce que recevraient tes enfants, droits de succession au barème en ligne directe (100 000 € par enfant moins les donations des 15 dernières années) et assurance-vie (152 500 € par enfant désigné) ; un conjoint hérite sans droits.
+- **Sophie** donne son avis dans chaque moment fort ; l'élève de Sophie des tests le suit.
+- 39 tests réussis (nouveau test « Moments forts »). Détail graine par graine : CLAUDE.md, section 7.
+
 ## 4.1 (en cours) · vague V2 : carrière salariée et domaines liés au monde (19 décembre 2026)
 - **Cinq métiers salariés** au choix (« À la sortie de l'école ») : commerce et vente, finance, tech et données, industrie et énergie, service public. Chacun affiche ses chiffres avant de choisir : progression, risque de licenciement en crise, plafond de salaire, stress, primes, indexation, retraite. Le monde décide lequel paie : la finance touche une prime selon la Bourse et trinque la première en crise, la tech suit les vagues technologiques, l'industrie l'inflation et le prix de l'énergie, le service public n'est jamais licencié mais gèle les salaires quand la dette dépasse 120 % du PIB, et sa retraite vaut 75 % du dernier salaire.
 - **Licenciement à la française** : indemnité légale d'un quart de mois par année d'ancienneté jusqu'à 10 ans, un tiers au-delà, au moins 3 mois ; retrouver un poste (5 % moins payé en pleine crise) ou se reconvertir vers le métier que le monde favorise (salaire −8 %).
